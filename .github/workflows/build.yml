@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     strategy:
@@ -26,3 +29,18 @@ jobs:
           name: minecraft-remote-${{ matrix.os }}
           path: build/libs/*.jar
           if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: minecraft-remote-windows-latest
+          path: release
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.jar
