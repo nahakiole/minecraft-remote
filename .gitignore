@@ -1,0 +1,10 @@
+.gradle/
+build/
+out/
+
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+*.log

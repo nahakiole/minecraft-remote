@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "minecraft-remote",
+  "version": "${version}",
+  "name": "Minecraft Remote",
+  "description": "Local WebSocket control API for single-player programming exercises.",
+  "authors": [
+    "Robin"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.robin.mcremote.MinecraftRemoteClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=25"
+  }
+}

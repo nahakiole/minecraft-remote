@@ -1,0 +1,170 @@
+Metadata-Version: 2.4
+Name: minecraft-remote
+Version: 0.1.0
+Summary: Python client for the Minecraft Remote Fabric mod.
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Requires-Dist: websocket-client>=1.8.0
+Dynamic: license-file
+
+# Minecraft Remote
+
+Client-side Fabric mod for Minecraft Java Edition single-player automation experiments. It starts a local WebSocket server inside the Minecraft client and exposes a Python SDK for movement, looking, key input, inventory slot clicks, block/entity scans, and basic interactions.
+
+Current target, verified against Mojang/Fabric metadata on 2026-07-08:
+
+- Minecraft Java Edition: `26.2`
+- Fabric Loader: `0.19.3`
+- Fabric Loom: `1.17.13`
+- Gradle: `9.5.0` or newer
+- Java toolchain: `25`
+
+## Safety Model
+
+The server binds to `127.0.0.1:8765` by default and rejects non-loopback clients. This is intended for single-player programming exercises, not for public multiplayer servers.
+
+Minecraft creates this config on first launch:
+
+```json
+{
+  "enabled": true,
+  "host": "127.0.0.1",
+  "port": 8765,
+  "allowNonLocalClients": false
+}
+```
+
+## Build
+
+Install JDK 25 and Gradle 9.5.0 or newer. Then run:
+
+```sh
+scripts/build.sh
+```
+
+On Windows PowerShell:
+
+```powershell
+scripts\build.ps1
+```
+
+The mod jar is written to `build/libs/`. Java mod jars are platform-independent, so the same jar works on Windows, macOS, and Linux. The GitHub Actions workflow also builds on all three operating systems.
+
+## Install
+
+Install Fabric Loader for Minecraft `26.2` in your launcher, then run:
+
+```sh
+uv run python scripts/install_mod.py
+```
+
+The installer detects the normal `.minecraft` folder for Windows, macOS, and Linux, builds the mod, and copies the jar to `mods/`.
+
+## Python Client
+
+Install `uv`, then create the Python environment and install the SDK in editable mode:
+
+```sh
+uv sync
+```
+
+Start Minecraft with the Fabric profile, open a single-player world, then run:
+
+```sh
+uv run python examples/inspect_state.py
+uv run python examples/move_and_look.py
+uv run python examples/search_blocks.py
+uv run python examples/basic_mine.py
+```
+
+You can also use the helper scripts:
+
+```sh
+scripts/setup_python.sh
+scripts/run_example.sh inspect_state
+```
+
+On Windows PowerShell:
+
+```powershell
+scripts\setup_python.ps1
+scripts\run_example.ps1 inspect_state
+```
+
+## API Shape
+
+All WebSocket messages are JSON objects:
+
+```json
+{"id": 1, "method": "state", "params": {}}
+```
+
+Responses are:
+
+```json
+{"id": 1, "result": {"ok": true}}
+```
+
+or:
+
+```json
+{"id": 1, "error": {"code": "command_failed", "message": "..."}}
+```
+
+Implemented methods:
+
+- `ping`
+- `chat`
+- `state`
+- `scan_blocks`
+- `scan_entities`
+- `inventory`
+- `container`
+- `click_slot`
+- `drag_slots`
+- `key`
+- `release_all`
+- `look`
+- `set_look`
+- `attack`
+- `use`
+- `interact_block`
+- `interact_entity`
+- `select_hotbar`
+
+Python example:
+
+```python
+from minecraft_remote import MinecraftRemote
+
+with MinecraftRemote() as mc:
+    print(mc.state())
+    mc.move_forward(seconds=1.0)
+    mc.look(yaw=45)
+    print(mc.scan_blocks(radius=4))
+```
+
+## Inventory And Crafting
+
+Inventory automation uses Minecraft container slot clicks rather than OS-level mouse movement. This is more reliable across Windows, macOS, and Linux because it talks to Minecraft's own inventory handler.
+
+Use `mc.container()` to inspect slot numbers for the currently open screen, then use:
+
+```python
+mc.click_slot(slot=10)
+mc.click_slot(slot=1)
+mc.click_slot(slot=0, click_type="quick_move")
+```
+
+`examples/craft_planks.py` prints the current slot layout and shows where to place the click calls after confirming the slot indexes for your version.
+
+## Updating To New Minecraft Releases
+
+Run:
+
+```sh
+uv run python scripts/update_versions.py
+```
+
+This updates `gradle.properties` from Mojang and Fabric metadata. If Minecraft internals changed, Java source changes may still be needed.
