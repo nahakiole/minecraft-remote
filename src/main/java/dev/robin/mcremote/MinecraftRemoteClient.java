@@ -24,6 +24,7 @@ public final class MinecraftRemoteClient implements ClientModInitializer {
         }
 
         server = new RemoteWebSocketServer(config, commandHandler);
+        server.setDaemon(true);
         server.start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             if (server != null) {
