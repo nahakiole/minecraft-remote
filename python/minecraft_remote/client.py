@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import math
 import time
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Iterator
@@ -109,11 +110,50 @@ class MinecraftRemote:
     def jump(self, seconds: float = 0.2) -> dict[str, Any]:
         return self.press("jump", seconds=seconds)
 
-    def look(self, yaw: float = 0.0, pitch: float = 0.0) -> dict[str, Any]:
-        return self.call("look", yaw=yaw, pitch=pitch)
+    def look(
+        self,
+        yaw: float = 0.0,
+        pitch: float = 0.0,
+        seconds: float = 0.25,
+        steps: int | None = None,
+    ) -> dict[str, Any]:
+        state = self.state()
+        target_yaw = float(state["yaw"]) + yaw
+        target_pitch = self._clamp_pitch(float(state["pitch"]) + pitch)
+        return self._animate_look(target_yaw, target_pitch, seconds=seconds, steps=steps, start_state=state)
 
-    def set_look(self, yaw: float, pitch: float) -> dict[str, Any]:
-        return self.call("set_look", yaw=yaw, pitch=pitch)
+    def set_look(
+        self,
+        yaw: float,
+        pitch: float,
+        seconds: float = 0.25,
+        steps: int | None = None,
+    ) -> dict[str, Any]:
+        return self._animate_look(yaw, self._clamp_pitch(pitch), seconds=seconds, steps=steps)
+
+    def look_at(
+        self,
+        x: float,
+        y: float,
+        z: float,
+        seconds: float = 0.4,
+        center: bool = True,
+        eye_height: float = 1.62,
+        steps: int | None = None,
+    ) -> dict[str, Any]:
+        state = self.state()
+        position = state["position"]
+        target_x = x + 0.5 if center else x
+        target_y = y + 0.5 if center else y
+        target_z = z + 0.5 if center else z
+
+        dx = target_x - float(position["x"])
+        dy = target_y - (float(position["y"]) + eye_height)
+        dz = target_z - float(position["z"])
+        horizontal = math.hypot(dx, dz)
+        yaw = math.degrees(math.atan2(-dx, dz))
+        pitch = -math.degrees(math.atan2(dy, horizontal))
+        return self._animate_look(yaw, self._clamp_pitch(pitch), seconds=seconds, steps=steps, start_state=state)
 
     def attack(self) -> dict[str, Any]:
         return self.call("attack")
@@ -138,3 +178,47 @@ class MinecraftRemote:
 
     def find_nearby_blocks(self, block_id: str, radius: int = 8) -> list[dict[str, Any]]:
         return [block for block in self.scan_blocks(radius=radius) if block["id"] == block_id]
+
+    def _animate_look(
+        self,
+        yaw: float,
+        pitch: float,
+        seconds: float,
+        steps: int | None,
+        start_state: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        if seconds <= 0:
+            return self.call("set_look", yaw=yaw, pitch=pitch)
+
+        state = start_state if start_state is not None else self.state()
+        start_yaw = float(state["yaw"])
+        start_pitch = float(state["pitch"])
+        yaw_delta = self._shortest_angle_delta(start_yaw, yaw)
+        pitch_delta = pitch - start_pitch
+        frame_count = steps if steps is not None else max(2, round(seconds * 20))
+        frame_count = max(1, frame_count)
+        delay = seconds / frame_count
+
+        result = state
+        for frame in range(1, frame_count + 1):
+            progress = self._smoothstep(frame / frame_count)
+            result = self.call(
+                "set_look",
+                yaw=start_yaw + yaw_delta * progress,
+                pitch=start_pitch + pitch_delta * progress,
+            )
+            if frame < frame_count:
+                time.sleep(delay)
+        return result
+
+    @staticmethod
+    def _shortest_angle_delta(start: float, target: float) -> float:
+        return (target - start + 180.0) % 360.0 - 180.0
+
+    @staticmethod
+    def _smoothstep(value: float) -> float:
+        return value * value * (3.0 - 2.0 * value)
+
+    @staticmethod
+    def _clamp_pitch(pitch: float) -> float:
+        return max(-90.0, min(90.0, pitch))

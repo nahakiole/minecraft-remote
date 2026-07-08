@@ -74,11 +74,19 @@ uv run python examples/search_blocks.py
 uv run python examples/basic_mine.py
 ```
 
+One-command examples live in `examples/commands/`:
+
+```sh
+uv run python examples/commands/ping.py
+uv run python examples/commands/click_slot.py
+```
+
 You can also use the helper scripts:
 
 ```sh
 scripts/setup_python.sh
 scripts/run_example.sh inspect_state
+scripts/run_example.sh commands/ping
 ```
 
 On Windows PowerShell:
@@ -86,6 +94,7 @@ On Windows PowerShell:
 ```powershell
 scripts\setup_python.ps1
 scripts\run_example.ps1 inspect_state
+scripts\run_example.ps1 commands/ping
 ```
 
 ## API Shape
@@ -130,6 +139,12 @@ Implemented methods:
 - `interact_entity`
 - `select_hotbar`
 
+Python helper methods:
+
+- `look_at`
+- `find_inventory_item`
+- `find_nearby_blocks`
+
 Python example:
 
 ```python
@@ -138,7 +153,8 @@ from minecraft_remote import MinecraftRemote
 with MinecraftRemote() as mc:
     print(mc.state())
     mc.move_forward(seconds=1.0)
-    mc.look(yaw=45)
+    mc.look(yaw=45, seconds=0.4)
+    mc.look_at(10, 64, -3)
     print(mc.scan_blocks(radius=4))
 ```
 
