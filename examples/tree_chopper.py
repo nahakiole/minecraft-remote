@@ -26,6 +26,7 @@ with MinecraftRemote() as mc:
     mc.chat(f'Nearest log: {target["id"]} at {target["x"]} {target["y"]} {target["z"]}')
     print("Turn toward the log manually, then this script will hold attack.")
     time.sleep(3)
+    mc.focus()
     mc.key("attack", True, seconds=4.0)
     time.sleep(4.1)
     mc.release_all()
