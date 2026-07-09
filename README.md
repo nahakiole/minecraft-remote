@@ -57,6 +57,8 @@ uv run python scripts/install_mod.py
 
 The installer detects the normal `.minecraft` folder for Windows, macOS, and Linux, builds the mod, and copies the jar to `mods/`.
 
+Input commands focus the Minecraft window before running. If single-player is paused on the Game Menu, the mod closes that menu so movement, attack, use, and inventory commands reach the game.
+
 ## Python Client
 
 Install `uv`, then create the Python environment and install the SDK in editable mode:
@@ -142,8 +144,27 @@ Implemented methods:
 Python helper methods:
 
 - `look_at`
+- `walk_forward`
+- `walk_to_block`
 - `find_inventory_item`
 - `find_nearby_blocks`
+
+Timed Python helpers block by default. Pass `blocking=False` or `async_=True` to return as soon as the command has been sent while Minecraft continues the timed input:
+
+```python
+mc.key("forward", seconds=1.0)                   # waits about 1 second
+mc.key("forward", seconds=1.0, blocking=False)   # returns immediately
+mc.key("forward", seconds=1.0, async_=True)       # also returns immediately
+```
+
+Distance and target walking helpers use state polling:
+
+```python
+mc.walk_forward(5)
+mc.walk_to_block(10, 64, -3)
+```
+
+`walk_to_block` repeatedly re-aims at the target block and tries offset/jump correction pulses if direct forward movement stops making progress. It is a lightweight navigation helper, not a full Minecraft pathfinder.
 
 Python example:
 
@@ -153,8 +174,10 @@ from minecraft_remote import MinecraftRemote
 with MinecraftRemote() as mc:
     print(mc.state())
     mc.move_forward(seconds=1.0)
+    mc.walk_forward(3)
     mc.look(yaw=45, seconds=0.4)
     mc.look_at(10, 64, -3)
+    mc.walk_to_block(10, 64, -3)
     print(mc.scan_blocks(radius=4))
 ```
 

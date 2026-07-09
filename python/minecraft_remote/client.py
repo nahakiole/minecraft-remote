@@ -85,13 +85,22 @@ class MinecraftRemote:
     def drag_slots(self, source: int, target: int, over: Iterable[int] = (), button: int = 0) -> dict[str, Any]:
         return self.call("drag_slots", source=source, target=target, over=list(over), button=button)
 
-    def key(self, key: str, down: bool = True, seconds: float = 0.0) -> dict[str, Any]:
-        return self.call("key", key=key, down=down, seconds=seconds)
-
-    def press(self, key: str, seconds: float = 0.1) -> dict[str, Any]:
-        result = self.key(key, True, seconds=seconds)
-        time.sleep(seconds)
+    def key(
+        self,
+        key: str,
+        down: bool = True,
+        seconds: float = 0.0,
+        blocking: bool = True,
+        async_: bool = False,
+    ) -> dict[str, Any]:
+        blocking = blocking and not async_
+        result = self.call("key", key=key, down=down, seconds=seconds)
+        if blocking and down and seconds > 0:
+            time.sleep(seconds)
         return result
+
+    def press(self, key: str, seconds: float = 0.1, blocking: bool = True, async_: bool = False) -> dict[str, Any]:
+        return self.key(key, True, seconds=seconds, blocking=blocking, async_=async_)
 
     def release(self, key: str) -> dict[str, Any]:
         return self.key(key, False)
@@ -99,16 +108,126 @@ class MinecraftRemote:
     def release_all(self) -> dict[str, Any]:
         return self.call("release_all")
 
-    def move_forward(self, seconds: float = 1.0, sprint: bool = False) -> None:
+    def move_forward(
+        self,
+        seconds: float = 1.0,
+        sprint: bool = False,
+        blocking: bool = True,
+        async_: bool = False,
+    ) -> dict[str, Any]:
+        blocking = blocking and not async_
         if sprint:
-            self.key("sprint", True)
-        self.key("forward", True, seconds=seconds)
-        time.sleep(seconds)
-        if sprint:
-            self.release("sprint")
+            self.key("sprint", True, seconds=seconds, blocking=False)
+        return self.key("forward", True, seconds=seconds, blocking=blocking)
 
-    def jump(self, seconds: float = 0.2) -> dict[str, Any]:
-        return self.press("jump", seconds=seconds)
+    def walk_forward(
+        self,
+        blocks: float,
+        sprint: bool = False,
+        tolerance: float = 0.15,
+        timeout: float | None = None,
+        poll_seconds: float = 0.1,
+        blocking: bool = True,
+        async_: bool = False,
+    ) -> dict[str, Any]:
+        blocking = blocking and not async_
+        distance = abs(blocks)
+        if distance <= 0:
+            return self.state()
+
+        speed = 5.6 if sprint else 4.3
+        estimate = distance / speed
+        key = "forward" if blocks >= 0 else "back"
+        if not blocking:
+            if sprint and blocks >= 0:
+                self.key("sprint", True, seconds=estimate, blocking=False)
+            return self.key(key, True, seconds=estimate, blocking=False)
+
+        deadline = time.monotonic() + (timeout if timeout is not None else max(2.0, estimate * 3.0 + 1.0))
+        start_state = self.state()
+        start_position = start_state["position"]
+        target = max(0.0, distance - tolerance)
+
+        try:
+            if sprint and blocks >= 0:
+                self.key("sprint", True, blocking=False)
+            self.key(key, True, blocking=False)
+            result = start_state
+            moved = 0.0
+            while time.monotonic() < deadline:
+                time.sleep(poll_seconds)
+                result = self.state()
+                moved = self._horizontal_distance(start_position, result["position"])
+                if moved >= target:
+                    return result
+            raise MinecraftRemoteError(f"walk_forward timed out after moving {moved:.2f}/{distance:.2f} blocks")
+        finally:
+            self.release(key)
+            if sprint:
+                self.release("sprint")
+
+    def walk_to_block(
+        self,
+        x: int,
+        y: int,
+        z: int,
+        stop_distance: float = 1.25,
+        tolerance: float = 0.25,
+        sprint: bool = False,
+        timeout: float = 20.0,
+        step_seconds: float = 0.35,
+        blocking: bool = True,
+        async_: bool = False,
+    ) -> dict[str, Any]:
+        blocking = blocking and not async_
+        if not blocking:
+            state = self.state()
+            distance = self._horizontal_distance(state["position"], {"x": x + 0.5, "z": z + 0.5})
+            self.look_at(x, y, z, seconds=0.2)
+            return self.move_forward(seconds=max(0.1, (distance - stop_distance) / 4.3), sprint=sprint, blocking=False)
+
+        target = {"x": x + 0.5, "y": y + 0.5, "z": z + 0.5}
+        deadline = time.monotonic() + timeout
+        best_distance = math.inf
+        stuck_count = 0
+        correction_yaws = (35.0, -35.0, 65.0, -65.0, 100.0, -100.0, 180.0)
+        result = self.state()
+
+        try:
+            while time.monotonic() < deadline:
+                result = self.state()
+                distance = self._horizontal_distance(result["position"], target)
+                if distance <= stop_distance + tolerance:
+                    return result
+
+                yaw, pitch = self._look_angles(result["position"], target)
+                self.set_look(yaw, pitch, seconds=min(0.2, step_seconds / 2.0))
+                before = distance
+                self._movement_pulse("forward", step_seconds, sprint=sprint)
+
+                result = self.state()
+                distance = self._horizontal_distance(result["position"], target)
+                if distance < before - 0.12 or distance < best_distance - 0.12:
+                    best_distance = min(best_distance, distance)
+                    stuck_count = 0
+                    continue
+
+                stuck_count += 1
+                offset = correction_yaws[(stuck_count - 1) % len(correction_yaws)]
+                self.set_look(yaw + offset, 0.0, seconds=0.1)
+                if stuck_count % 3 == 0:
+                    self.key("jump", True, seconds=min(0.25, step_seconds), blocking=False)
+                self._movement_pulse("forward", min(0.45, step_seconds + 0.1), sprint=sprint)
+
+            final_distance = self._horizontal_distance(self.state()["position"], target)
+            raise MinecraftRemoteError(
+                f"walk_to_block timed out {final_distance:.2f} blocks from target ({x}, {y}, {z})"
+            )
+        finally:
+            self.release_all()
+
+    def jump(self, seconds: float = 0.2, blocking: bool = True, async_: bool = False) -> dict[str, Any]:
+        return self.press("jump", seconds=seconds, blocking=blocking, async_=async_)
 
     def look(
         self,
@@ -210,6 +329,31 @@ class MinecraftRemote:
             if frame < frame_count:
                 time.sleep(delay)
         return result
+
+    def _movement_pulse(self, key: str, seconds: float, sprint: bool = False) -> None:
+        try:
+            if sprint:
+                self.key("sprint", True, blocking=False)
+            self.key(key, True, blocking=False)
+            time.sleep(seconds)
+        finally:
+            self.release(key)
+            if sprint:
+                self.release("sprint")
+
+    @staticmethod
+    def _horizontal_distance(a: dict[str, Any], b: dict[str, Any]) -> float:
+        return math.hypot(float(a["x"]) - float(b["x"]), float(a["z"]) - float(b["z"]))
+
+    @staticmethod
+    def _look_angles(origin: dict[str, Any], target: dict[str, Any], eye_height: float = 1.62) -> tuple[float, float]:
+        dx = float(target["x"]) - float(origin["x"])
+        dy = float(target["y"]) - (float(origin["y"]) + eye_height)
+        dz = float(target["z"]) - float(origin["z"])
+        horizontal = math.hypot(dx, dz)
+        yaw = math.degrees(math.atan2(-dx, dz))
+        pitch = -math.degrees(math.atan2(dy, horizontal))
+        return yaw, MinecraftRemote._clamp_pitch(pitch)
 
     @staticmethod
     def _shortest_angle_delta(start: float, target: float) -> float:

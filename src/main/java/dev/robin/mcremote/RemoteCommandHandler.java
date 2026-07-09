@@ -105,6 +105,9 @@ public final class RemoteCommandHandler {
 
     private void activateClient() {
         if (client.player != null && client.level != null && client.isPaused()) {
+            if (client.screen != null) {
+                client.setScreen(null);
+            }
             client.pauseGame(false);
         }
 
