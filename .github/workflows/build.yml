@@ -24,10 +24,23 @@ jobs:
         with:
           gradle-version: "9.5.0"
       - run: gradle build
+      - name: Prepare release packages
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Get-ChildItem build/libs -Filter *.jar | ForEach-Object {
+            $packageDir = Join-Path dist "$($_.BaseName)-${{ matrix.os }}"
+            New-Item -ItemType Directory -Force $packageDir | Out-Null
+            Copy-Item $_.FullName $packageDir
+            Copy-Item scripts/install_mod.bat (Join-Path $packageDir "install-windows.bat")
+            Copy-Item scripts/install_mod.sh (Join-Path $packageDir "install-unix.sh")
+            Copy-Item scripts/install_mod_package_readme.txt (Join-Path $packageDir "README.txt")
+            Compress-Archive -Path "$packageDir/*" -DestinationPath "dist/$($_.BaseName)-${{ matrix.os }}.zip" -Force
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: minecraft-remote-${{ matrix.os }}
-          path: build/libs/*.jar
+          path: dist/*.zip
           if-no-files-found: error
 
   release:
@@ -37,10 +50,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v4
         with:
-          name: minecraft-remote-windows-latest
+          pattern: minecraft-remote-*
           path: release
+          merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          files: release/*.jar
+          files: release/*.zip
