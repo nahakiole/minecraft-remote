@@ -2,6 +2,7 @@ LICENSE
 README.md
 pyproject.toml
 python/minecraft_remote/__init__.py
+python/minecraft_remote/automation.py
 python/minecraft_remote/client.py
 python/minecraft_remote.egg-info/PKG-INFO
 python/minecraft_remote.egg-info/SOURCES.txt
