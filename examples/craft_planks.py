@@ -1,49 +1,78 @@
 from minecraft_remote import MinecraftRemote
 
 
-LOG_ITEMS = [
-    "minecraft:oak_log",
-    "minecraft:birch_log",
-    "minecraft:spruce_log",
-    "minecraft:jungle_log",
-    "minecraft:acacia_log",
-    "minecraft:dark_oak_log",
-    "minecraft:mangrove_log",
-    "minecraft:cherry_log",
-]
+LOG_TO_PLANKS = {
+    "minecraft:oak_log": "minecraft:oak_planks",
+    "minecraft:birch_log": "minecraft:birch_planks",
+    "minecraft:spruce_log": "minecraft:spruce_planks",
+    "minecraft:jungle_log": "minecraft:jungle_planks",
+    "minecraft:acacia_log": "minecraft:acacia_planks",
+    "minecraft:dark_oak_log": "minecraft:dark_oak_planks",
+    "minecraft:mangrove_log": "minecraft:mangrove_planks",
+    "minecraft:cherry_log": "minecraft:cherry_planks",
+    "minecraft:pale_oak_log": "minecraft:pale_oak_planks",
+}
+
+CRAFTING_OUTPUT_SLOT = 0
+CRAFTING_INPUT_SLOTS = [1, 2, 3, 4]
 
 
-def first_slot_with(mc: MinecraftRemote, item_ids: list[str]) -> int | None:
-    for slot in mc.container()["slots"]:
-        if slot.get("item") in item_ids:
-            return slot["slot"]
+def open_inventory(mc: MinecraftRemote) -> None:
+    if mc.state().get("screen") != "InventoryScreen":
+        mc.press("inventory", seconds=0.2)
+
+
+def find_slot(slots: list[dict], item_ids: set[str]) -> dict | None:
+    for slot in slots:
+        if slot["slot"] not in CRAFTING_INPUT_SLOTS and slot.get("item") in item_ids:
+            return slot
     return None
+
+
+def slot(slots: list[dict], slot_number: int) -> dict:
+    return next(item for item in slots if item["slot"] == slot_number)
+
+
+def item_count(slots: list[dict], item_id: str) -> int:
+    return sum(item.get("count", 0) for item in slots if item.get("item") == item_id)
 
 
 with MinecraftRemote() as mc:
     mc.resume_game()
-    mc.press("inventory", seconds=0.2)
-    log_slot = first_slot_with(mc, LOG_ITEMS)
+    open_inventory(mc)
+
+    container = mc.container()
+    crafting_slots = [slot(container["slots"], slot_number) for slot_number in CRAFTING_INPUT_SLOTS]
+    if any(not item.get("empty") for item in crafting_slots):
+        print("The 2x2 crafting grid is not empty. Clear it first, then run this again.")
+        raise SystemExit(1)
+
+    log_slot = find_slot(container["slots"], set(LOG_TO_PLANKS))
     if log_slot is None:
         print("No log item found. Chop a tree first.")
         raise SystemExit(1)
 
+    plank_item = LOG_TO_PLANKS[log_slot["item"]]
+    before = item_count(container["slots"], plank_item)
+    input_slot = CRAFTING_INPUT_SLOTS[0]
+
+    mc.click_slot(log_slot["slot"])
+    mc.click_slot(input_slot, button=1)
+    mc.click_slot(log_slot["slot"])
+
     container = mc.container()
-    empty_slots = [slot["slot"] for slot in container["slots"] if slot.get("empty")]
-    if not empty_slots:
-        print("No empty slot found for the crafting output.")
+    output = slot(container["slots"], CRAFTING_OUTPUT_SLOT)
+    if output.get("item") != plank_item:
+        print("Could not create planks in the crafting output slot.")
         raise SystemExit(1)
 
-    print(f"Found logs in container slot {log_slot}.")
-    print("Move one log into the 2x2 crafting grid manually if slot numbers differ in this Minecraft version.")
-    print("Current container slot snapshot:")
-    for slot in container["slots"]:
-        if not slot.get("empty"):
-            print(slot)
+    mc.click_slot(CRAFTING_OUTPUT_SLOT, click_type="quick_move")
+    container = mc.container()
+    after = item_count(container["slots"], plank_item)
+    crafted = after - before
 
-    # Typical player inventory screen layouts expose crafting input/output slots,
-    # but exact slot indexes can change across Minecraft versions and loaders.
-    # Use inspect_state.py/container() to confirm slot numbers, then click:
-    # mc.click_slot(log_slot)
-    # mc.click_slot(<crafting_input_slot>)
-    # mc.click_slot(<crafting_output_slot>, click_type="quick_move")
+    if crafted <= 0:
+        print(f"Tried to craft {plank_item}, but no planks moved into inventory.")
+        raise SystemExit(1)
+
+    print(f"Crafted {crafted} {plank_item} from one {log_slot['item']}.")

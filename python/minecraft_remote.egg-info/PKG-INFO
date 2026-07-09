@@ -218,7 +218,7 @@ mc.click_slot(slot=1)
 mc.click_slot(slot=0, click_type="quick_move")
 ```
 
-`examples/craft_planks.py` prints the current slot layout and shows where to place the click calls after confirming the slot indexes for your version.
+`examples/craft_planks.py` opens the player inventory, places one log into the 2x2 crafting grid, and shift-clicks the plank output into the inventory.
 
 ## Updating To New Minecraft Releases
 
