@@ -37,8 +37,12 @@ public final class RemoteCommandHandler {
         CompletableFuture<JsonObject> future = new CompletableFuture<>();
         client.execute(() -> {
             try {
-                if (shouldActivateClient(method)) {
-                    activateClient();
+                if (shouldActivateWindow(method)) {
+                    activateWindow();
+                }
+                if (shouldStopForPause(method) && isPauseScreenOpen()) {
+                    inputController.releaseAll();
+                    throw new IllegalStateException("Game is paused");
                 }
                 future.complete(handleOnClientThread(method, params));
             } catch (Throwable error) {
@@ -73,13 +77,26 @@ public final class RemoteCommandHandler {
         };
     }
 
-    private boolean shouldActivateClient(String method) {
+    private boolean shouldActivateWindow(String method) {
         return switch (method) {
             case "chat",
                  "click_slot",
                  "drag_slots",
                  "key",
-                 "release_all",
+                 "look",
+                 "set_look",
+                 "attack",
+                 "use",
+                 "interact_block",
+                 "interact_entity",
+                 "select_hotbar" -> true;
+            default -> false;
+        };
+    }
+
+    private boolean shouldStopForPause(String method) {
+        return switch (method) {
+            case "key",
                  "look",
                  "set_look",
                  "attack",
@@ -98,18 +115,16 @@ public final class RemoteCommandHandler {
     }
 
     private JsonObject focus() {
-        activateClient();
+        activateWindow();
+        closePauseScreen();
         JsonObject result = ok();
         result.addProperty("focused", client.getWindow().isFocused());
         result.addProperty("paused", client.isPaused());
+        addScreenState(result);
         return result;
     }
 
-    private void activateClient() {
-        if (client.player != null && client.level != null) {
-            closePauseScreen();
-        }
-
+    private void activateWindow() {
         long handle = client.getWindow().handle();
         if (client.getWindow().isIconified()) {
             GLFW.glfwRestoreWindow(handle);
@@ -117,6 +132,11 @@ public final class RemoteCommandHandler {
         if (!client.getWindow().isFocused()) {
             GLFW.glfwFocusWindow(handle);
         }
+    }
+
+    private boolean isPauseScreenOpen() {
+        Screen screen = client.gui.screen();
+        return screen != null && screen.isPauseScreen();
     }
 
     private void closePauseScreen() {
@@ -153,8 +173,19 @@ public final class RemoteCommandHandler {
         result.addProperty("on_ground", player.onGround());
         result.addProperty("under_water", player.isUnderWater());
         result.addProperty("selected_hotbar", player.getInventory().getSelectedSlot());
+        result.addProperty("paused", client.isPaused());
+        addScreenState(result);
         result.add("looking_at", lookingAt());
         return result;
+    }
+
+    private void addScreenState(JsonObject result) {
+        Screen screen = client.gui.screen();
+        result.addProperty("pause_screen", screen != null && screen.isPauseScreen());
+        if (screen != null) {
+            result.addProperty("screen", screen.getClass().getSimpleName());
+            result.addProperty("screen_title", screen.getTitle().getString());
+        }
     }
 
     private JsonObject scanBlocks(JsonObject params) {

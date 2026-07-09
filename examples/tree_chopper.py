@@ -37,9 +37,28 @@ TREE_BLOCKS = {
 
 
 def scan_tree_blocks(mc: MinecraftRemote, radius: int) -> list[dict]:
+    checked_state(mc)
     tree_blocks = [block for block in mc.scan_blocks(radius=radius) if block["id"] in TREE_BLOCKS]
     tree_blocks.sort(key=lambda block: block["distance"])
     return tree_blocks
+
+
+def is_paused(state: dict) -> bool:
+    return bool(state.get("pause_screen") or (state.get("paused") and state.get("screen")))
+
+
+def stop_if_paused(mc: MinecraftRemote, state: dict) -> None:
+    if not is_paused(state):
+        return
+    mc.release_all()
+    print("Minecraft pause menu opened. Stopping tree chopper.")
+    raise SystemExit(0)
+
+
+def checked_state(mc: MinecraftRemote) -> dict:
+    state = mc.state()
+    stop_if_paused(mc, state)
+    return state
 
 
 def block_key(block: dict) -> tuple[int, int, int]:
@@ -92,7 +111,7 @@ def walk_toward_target(
     timeout: float,
     force: bool = False,
 ) -> None:
-    distance = horizontal_distance_to_block(mc.state(), target)
+    distance = horizontal_distance_to_block(checked_state(mc), target)
     if not force and distance <= reach_distance:
         return
 
@@ -106,7 +125,7 @@ def walk_toward_target(
 
 
 def aim_points_for_block(mc: MinecraftRemote, block: dict) -> list[tuple[float, float, float]]:
-    position = mc.state()["position"]
+    position = checked_state(mc)["position"]
     center_x = float(block["x"]) + 0.5
     center_y = float(block["y"]) + 0.5
     center_z = float(block["z"]) + 0.5
@@ -133,7 +152,7 @@ def look_for_tree_block(
         mc.look_at(point[0], point[1], point[2], seconds=look_seconds, center=False)
         deadline = time.monotonic() + settle_seconds
         while True:
-            visible = looking_at_tree_block(mc.state())
+            visible = looking_at_tree_block(checked_state(mc))
             if visible is not None and block_key(visible) not in failed_targets:
                 return visible
             if time.monotonic() >= deadline:
@@ -198,7 +217,7 @@ def mine_tree_block(
     try:
         while time.monotonic() < deadline:
             now = time.monotonic()
-            state = mc.state()
+            state = checked_state(mc)
             if now >= next_scan:
                 if not block_still_present(mc, target, radius):
                     return True
@@ -219,7 +238,7 @@ def mine_tree_block(
                 )
             time.sleep(poll_seconds)
     finally:
-        mc.release("attack")
+        mc.release_all()
 
     return not block_still_present(mc, target, radius)
 
@@ -244,46 +263,21 @@ with MinecraftRemote() as mc:
     failed_targets: set[tuple[int, int, int]] = set()
     last_failure: str | None = None
 
-    while chopped < args.max_logs:
-        all_candidates = scan_tree_blocks(mc, args.radius)
-        if not all_candidates:
-            mc.release_all()
-            print(f"No tree wood blocks found nearby. Chopped {chopped} block(s).")
-            break
+    try:
+        while chopped < args.max_logs:
+            all_candidates = scan_tree_blocks(mc, args.radius)
+            if not all_candidates:
+                mc.release_all()
+                print(f"No tree wood blocks found nearby. Chopped {chopped} block(s).")
+                break
 
-        candidates = [block for block in all_candidates if block_key(block) not in failed_targets]
-        if not candidates:
-            mc.release_all()
-            raise MinecraftRemoteError(
-                f"Could not mine {len(all_candidates)} remaining tree wood block(s). Last failure: {last_failure}"
-            )
+            candidates = [block for block in all_candidates if block_key(block) not in failed_targets]
+            if not candidates:
+                mc.release_all()
+                raise MinecraftRemoteError(
+                    f"Could not mine {len(all_candidates)} remaining tree wood block(s). Last failure: {last_failure}"
+                )
 
-        nearest = candidates[0]
-        walk_toward_target(
-            mc,
-            nearest,
-            stop_distance=args.walk_stop_distance,
-            reach_distance=args.reach_distance,
-            timeout=args.walk_timeout,
-        )
-
-        candidates = [
-            block for block in scan_tree_blocks(mc, args.radius)
-            if block_key(block) not in failed_targets
-        ]
-        if not candidates:
-            failed_targets.clear()
-            continue
-
-        target = visible_tree_block(
-            mc,
-            candidates[:args.target_candidates],
-            failed_targets,
-            look_seconds=args.aim_seconds,
-            settle_seconds=args.aim_settle_seconds,
-            poll_seconds=args.poll_seconds,
-        )
-        if target is None:
             nearest = candidates[0]
             walk_toward_target(
                 mc,
@@ -291,53 +285,84 @@ with MinecraftRemote() as mc:
                 stop_distance=args.walk_stop_distance,
                 reach_distance=args.reach_distance,
                 timeout=args.walk_timeout,
-                force=True,
             )
-            target = look_for_tree_block(
+
+            candidates = [
+                block for block in scan_tree_blocks(mc, args.radius)
+                if block_key(block) not in failed_targets
+            ]
+            if not candidates:
+                failed_targets.clear()
+                continue
+
+            target = visible_tree_block(
                 mc,
-                nearest,
-                failed_targets=failed_targets,
+                candidates[:args.target_candidates],
+                failed_targets,
                 look_seconds=args.aim_seconds,
                 settle_seconds=args.aim_settle_seconds,
                 poll_seconds=args.poll_seconds,
             )
             if target is None:
-                failed_targets.add(block_key(nearest))
-                last_failure = "could not get a visible tree wood block under the crosshair"
+                nearest = candidates[0]
+                walk_toward_target(
+                    mc,
+                    nearest,
+                    stop_distance=args.walk_stop_distance,
+                    reach_distance=args.reach_distance,
+                    timeout=args.walk_timeout,
+                    force=True,
+                )
+                target = look_for_tree_block(
+                    mc,
+                    nearest,
+                    failed_targets=failed_targets,
+                    look_seconds=args.aim_seconds,
+                    settle_seconds=args.aim_settle_seconds,
+                    poll_seconds=args.poll_seconds,
+                )
+                if target is None:
+                    failed_targets.add(block_key(nearest))
+                    last_failure = "could not get a visible tree wood block under the crosshair"
+                    continue
+
+            confirmed = look_for_tree_block(
+                mc,
+                target,
+                failed_targets=failed_targets,
+                look_seconds=args.aim_seconds,
+                settle_seconds=args.aim_settle_seconds,
+                poll_seconds=args.poll_seconds,
+            )
+            if confirmed is None:
+                failed_targets.add(block_key(target))
+                last_failure = "lost visible tree wood block before mining"
+                continue
+            target = confirmed
+
+            mc.chat(f'Chopping {target["id"]} at {target["x"]} {target["y"]} {target["z"]}')
+            mined = mine_tree_block(
+                mc,
+                target,
+                radius=args.radius,
+                timeout=args.mine_timeout,
+                poll_seconds=args.poll_seconds,
+                confirm_seconds=args.confirm_seconds,
+                look_seconds=args.aim_seconds,
+                settle_seconds=args.aim_settle_seconds,
+            )
+            if not mined:
+                failed_targets.add(block_key(target))
+                last_failure = f'Timed out mining {target["id"]} at {target["x"]} {target["y"]} {target["z"]}'
                 continue
 
-        confirmed = look_for_tree_block(
-            mc,
-            target,
-            failed_targets=failed_targets,
-            look_seconds=args.aim_seconds,
-            settle_seconds=args.aim_settle_seconds,
-            poll_seconds=args.poll_seconds,
-        )
-        if confirmed is None:
-            failed_targets.add(block_key(target))
-            last_failure = "lost visible tree wood block before mining"
-            continue
-        target = confirmed
-
-        mc.chat(f'Chopping {target["id"]} at {target["x"]} {target["y"]} {target["z"]}')
-        mined = mine_tree_block(
-            mc,
-            target,
-            radius=args.radius,
-            timeout=args.mine_timeout,
-            poll_seconds=args.poll_seconds,
-            confirm_seconds=args.confirm_seconds,
-            look_seconds=args.aim_seconds,
-            settle_seconds=args.aim_settle_seconds,
-        )
-        if not mined:
-            failed_targets.add(block_key(target))
-            last_failure = f'Timed out mining {target["id"]} at {target["x"]} {target["y"]} {target["z"]}'
-            continue
-
-        chopped += 1
-        failed_targets.clear()
-    else:
+            chopped += 1
+            failed_targets.clear()
+        else:
+            mc.release_all()
+            print(f"Stopped after --max-logs={args.max_logs}. Increase the limit if the tree is still not gone.")
+    except MinecraftRemoteError as error:
+        if "Game is paused" not in str(error):
+            raise
         mc.release_all()
-        print(f"Stopped after --max-logs={args.max_logs}. Increase the limit if the tree is still not gone.")
+        print("Minecraft pause menu opened. Stopping tree chopper.")

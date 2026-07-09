@@ -57,7 +57,7 @@ uv run python scripts/install_mod.py
 
 The installer detects the normal `.minecraft` folder for Windows, macOS, and Linux, builds the mod, and copies the jar to `mods/`.
 
-Input commands focus the Minecraft window before running. If single-player is paused on the Game Menu, the mod closes that menu so movement, attack, use, and inventory commands reach the game.
+`mc.focus()` focuses the Minecraft window and closes the single-player Game Menu if it is already open. After that, pressing Escape to open the Game Menu acts as a stop signal: input commands release held keys and return a `Game is paused` error instead of closing the menu again.
 
 ## Python Client
 
@@ -153,7 +153,7 @@ Implemented methods:
 - `interact_entity`
 - `select_hotbar`
 
-`state()["looking_at"]` reports the crosshair target. For block hits it includes `x`, `y`, `z`, `face`, `id`, and display `name`.
+`state()` includes `paused`, `pause_screen`, and the current `screen`/`screen_title` when a screen is open. `state()["looking_at"]` reports the crosshair target. For block hits it includes `x`, `y`, `z`, `face`, `id`, and display `name`.
 
 Python helper methods:
 
