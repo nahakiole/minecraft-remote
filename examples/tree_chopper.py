@@ -17,6 +17,12 @@ WOOD_TYPES = {
     "dark_oak",
     "mangrove",
     "cherry",
+    "pale_oak",
+}
+
+LEAF_TYPES = WOOD_TYPES | {
+    "azalea",
+    "flowering_azalea",
 }
 
 TREE_BLOCKS = {
@@ -38,6 +44,18 @@ TREE_BLOCKS = {
     "minecraft:stripped_warped_hyphae",
 }
 
+LEAF_BLOCKS = {
+    f"minecraft:{leaf_type}_leaves"
+    for leaf_type in LEAF_TYPES
+} | {
+    "minecraft:mangrove_roots",
+    "minecraft:muddy_mangrove_roots",
+    "minecraft:nether_wart_block",
+    "minecraft:warped_wart_block",
+}
+
+CLEARABLE_BLOCKS = LEAF_BLOCKS
+
 
 NEIGHBOR_OFFSETS = [
     (dx, dy, dz)
@@ -56,12 +74,16 @@ def log(message: str) -> None:
         LOG_HANDLE.flush()
 
 
-def scan_tree_blocks(mc: MinecraftRemote, radius: int) -> list[dict]:
+def scan_matching_blocks(mc: MinecraftRemote, radius: int, block_ids: set[str], label: str) -> list[dict]:
     checked_state(mc)
-    tree_blocks = [block for block in mc.scan_blocks(radius=radius) if block["id"] in TREE_BLOCKS]
-    tree_blocks.sort(key=lambda block: block["distance"])
-    log(f"scan radius={radius} wood_blocks={len(tree_blocks)}")
-    return tree_blocks
+    blocks = [block for block in mc.scan_blocks(radius=radius) if block["id"] in block_ids]
+    blocks.sort(key=lambda block: block["distance"])
+    log(f"scan radius={radius} {label}={len(blocks)}")
+    return blocks
+
+
+def scan_tree_blocks(mc: MinecraftRemote, radius: int) -> list[dict]:
+    return scan_matching_blocks(mc, radius, TREE_BLOCKS, "wood_blocks")
 
 
 def is_paused(state: dict) -> bool:
@@ -172,8 +194,16 @@ def same_block(left: dict | None, right: dict) -> bool:
 
 
 def looking_at_tree_block(state: dict) -> dict | None:
+    return looking_at_block(state, TREE_BLOCKS)
+
+
+def looking_at_clearable_block(state: dict) -> dict | None:
+    return looking_at_block(state, CLEARABLE_BLOCKS)
+
+
+def looking_at_block(state: dict, block_ids: set[str]) -> dict | None:
     looking_at = state.get("looking_at", {})
-    if looking_at.get("type") != "block" or looking_at.get("id") not in TREE_BLOCKS:
+    if looking_at.get("type") != "block" or looking_at.get("id") not in block_ids:
         return None
     return {
         "id": looking_at["id"],
@@ -196,8 +226,15 @@ def is_looking_at_target(state: dict, target: dict) -> bool:
 
 
 def block_still_present(mc: MinecraftRemote, target: dict, radius: int) -> bool:
+    return block_still_present_with_ids(mc, target, radius, TREE_BLOCKS)
+
+
+def block_still_present_with_ids(mc: MinecraftRemote, target: dict, radius: int, block_ids: set[str]) -> bool:
     target_key = block_key(target)
-    return any(block_key(block) == target_key and block["id"] in TREE_BLOCKS for block in scan_tree_blocks(mc, radius))
+    return any(
+        block_key(block) == target_key and block["id"] in block_ids
+        for block in scan_matching_blocks(mc, radius, block_ids, "matching_blocks")
+    )
 
 
 def walk_toward_target(
@@ -214,13 +251,34 @@ def walk_toward_target(
         return
 
     log(f"walk target={block_label(target)} distance={distance:.2f} force={force}")
-    mc.walk_to_block(
-        target["x"],
-        target["y"],
-        target["z"],
-        stop_distance=stop_distance,
-        timeout=timeout,
-    )
+    try:
+        mc.walk_to_block(
+            target["x"],
+            target["y"],
+            target["z"],
+            stop_distance=stop_distance,
+            timeout=timeout,
+        )
+    except MinecraftRemoteError as error:
+        log(f"walk blocked target={block_label(target)} error={error}")
+        move_around_target(mc, target)
+        mc.walk_to_block(
+            target["x"],
+            target["y"],
+            target["z"],
+            stop_distance=stop_distance,
+            timeout=timeout,
+        )
+
+
+def move_around_target(mc: MinecraftRemote, target: dict) -> None:
+    log(f"move around target={block_label(target)}")
+    mc.look_at(target["x"], target["y"], target["z"], seconds=0.15)
+    for key in ("left", "right", "back"):
+        mc.key("jump", True, seconds=0.2, blocking=False)
+        mc.press(key, seconds=0.45)
+        mc.release_all()
+        time.sleep(0.05)
 
 
 def aim_points_for_block(mc: MinecraftRemote, block: dict) -> list[tuple[float, float, float]]:
@@ -247,24 +305,61 @@ def look_for_tree_block(
     look_seconds: float,
     settle_seconds: float,
     poll_seconds: float,
+    clear_obstructions: bool,
+    radius: int,
+    mine_timeout: float,
+    confirm_seconds: float,
 ) -> dict | None:
-    for point in aim_points_for_block(mc, block):
-        mc.look_at(point[0], point[1], point[2], seconds=look_seconds, center=False)
-        deadline = time.monotonic() + settle_seconds
-        while True:
-            visible = looking_at_tree_block(checked_state(mc))
-            if (
-                visible is not None
-                and block_key(visible) not in failed_targets
-                and (allowed_targets is None or block_key(visible) in allowed_targets)
-            ):
-                log(f"visible target={block_label(visible)} aimed_from={block_label(block)}")
-                return visible
-            if time.monotonic() >= deadline:
+    cleared = 0
+    max_clears = 4 if clear_obstructions else 0
+
+    while True:
+        for point in aim_points_for_block(mc, block):
+            mc.look_at(point[0], point[1], point[2], seconds=look_seconds, center=False)
+            deadline = time.monotonic() + settle_seconds
+            while True:
+                state = checked_state(mc)
+                visible = looking_at_tree_block(state)
+                if (
+                    visible is not None
+                    and block_key(visible) not in failed_targets
+                    and (allowed_targets is None or block_key(visible) in allowed_targets)
+                ):
+                    log(f"visible target={block_label(visible)} aimed_from={block_label(block)}")
+                    return visible
+
+                obstruction = looking_at_clearable_block(state)
+                if obstruction is not None and cleared < max_clears:
+                    log(f"clear obstruction={block_label(obstruction)} aimed_from={block_label(block)}")
+                    if mine_block(
+                        mc,
+                        obstruction,
+                        block_ids=CLEARABLE_BLOCKS,
+                        radius=radius,
+                        timeout=min(3.0, mine_timeout),
+                        poll_seconds=poll_seconds,
+                        confirm_seconds=confirm_seconds,
+                        require_visible=False,
+                    ):
+                        cleared += 1
+                        break
+
+                if time.monotonic() >= deadline:
+                    break
+                time.sleep(poll_seconds)
+            else:
+                continue
+            if cleared and cleared < max_clears:
                 break
-            time.sleep(poll_seconds)
-    log(f"not visible target={block_label(block)}")
-    return None
+        else:
+            log(f"not visible target={block_label(block)}")
+            return None
+
+        if cleared >= max_clears:
+            log(f"obstruction clear limit reached target={block_label(block)}")
+            return None
+
+        continue
 
 
 def visible_tree_block(
@@ -275,6 +370,9 @@ def visible_tree_block(
     look_seconds: float,
     settle_seconds: float,
     poll_seconds: float,
+    radius: int,
+    mine_timeout: float,
+    confirm_seconds: float,
 ) -> dict | None:
     for candidate in candidates:
         if block_key(candidate) in failed_targets:
@@ -287,36 +385,34 @@ def visible_tree_block(
             look_seconds=look_seconds,
             settle_seconds=settle_seconds,
             poll_seconds=poll_seconds,
+            clear_obstructions=True,
+            radius=radius,
+            mine_timeout=mine_timeout,
+            confirm_seconds=confirm_seconds,
         )
         if visible is not None:
             return visible
     return None
 
 
-def mine_tree_block(
+def mine_block(
     mc: MinecraftRemote,
     target: dict,
+    block_ids: set[str],
     radius: int,
     timeout: float,
     poll_seconds: float,
     confirm_seconds: float,
-    look_seconds: float,
-    settle_seconds: float,
+    require_visible: bool,
 ) -> bool:
     deadline = time.monotonic() + timeout
     next_scan = 0.0
 
-    if look_for_tree_block(
-        mc,
-        target,
-        failed_targets=set(),
-        allowed_targets={block_key(target)},
-        look_seconds=look_seconds,
-        settle_seconds=settle_seconds,
-        poll_seconds=poll_seconds,
-    ) is None:
-        log(f"mine abort target not visible target={block_label(target)}")
-        return False
+    if require_visible:
+        visible = looking_at_block(checked_state(mc), block_ids)
+        if visible is None or not same_block(visible, target):
+            log(f"mine abort target not visible target={block_label(target)}")
+            return False
 
     log(f"mine start target={block_label(target)}")
     mc.key("attack", True, blocking=False)
@@ -330,33 +426,62 @@ def mine_tree_block(
             now = time.monotonic()
             state = checked_state(mc)
             if now >= next_scan:
-                if not block_still_present(mc, target, radius):
+                if not block_still_present_with_ids(mc, target, radius, block_ids):
                     log(f"mine success target gone target={block_label(target)}")
                     return True
                 next_scan = now + confirm_seconds
 
-            if is_looking_at_target(state, target):
+            visible = looking_at_block(state, block_ids)
+            if visible is not None and same_block(visible, target):
                 pass
-            elif not block_still_present(mc, target, radius):
+            elif not block_still_present_with_ids(mc, target, radius, block_ids):
                 log(f"mine success target gone after look miss target={block_label(target)}")
                 return True
-            else:
-                look_for_tree_block(
-                    mc,
-                    target,
-                    failed_targets=set(),
-                    allowed_targets={block_key(target)},
-                    look_seconds=0.1,
-                    settle_seconds=settle_seconds,
-                    poll_seconds=poll_seconds,
-                )
             time.sleep(poll_seconds)
     finally:
         mc.release_all()
 
-    mined = not block_still_present(mc, target, radius)
+    mined = not block_still_present_with_ids(mc, target, radius, block_ids)
     log(f"mine done target={block_label(target)} mined={mined}")
     return mined
+
+
+def mine_tree_block(
+    mc: MinecraftRemote,
+    target: dict,
+    radius: int,
+    timeout: float,
+    poll_seconds: float,
+    confirm_seconds: float,
+    look_seconds: float,
+    settle_seconds: float,
+) -> bool:
+    if look_for_tree_block(
+        mc,
+        target,
+        failed_targets=set(),
+        allowed_targets={block_key(target)},
+        look_seconds=look_seconds,
+        settle_seconds=settle_seconds,
+        poll_seconds=poll_seconds,
+        clear_obstructions=True,
+        radius=radius,
+        mine_timeout=timeout,
+        confirm_seconds=confirm_seconds,
+    ) is None:
+        log(f"mine abort target not visible target={block_label(target)}")
+        return False
+
+    return mine_block(
+        mc,
+        target,
+        block_ids=TREE_BLOCKS,
+        radius=radius,
+        timeout=timeout,
+        poll_seconds=poll_seconds,
+        confirm_seconds=confirm_seconds,
+        require_visible=True,
+    )
 
 
 parser = argparse.ArgumentParser()
@@ -436,6 +561,9 @@ with MinecraftRemote() as mc:
                 look_seconds=args.aim_seconds,
                 settle_seconds=args.aim_settle_seconds,
                 poll_seconds=args.poll_seconds,
+                radius=args.radius,
+                mine_timeout=args.mine_timeout,
+                confirm_seconds=args.confirm_seconds,
             )
             if target is None:
                 nearest = candidates[0]
@@ -455,6 +583,10 @@ with MinecraftRemote() as mc:
                     look_seconds=args.aim_seconds,
                     settle_seconds=args.aim_settle_seconds,
                     poll_seconds=args.poll_seconds,
+                    clear_obstructions=True,
+                    radius=args.radius,
+                    mine_timeout=args.mine_timeout,
+                    confirm_seconds=args.confirm_seconds,
                 )
                 if target is None:
                     failed_targets.add(block_key(nearest))
@@ -470,6 +602,10 @@ with MinecraftRemote() as mc:
                 look_seconds=args.aim_seconds,
                 settle_seconds=args.aim_settle_seconds,
                 poll_seconds=args.poll_seconds,
+                clear_obstructions=True,
+                radius=args.radius,
+                mine_timeout=args.mine_timeout,
+                confirm_seconds=args.confirm_seconds,
             )
             if confirmed is None:
                 failed_targets.add(block_key(target))
