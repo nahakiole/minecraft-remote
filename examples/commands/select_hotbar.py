@@ -9,5 +9,5 @@ parser.add_argument("slot", type=int, nargs="?", default=0)
 args = parser.parse_args()
 
 with MinecraftRemote() as mc:
-    mc.focus()
+    mc.resume_game()
     pprint(mc.select_hotbar(args.slot))

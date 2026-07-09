@@ -4,7 +4,7 @@ from minecraft_remote import MinecraftRemote
 
 
 with MinecraftRemote() as mc:
-    mc.focus()
+    mc.resume_game()
     time.sleep(2)
     mc.chat("Python remote control test")
     mc.move_forward(seconds=1.0)

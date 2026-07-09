@@ -11,7 +11,7 @@ parser.add_argument("--click-type", default="pickup")
 args = parser.parse_args()
 
 with MinecraftRemote() as mc:
-    mc.focus()
+    mc.resume_game()
     if args.slot is None:
         pprint(mc.container())
         print("Pass a slot number to click it, for example: click_slot.py 10")

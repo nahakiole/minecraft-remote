@@ -21,7 +21,7 @@ def first_slot_with(mc: MinecraftRemote, item_ids: list[str]) -> int | None:
 
 
 with MinecraftRemote() as mc:
-    mc.focus()
+    mc.resume_game()
     mc.press("inventory", seconds=0.2)
     log_slot = first_slot_with(mc, LOG_ITEMS)
     if log_slot is None:

@@ -67,7 +67,7 @@ uv run python scripts/install_mod.py
 
 The installer detects the normal `.minecraft` folder for Windows, macOS, and Linux, builds the mod, and copies the jar to `mods/`.
 
-`mc.focus()` focuses the Minecraft window and closes the single-player Game Menu if it is already open. After that, pressing Escape to open the Game Menu acts as a stop signal: input commands release held keys and return a `Game is paused` error instead of closing the menu again.
+Call `mc.resume_game()` before examples that send input. It focuses the Minecraft window and closes the single-player Game Menu if it is already open. After that, pressing Escape to open the Game Menu acts as a stop signal: input commands release held keys and return a `Game is paused` error instead of closing the menu again.
 
 ## Python Client
 
@@ -196,6 +196,7 @@ Python example:
 from minecraft_remote import MinecraftRemote
 
 with MinecraftRemote() as mc:
+    mc.resume_game()
     print(mc.state())
     mc.move_forward(seconds=1.0)
     mc.walk_forward(3)

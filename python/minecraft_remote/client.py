@@ -61,6 +61,17 @@ class MinecraftRemote:
     def focus(self) -> dict[str, Any]:
         return self.call("focus")
 
+    def resume_game(self, timeout: float = 3.0, poll_seconds: float = 0.1) -> dict[str, Any]:
+        deadline = time.monotonic() + timeout
+        state: dict[str, Any] = {}
+        while time.monotonic() <= deadline:
+            self.focus()
+            state = self.state()
+            if not state.get("pause_screen"):
+                return state
+            time.sleep(poll_seconds)
+        raise MinecraftRemoteError("Open Minecraft and close the pause menu, then run the command again.")
+
     def chat(self, message: str) -> dict[str, Any]:
         return self.call("chat", message=message)
 

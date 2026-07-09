@@ -13,5 +13,5 @@ parser.add_argument("--no-center", action="store_true", help="Aim at the exact c
 args = parser.parse_args()
 
 with MinecraftRemote() as mc:
-    mc.focus()
+    mc.resume_game()
     pprint(mc.look_at(args.x, args.y, args.z, seconds=args.seconds, center=not args.no_center))

@@ -9,7 +9,7 @@ parser.add_argument("--yes", action="store_true", help="Actually use the selecte
 args = parser.parse_args()
 
 with MinecraftRemote() as mc:
-    mc.focus()
+    mc.resume_game()
     if not args.yes:
         pprint(mc.state()["looking_at"])
         print("Re-run with --yes to use the selected hotbar item.")

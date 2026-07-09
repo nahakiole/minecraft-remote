@@ -26,5 +26,5 @@ with MinecraftRemote() as mc:
 
     if args.look and found:
         nearest = found[0]
-        mc.focus()
+        mc.resume_game()
         mc.look_at(nearest["x"], nearest["y"], nearest["z"], seconds=args.seconds)

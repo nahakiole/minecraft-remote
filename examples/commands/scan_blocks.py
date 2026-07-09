@@ -19,5 +19,6 @@ with MinecraftRemote() as mc:
 
     pprint(blocks)
     if args.look and blocks:
+        mc.resume_game()
         nearest = blocks[0]
         pprint(mc.look_at(nearest["x"], nearest["y"], nearest["z"], seconds=args.seconds))

@@ -9,5 +9,5 @@ parser.add_argument("--async", dest="blocking", action="store_false")
 args = parser.parse_args()
 
 with MinecraftRemote() as mc:
-    mc.focus()
+    mc.resume_game()
     print(mc.key(args.key, True, seconds=args.seconds, blocking=args.blocking))

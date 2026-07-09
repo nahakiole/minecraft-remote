@@ -11,5 +11,5 @@ parser.add_argument("--seconds", type=float, default=0.25)
 args = parser.parse_args()
 
 with MinecraftRemote() as mc:
-    mc.focus()
+    mc.resume_game()
     pprint(mc.set_look(yaw=args.yaw, pitch=args.pitch, seconds=args.seconds))

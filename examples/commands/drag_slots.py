@@ -16,7 +16,7 @@ parser.add_argument("--button", type=int, default=0)
 args = parser.parse_args()
 
 with MinecraftRemote() as mc:
-    mc.focus()
+    mc.resume_game()
     if args.source is None or args.target is None:
         pprint(mc.container())
         print("Pass source and target slots, for example: drag_slots.py 10 20 --over 11,12")

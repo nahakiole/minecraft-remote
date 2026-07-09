@@ -97,16 +97,8 @@ def log(message: str) -> None:
 
 
 def resume_game(mc: MinecraftRemote) -> None:
-    deadline = time.monotonic() + 3.0
-    while True:
-        mc.focus()
-        state = mc.state()
-        log(f"game state paused={state.get('paused')} screen={state.get('screen')}")
-        if not state.get("pause_screen"):
-            return
-        if time.monotonic() >= deadline:
-            raise MinecraftRemoteError("Open Minecraft and close the pause menu, then run the script again.")
-        time.sleep(0.1)
+    state = mc.resume_game()
+    log(f"game state paused={state.get('paused')} screen={state.get('screen')}")
 
 
 def check_stop(mc: MinecraftRemote) -> dict:
