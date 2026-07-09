@@ -244,11 +244,11 @@ def walk_toward_target(
     reach_distance: float,
     timeout: float,
     force: bool = False,
-) -> None:
+) -> bool:
     distance = horizontal_distance_to_block(checked_state(mc), target)
     if not force and distance <= reach_distance:
         log(f"walk skip target={block_label(target)} distance={distance:.2f}")
-        return
+        return True
 
     log(f"walk target={block_label(target)} distance={distance:.2f} force={force}")
     try:
@@ -259,16 +259,23 @@ def walk_toward_target(
             stop_distance=stop_distance,
             timeout=timeout,
         )
+        return True
     except MinecraftRemoteError as error:
         log(f"walk blocked target={block_label(target)} error={error}")
         move_around_target(mc, target)
-        mc.walk_to_block(
-            target["x"],
-            target["y"],
-            target["z"],
-            stop_distance=stop_distance,
-            timeout=timeout,
-        )
+        try:
+            mc.walk_to_block(
+                target["x"],
+                target["y"],
+                target["z"],
+                stop_distance=stop_distance,
+                timeout=timeout,
+            )
+            return True
+        except MinecraftRemoteError as retry_error:
+            log(f"walk unreachable target={block_label(target)} error={retry_error}")
+            mc.release_all()
+            return False
 
 
 def move_around_target(mc: MinecraftRemote, target: dict) -> None:
@@ -534,13 +541,17 @@ with MinecraftRemote() as mc:
                 continue
 
             nearest = candidates[0]
-            walk_toward_target(
+            if not walk_toward_target(
                 mc,
                 nearest,
                 stop_distance=args.walk_stop_distance,
                 reach_distance=args.reach_distance,
                 timeout=args.walk_timeout,
-            )
+            ):
+                failed_targets.add(block_key(nearest))
+                last_failure = f"Could not reach {block_label(nearest)}"
+                log(last_failure)
+                continue
 
             all_candidates = scan_tree_blocks(mc, args.radius)
             tree_cluster, current_tree_keys = choose_tree_cluster(all_candidates, current_tree_keys)
@@ -567,14 +578,18 @@ with MinecraftRemote() as mc:
             )
             if target is None:
                 nearest = candidates[0]
-                walk_toward_target(
+                if not walk_toward_target(
                     mc,
                     nearest,
                     stop_distance=args.walk_stop_distance,
                     reach_distance=args.reach_distance,
                     timeout=args.walk_timeout,
                     force=True,
-                )
+                ):
+                    failed_targets.add(block_key(nearest))
+                    last_failure = f"Could not reach {block_label(nearest)}"
+                    log(last_failure)
+                    continue
                 target = look_for_tree_block(
                     mc,
                     nearest,
