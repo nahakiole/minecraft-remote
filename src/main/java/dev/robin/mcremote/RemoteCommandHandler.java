@@ -158,6 +158,7 @@ public final class RemoteCommandHandler {
 
     private JsonObject state() {
         LocalPlayer player = requirePlayer();
+        refreshHitResult();
         JsonObject result = new JsonObject();
         result.add("position", vec(player.position()));
         result.addProperty("block_x", player.blockPosition().getX());
@@ -309,6 +310,7 @@ public final class RemoteCommandHandler {
         float pitchDelta = (float) doubleValue(params, "pitch", 0.0);
         player.setYRot(player.getYRot() + yawDelta);
         player.setXRot(clamp(player.getXRot() + pitchDelta, -90.0f, 90.0f));
+        refreshHitResult();
         return state();
     }
 
@@ -316,12 +318,14 @@ public final class RemoteCommandHandler {
         LocalPlayer player = requirePlayer();
         player.setYRot((float) doubleValue(params, "yaw", player.getYRot()));
         player.setXRot(clamp((float) doubleValue(params, "pitch", player.getXRot()), -90.0f, 90.0f));
+        refreshHitResult();
         return state();
     }
 
     private JsonObject attack() {
         requirePlayer();
         requireGameMode();
+        refreshHitResult();
         if (client.hitResult instanceof EntityHitResult entityHit) {
             client.gameMode.attack(client.player, entityHit.getEntity());
         } else if (client.hitResult instanceof BlockHitResult blockHit && blockHit.getType() == HitResult.Type.BLOCK) {
@@ -331,6 +335,14 @@ public final class RemoteCommandHandler {
         }
         client.player.swing(InteractionHand.MAIN_HAND);
         return state();
+    }
+
+    private void refreshHitResult() {
+        if (client.player == null || client.level == null) {
+            return;
+        }
+        Entity cameraEntity = client.getCameraEntity();
+        client.hitResult = client.player.raycastHitResult(1.0f, cameraEntity != null ? cameraEntity : client.player);
     }
 
     private JsonObject use() {
