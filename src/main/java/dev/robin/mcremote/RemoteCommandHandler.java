@@ -146,9 +146,7 @@ public final class RemoteCommandHandler {
         }
 
         screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_ESCAPE, 0, 0));
-        if (client.gui.screen() == screen) {
-            client.gui.setScreen(null);
-        }
+        client.gui.setScreen(null);
     }
 
     private JsonObject chat(JsonObject params) {

@@ -65,7 +65,7 @@ def scan_tree_blocks(mc: MinecraftRemote, radius: int) -> list[dict]:
 
 
 def is_paused(state: dict) -> bool:
-    return bool(state.get("pause_screen") or (state.get("paused") and state.get("screen")))
+    return bool(state.get("pause_screen"))
 
 
 def stop_if_paused(mc: MinecraftRemote, state: dict) -> None:
@@ -80,6 +80,32 @@ def checked_state(mc: MinecraftRemote) -> dict:
     state = mc.state()
     stop_if_paused(mc, state)
     return state
+
+
+def state_summary(state: dict) -> str:
+    return (
+        f"paused={state.get('paused')} pause_screen={state.get('pause_screen')} "
+        f"screen={state.get('screen')} title={state.get('screen_title')}"
+    )
+
+
+def resume_game(mc: MinecraftRemote, timeout: float = 3.0, poll_seconds: float = 0.1) -> None:
+    deadline = time.monotonic() + timeout
+    attempt = 0
+
+    while True:
+        attempt += 1
+        focus_result = mc.focus()
+        state = mc.state()
+        log(f"startup focus attempt={attempt} focus={focus_result} state={state_summary(state)}")
+        if not is_paused(state):
+            return
+        if time.monotonic() >= deadline:
+            raise MinecraftRemoteError(
+                "Could not close the Minecraft pause menu at startup. "
+                "Click Back to Game or press Escape, then run the script again."
+            )
+        time.sleep(poll_seconds)
 
 
 def block_key(block: dict) -> tuple[int, int, int]:
@@ -353,7 +379,7 @@ if args.log_file:
     log(f"writing log to {args.log_file}")
 
 with MinecraftRemote() as mc:
-    mc.focus()
+    resume_game(mc)
     chopped = 0
     current_tree_keys: set[tuple[int, int, int]] | None = None
     failed_targets: set[tuple[int, int, int]] = set()
