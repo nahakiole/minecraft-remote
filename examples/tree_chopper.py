@@ -288,6 +288,23 @@ def move_around_target(mc: MinecraftRemote, target: dict) -> None:
         time.sleep(0.05)
 
 
+def collect_drops_near_block(mc: MinecraftRemote, block: dict, stop_distance: float, timeout: float) -> None:
+    log(f"collect drops near={block_label(block)}")
+    try:
+        mc.walk_to_block(
+            block["x"],
+            block["y"],
+            block["z"],
+            stop_distance=stop_distance,
+            timeout=timeout,
+        )
+        log(f"collect reached near={block_label(block)}")
+    except MinecraftRemoteError as error:
+        log(f"collect skipped near={block_label(block)} error={error}")
+    finally:
+        mc.release_all()
+
+
 def aim_points_for_block(mc: MinecraftRemote, block: dict) -> list[tuple[float, float, float]]:
     position = checked_state(mc)["position"]
     center_x = float(block["x"]) + 0.5
@@ -503,6 +520,9 @@ parser.add_argument("--aim-seconds", type=float, default=0.25)
 parser.add_argument("--aim-settle-seconds", type=float, default=0.2)
 parser.add_argument("--max-logs", type=int, default=96)
 parser.add_argument("--target-candidates", type=int, default=12)
+parser.add_argument("--collect-drops", action=argparse.BooleanOptionalAction, default=True)
+parser.add_argument("--collect-stop-distance", type=float, default=1.0)
+parser.add_argument("--collect-timeout", type=float, default=4.0)
 parser.add_argument("--log-file", default="tree_chopper.log")
 args = parser.parse_args()
 
@@ -648,6 +668,13 @@ with MinecraftRemote() as mc:
 
             chopped += 1
             log(f"chopped count={chopped}")
+            if args.collect_drops:
+                collect_drops_near_block(
+                    mc,
+                    target,
+                    stop_distance=args.collect_stop_distance,
+                    timeout=args.collect_timeout,
+                )
             failed_targets.clear()
         else:
             mc.release_all()
