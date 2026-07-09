@@ -351,9 +351,12 @@ public final class RemoteCommandHandler {
         result.add("position", vec(hit.getLocation()));
         if (hit instanceof BlockHitResult blockHit) {
             BlockPos pos = blockHit.getBlockPos();
+            var state = client.level.getBlockState(pos);
             result.addProperty("x", pos.getX());
             result.addProperty("y", pos.getY());
             result.addProperty("z", pos.getZ());
+            result.addProperty("id", BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+            result.addProperty("name", state.getBlock().getName().getString());
             result.addProperty("face", blockHit.getDirection().getName());
         } else if (hit instanceof EntityHitResult entityHit) {
             result.addProperty("entity_id", entityHit.getEntity().getId());

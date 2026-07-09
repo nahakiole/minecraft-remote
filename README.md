@@ -153,6 +153,8 @@ Implemented methods:
 - `interact_entity`
 - `select_hotbar`
 
+`state()["looking_at"]` reports the crosshair target. For block hits it includes `x`, `y`, `z`, `face`, `id`, and display `name`.
+
 Python helper methods:
 
 - `look_at`
