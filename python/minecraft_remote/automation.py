@@ -54,6 +54,7 @@ LEAF_BLOCKS = {
 }
 
 CLEARABLE_BLOCKS = LEAF_BLOCKS
+MAX_LEAVES_TO_CLEAR = 12
 
 NEIGHBOR_OFFSETS = [
     (dx, dy, dz)
@@ -152,7 +153,7 @@ def chop_one_wood(
     for wood in tree:
         if block_key(wood) in skipped:
             continue
-        if not walk_near(mc, wood):
+        if not walk_near(mc, wood, radius=radius):
             skipped.add(block_key(wood))
             continue
 
@@ -206,7 +207,7 @@ def connected_clusters(blocks: list[dict]) -> list[list[dict]]:
     return clusters
 
 
-def walk_near(mc: MinecraftRemote, block: dict) -> bool:
+def walk_near(mc: MinecraftRemote, block: dict, radius: int) -> bool:
     distance = horizontal_distance(check_stop(mc)["position"], block)
     if distance <= 4.0:
         return True
@@ -216,9 +217,19 @@ def walk_near(mc: MinecraftRemote, block: dict) -> bool:
         mc.walk_to_block(block["x"], block["y"], block["z"], stop_distance=2.5, timeout=5.0)
         return True
     except MinecraftRemoteError as error:
-        log(f"cannot reach {describe(block)}: {error}")
         mc.release_all()
-        return False
+        log(f"walk blocked near {describe(block)}: {error}")
+
+    if clear_leaves_toward(mc, block, radius=radius):
+        log(f"retry walk to {describe(block)} after clearing leaves")
+        try:
+            mc.walk_to_block(block["x"], block["y"], block["z"], stop_distance=2.5, timeout=5.0)
+            return True
+        except MinecraftRemoteError as error:
+            log(f"cannot reach {describe(block)}: {error}")
+
+    mc.release_all()
+    return False
 
 
 def look_for_wood(
@@ -230,7 +241,7 @@ def look_for_wood(
 ) -> dict | None:
     cleared = 0
 
-    while cleared <= 3:
+    while cleared < MAX_LEAVES_TO_CLEAR:
         for point in aim_points(mc, wood):
             mc.look_at(*point, seconds=0.2, center=False)
             state = check_stop(mc)
@@ -246,13 +257,25 @@ def look_for_wood(
             leaf = looking_at(state, CLEARABLE_BLOCKS)
             if leaf is not None and mine_block(mc, leaf, CLEARABLE_BLOCKS, radius=radius, timeout=2.0):
                 cleared += 1
-                log(f"cleared leaves near {describe(wood)}")
+                log(f"cleared {describe(leaf)} near {describe(wood)}")
                 break
         else:
             return None
 
     log(f"too many leaves block {describe(wood)}")
     return None
+
+
+def clear_leaves_toward(mc: MinecraftRemote, block: dict, radius: int) -> bool:
+    for point in aim_points(mc, block):
+        mc.look_at(*point, seconds=0.2, center=False)
+        leaf = looking_at(check_stop(mc), CLEARABLE_BLOCKS)
+        if leaf is None:
+            continue
+        if mine_block(mc, leaf, CLEARABLE_BLOCKS, radius=radius, timeout=2.0):
+            log(f"cleared {describe(leaf)} while walking to {describe(block)}")
+            return True
+    return False
 
 
 def mine_block(mc: MinecraftRemote, block: dict, allowed_ids: set[str], radius: int, timeout: float) -> bool:
@@ -304,6 +327,8 @@ def aim_points(mc: MinecraftRemote, block: dict) -> list[tuple[float, float, flo
         (center_x, center_y, center_z),
         (side_x, center_y, center_z),
         (center_x, center_y, side_z),
+        (center_x, float(block["y"]) + 0.25, center_z),
+        (center_x, float(block["y"]) + 0.75, center_z),
     ]
 
 
