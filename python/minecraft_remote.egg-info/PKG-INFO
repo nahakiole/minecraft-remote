@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: minecraft-remote
-Version: 0.1.0
+Version: 0.3.0
 Summary: Python client for the Minecraft Remote Fabric mod.
 Requires-Python: >=3.10
 Description-Content-Type: text/markdown
@@ -37,7 +37,7 @@ Minecraft creates this config on first launch:
 
 ## Build
 
-Install JDK 25 and Gradle 9.5.0 or newer. Then run:
+Install JDK 25 and set `JAVA_HOME` to that installation. The project includes a Gradle wrapper pinned to Gradle `9.5.0`, so you do not need a compatible global Gradle install. Then run:
 
 ```sh
 scripts/build.sh
@@ -51,6 +51,12 @@ scripts\build.ps1
 
 The mod jar is written to `build/libs/`. Java mod jars are platform-independent, so the same jar works on Windows, macOS, and Linux. The GitHub Actions workflow also builds on all three operating systems.
 
+If `scripts/build.sh` reports Java `21.x`, install JDK 25 and rerun with `JAVA_HOME` pointing to it:
+
+```sh
+JAVA_HOME=/path/to/jdk-25 scripts/build.sh
+```
+
 ## Install
 
 Install Fabric Loader for Minecraft `26.2` in your launcher, then run:
@@ -61,12 +67,26 @@ uv run python scripts/install_mod.py
 
 The installer detects the normal `.minecraft` folder for Windows, macOS, and Linux, builds the mod, and copies the jar to `mods/`.
 
+Input commands focus the Minecraft window before running. If single-player is paused on the Game Menu, the mod closes that menu so movement, attack, use, and inventory commands reach the game.
+
 ## Python Client
 
-Install `uv`, then create the Python environment and install the SDK in editable mode:
+For local development, install `uv`, then create the Python environment and install the SDK in editable mode:
 
 ```sh
 uv sync
+```
+
+You can also install the Python SDK with pip from this checkout:
+
+```sh
+python -m pip install -e .
+```
+
+Or install directly from GitHub at a release tag:
+
+```sh
+python -m pip install "git+https://github.com/nahakiole/minecraft-remote.git@v0.3.0"
 ```
 
 Start Minecraft with the Fabric profile, open a single-player world, then run:
@@ -78,11 +98,19 @@ uv run python examples/search_blocks.py
 uv run python examples/basic_mine.py
 ```
 
+One-command examples live in `examples/commands/`:
+
+```sh
+uv run python examples/commands/ping.py
+uv run python examples/commands/click_slot.py
+```
+
 You can also use the helper scripts:
 
 ```sh
 scripts/setup_python.sh
 scripts/run_example.sh inspect_state
+scripts/run_example.sh commands/ping
 ```
 
 On Windows PowerShell:
@@ -90,6 +118,7 @@ On Windows PowerShell:
 ```powershell
 scripts\setup_python.ps1
 scripts\run_example.ps1 inspect_state
+scripts\run_example.ps1 commands/ping
 ```
 
 ## API Shape
@@ -115,6 +144,7 @@ or:
 Implemented methods:
 
 - `ping`
+- `focus`
 - `chat`
 - `state`
 - `scan_blocks`
@@ -133,6 +163,31 @@ Implemented methods:
 - `interact_entity`
 - `select_hotbar`
 
+Python helper methods:
+
+- `look_at`
+- `walk_forward`
+- `walk_to_block`
+- `find_inventory_item`
+- `find_nearby_blocks`
+
+Timed Python helpers block by default. Pass `blocking=False` or `async_=True` to return as soon as the command has been sent while Minecraft continues the timed input:
+
+```python
+mc.key("forward", seconds=1.0)                   # waits about 1 second
+mc.key("forward", seconds=1.0, blocking=False)   # returns immediately
+mc.key("forward", seconds=1.0, async_=True)       # also returns immediately
+```
+
+Distance and target walking helpers use state polling:
+
+```python
+mc.walk_forward(5)
+mc.walk_to_block(10, 64, -3)
+```
+
+`walk_to_block` repeatedly re-aims at the target block and tries offset/jump correction pulses if direct forward movement stops making progress. It is a lightweight navigation helper, not a full Minecraft pathfinder.
+
 Python example:
 
 ```python
@@ -141,7 +196,10 @@ from minecraft_remote import MinecraftRemote
 with MinecraftRemote() as mc:
     print(mc.state())
     mc.move_forward(seconds=1.0)
-    mc.look(yaw=45)
+    mc.walk_forward(3)
+    mc.look(yaw=45, seconds=0.4)
+    mc.look_at(10, 64, -3)
+    mc.walk_to_block(10, 64, -3)
     print(mc.scan_blocks(radius=4))
 ```
 
@@ -168,3 +226,18 @@ uv run python scripts/update_versions.py
 ```
 
 This updates `gradle.properties` from Mojang and Fabric metadata. If Minecraft internals changed, Java source changes may still be needed.
+
+## Release Checklist
+
+When creating a new git tag, keep both package versions in sync with the tag:
+
+- `gradle.properties`: `mod_version`
+- `pyproject.toml`: `[project].version`
+
+For example, before tagging `v0.4.0`, set both versions to `0.4.0`, commit that change, push `main`, then push the tag:
+
+```sh
+git tag v0.4.0
+git push origin main
+git push origin v0.4.0
+```

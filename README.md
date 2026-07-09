@@ -61,10 +61,22 @@ Input commands focus the Minecraft window before running. If single-player is pa
 
 ## Python Client
 
-Install `uv`, then create the Python environment and install the SDK in editable mode:
+For local development, install `uv`, then create the Python environment and install the SDK in editable mode:
 
 ```sh
 uv sync
+```
+
+You can also install the Python SDK with pip from this checkout:
+
+```sh
+python -m pip install -e .
+```
+
+Or install directly from GitHub at a release tag:
+
+```sh
+python -m pip install "git+https://github.com/nahakiole/minecraft-remote.git@v0.3.0"
 ```
 
 Start Minecraft with the Fabric profile, open a single-player world, then run:
@@ -204,3 +216,18 @@ uv run python scripts/update_versions.py
 ```
 
 This updates `gradle.properties` from Mojang and Fabric metadata. If Minecraft internals changed, Java source changes may still be needed.
+
+## Release Checklist
+
+When creating a new git tag, keep both package versions in sync with the tag:
+
+- `gradle.properties`: `mod_version`
+- `pyproject.toml`: `[project].version`
+
+For example, before tagging `v0.4.0`, set both versions to `0.4.0`, commit that change, push `main`, then push the tag:
+
+```sh
+git tag v0.4.0
+git push origin main
+git push origin v0.4.0
+```
