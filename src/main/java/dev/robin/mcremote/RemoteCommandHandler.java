@@ -3,6 +3,8 @@ package dev.robin.mcremote;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -104,9 +106,8 @@ public final class RemoteCommandHandler {
     }
 
     private void activateClient() {
-        if (client.player != null && client.level != null && client.isPaused()) {
-            client.setScreenAndShow(null);
-            client.pauseGame(false);
+        if (client.player != null && client.level != null) {
+            closePauseScreen();
         }
 
         long handle = client.getWindow().handle();
@@ -115,6 +116,18 @@ public final class RemoteCommandHandler {
         }
         if (!client.getWindow().isFocused()) {
             GLFW.glfwFocusWindow(handle);
+        }
+    }
+
+    private void closePauseScreen() {
+        Screen screen = client.gui.screen();
+        if (screen == null || !screen.isPauseScreen()) {
+            return;
+        }
+
+        screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+        if (client.gui.screen() == screen) {
+            client.gui.setScreen(null);
         }
     }
 
