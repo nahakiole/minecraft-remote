@@ -30,3 +30,28 @@ In the repository's GitHub settings, set **Pages → Build and deployment → So
 ## Updating API documentation
 
 Write Google-style docstrings on public classes and methods and keep type annotations accurate. The reference page imports `minecraft_remote.client`, so documentation builds also catch many broken imports and invalid signatures.
+
+When a method changes, review these manual pages too:
+
+- `concepts/data-model.md` for response fields;
+- `guides/` for user-facing behavior and constraints;
+- `reference/websocket.md` for raw parameters and errors;
+- `reference/example-scripts.md` for runnable command examples.
+
+## Site organization
+
+| Section | Purpose |
+| --- | --- |
+| Concepts | Architecture, semantics, and stable mental models |
+| Guides | Task-oriented instructions and design patterns |
+| Examples | Complete programs that can be adapted |
+| Reference | Exact API, protocol, configuration, and script lookup |
+| Troubleshooting | Symptom-first diagnosis |
+
+Put information in the narrowest appropriate place and link to it instead of duplicating long explanations.
+
+## Check links and navigation
+
+MkDocs strict mode validates internal documentation links and navigation entries. It does not guarantee that every external website is reachable. Prefer stable repository or project home URLs and avoid links to transient search results.
+
+Generated output goes to `site/`, which is intentionally ignored by Git.

@@ -75,3 +75,96 @@ def run(mc: MinecraftRemote) -> None:
 ```
 
 Each effectful helper should document its timeout, expected starting state, and cleanup behavior.
+
+## Add a project file
+
+A small bot can depend on the SDK directly from GitHub or a local checkout:
+
+```toml
+[project]
+name = "my-minecraft-bot"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "minecraft-remote @ git+https://github.com/nahakiole/minecraft-remote.git@v0.3.0",
+]
+
+[project.scripts]
+my-bot = "my_bot.main:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+```
+
+With the `src/my_bot/main.py` layout, `uv run my-bot` can launch the program after installation.
+
+Pin a tag or commit for repeatable behavior. Update deliberately after testing against a matching mod version.
+
+## Use small domain types at module boundaries
+
+Raw dictionaries are convenient at the SDK boundary. Internal code becomes easier to understand with a dataclass:
+
+```python
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class BlockTarget:
+    id: str
+    x: int
+    y: int
+    z: int
+    distance: float
+
+
+def as_target(block: dict) -> BlockTarget:
+    return BlockTarget(
+        id=block["id"],
+        x=int(block["x"]),
+        y=int(block["y"]),
+        z=int(block["z"]),
+        distance=float(block["distance"]),
+    )
+```
+
+Convert once after observation instead of scattering casts and string keys throughout navigation logic.
+
+## Test decisions without Minecraft
+
+```python
+import unittest
+
+
+class ClosestTests(unittest.TestCase):
+    def test_returns_nearest_allowed_block(self) -> None:
+        blocks = [
+            {"id": "minecraft:stone", "distance": 1.0},
+            {"id": "minecraft:oak_log", "distance": 4.0},
+            {"id": "minecraft:oak_log", "distance": 2.0},
+        ]
+
+        result = closest(blocks, {"minecraft:oak_log"})
+
+        self.assertEqual(result["distance"], 2.0)
+```
+
+Mock the client only for thin game-facing functions. Keep most selection, geometry, recipe, and stop-policy code pure.
+
+## Centralize policy
+
+Put tunable safety values together:
+
+```python
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class BotConfig:
+    scan_radius: int = 8
+    movement_timeout: float = 10.0
+    minimum_health: float = 8.0
+    maximum_targets: int = 20
+```
+
+Passing a configuration object makes test scenarios explicit and prevents magic numbers from drifting across modules.

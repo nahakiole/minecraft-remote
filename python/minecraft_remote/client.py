@@ -119,7 +119,12 @@ class MinecraftRemote:
         return self.call("ping")
 
     def focus(self) -> dict[str, Any]:
-        """Focus Minecraft and close the single-player pause screen."""
+        """Focus Minecraft and close the single-player pause screen.
+
+        Returns:
+            Window focus, pause, and open-screen state. This command does not
+            require an open world.
+        """
 
         return self.call("focus")
 
@@ -129,6 +134,13 @@ class MinecraftRemote:
         Args:
             timeout: Maximum number of seconds to wait.
             poll_seconds: Delay between state checks.
+
+        Returns:
+            The first state response for which ``pause_screen`` is false.
+
+        Raises:
+            MinecraftRemoteError: If the game remains paused through the
+                deadline or a server command fails.
         """
 
         deadline = time.monotonic() + timeout
@@ -142,19 +154,38 @@ class MinecraftRemote:
         raise MinecraftRemoteError("Open Minecraft and close the pause menu, then run the command again.")
 
     def chat(self, message: str) -> dict[str, Any]:
-        """Show a local system message in the Minecraft chat HUD."""
+        """Show a local system message in the Minecraft chat HUD.
+
+        This does not send a multiplayer chat message.
+
+        Args:
+            message: Text to display locally.
+        """
 
         return self.call("chat", message=message)
 
     def state(self) -> dict[str, Any]:
-        """Return player, screen, and crosshair state."""
+        """Return player, screen, and crosshair state.
+
+        The result includes position, camera angles, health, hunger, selected
+        hotbar slot, pause/screen state, and a polymorphic ``looking_at``
+        object. Optional screen and target fields depend on live game state.
+        """
 
         return self.call("state")
 
     def scan_blocks(self, radius: int = 4) -> list[dict[str, Any]]:
         """Return non-air blocks in a cube around the player.
 
-        The server clamps ``radius`` to the range 1 through 16.
+        The server clamps ``radius`` to the range 1 through 16. Results include
+        blocks behind walls; this is not a visibility query.
+
+        Args:
+            radius: Half-size of the scan cube around the player's block.
+
+        Returns:
+            Non-air block dictionaries containing ``id``, integer coordinates,
+            and distance from the player's block position.
         """
 
         return self.call("scan_blocks", radius=radius)["blocks"]
@@ -163,27 +194,68 @@ class MinecraftRemote:
         """Return nearby entities, excluding the local player.
 
         The server clamps ``radius`` to the range 1 through 64.
+
+        Args:
+            radius: Distance used to inflate the player's search bounds.
+
+        Returns:
+            Entity dictionaries containing runtime ID, namespaced type,
+            position, distance, and display name. The local player is excluded.
         """
 
         return self.call("scan_entities", radius=radius)["entities"]
 
     def inventory(self) -> dict[str, Any]:
-        """Return the player's inventory slots and selected hotbar slot."""
+        """Return the player's logical inventory and selected hotbar slot.
+
+        This is distinct from :meth:`container`, whose indices describe the
+        currently active Minecraft menu.
+        """
 
         return self.call("inventory")
 
     def container(self) -> dict[str, Any]:
-        """Return slots for the currently open container or inventory menu."""
+        """Return slots for the currently active container or inventory menu.
+
+        Each slot contains a menu index, backing-container index, UI position,
+        and item-stack fields. Slot indices can change when the screen changes.
+        """
 
         return self.call("container")
 
     def click_slot(self, slot: int, button: int = 0, click_type: str = "pickup") -> dict[str, Any]:
-        """Click a menu slot using Minecraft's container input handling."""
+        """Click a menu slot using Minecraft's container input handling.
+
+        Args:
+            slot: Index from the current :meth:`container` response.
+            button: Minecraft click button number; normally 0 for left and 1
+                for right.
+            click_type: One of ``pickup``, ``quick_move``/``shift``, ``swap``,
+                ``clone``, ``throw``/``drop``, ``quick_craft``/``drag``, or
+                ``pickup_all``.
+
+        Returns:
+            A fresh container snapshot after the click is submitted.
+        """
 
         return self.call("click_slot", slot=slot, button=button, click_type=click_type)
 
     def drag_slots(self, source: int, target: int, over: Iterable[int] = (), button: int = 0) -> dict[str, Any]:
-        """Move the cursor stack through a sequence of container slots."""
+        """Move the cursor stack through a sequence of container slots.
+
+        Args:
+            source: Initial menu slot to pick up.
+            target: Final menu slot to click.
+            over: Intermediate menu slots clicked in order.
+            button: Minecraft click button number.
+
+        Returns:
+            A fresh container snapshot after the sequence is submitted.
+
+        Note:
+            This is a low-level pickup sequence, not a guarantee that Minecraft
+            will distribute a stack evenly.
+        """
 
         return self.call("drag_slots", source=source, target=target, over=list(over), button=button)
 
@@ -200,6 +272,15 @@ class MinecraftRemote:
         A timed key blocks the Python caller by default. Set ``blocking=False``
         or ``async_=True`` to return after the server schedules the release.
         A key with ``down=True`` and ``seconds=0`` stays held until released.
+
+        Args:
+            key: Canonical key name or supported alias.
+            down: True to press/hold and false to release.
+            seconds: Server-side timed-release delay. Zero leaves a pressed key
+                held until an explicit release.
+            blocking: Wait for ``seconds`` in Python when pressing a timed key.
+            async_: Alias that forces non-blocking behavior. This method is not
+                an ``asyncio`` coroutine.
         """
 
         blocking = blocking and not async_
@@ -209,7 +290,14 @@ class MinecraftRemote:
         return result
 
     def press(self, key: str, seconds: float = 0.1, blocking: bool = True, async_: bool = False) -> dict[str, Any]:
-        """Press and release a key after ``seconds``."""
+        """Press a key and schedule its release after ``seconds``.
+
+        Args:
+            key: Canonical key name or supported alias.
+            seconds: Hold duration.
+            blocking: Wait for the hold duration before returning.
+            async_: Alias that forces non-blocking behavior.
+        """
 
         return self.key(key, True, seconds=seconds, blocking=blocking, async_=async_)
 
@@ -219,7 +307,7 @@ class MinecraftRemote:
         return self.key(key, False)
 
     def release_all(self) -> dict[str, Any]:
-        """Release every movement, action, and mouse key managed by the mod."""
+        """Cancel timed releases and release every supported key mapping."""
 
         return self.call("release_all")
 
@@ -230,7 +318,11 @@ class MinecraftRemote:
         blocking: bool = True,
         async_: bool = False,
     ) -> dict[str, Any]:
-        """Hold the forward key for a fixed number of seconds."""
+        """Hold the forward key for a fixed number of seconds.
+
+        This is time-based movement. Use :meth:`walk_forward` when measured
+        horizontal displacement matters.
+        """
 
         blocking = blocking and not async_
         if sprint:
@@ -252,6 +344,20 @@ class MinecraftRemote:
         Positive values walk forward and negative values walk backward. In
         blocking mode, player state is polled until the requested distance is
         reached or the helper times out.
+
+        Args:
+            blocks: Signed target horizontal displacement.
+            sprint: Hold sprint while walking forward.
+            tolerance: Distance shortfall accepted as complete.
+            timeout: Maximum blocking duration. When omitted, a duration is
+                estimated from the requested distance.
+            poll_seconds: Delay between state checks.
+            blocking: Measure movement and wait for completion.
+            async_: Alias that forces non-blocking estimated movement.
+
+        Raises:
+            MinecraftRemoteError: If blocking movement does not reach the
+                requested displacement before the deadline.
         """
 
         blocking = blocking and not async_
@@ -307,6 +413,22 @@ class MinecraftRemote:
 
         This is a convenience helper, not a general pathfinder. In non-blocking
         mode it aims once and schedules one estimated movement interval.
+
+        Args:
+            x: Target block X coordinate.
+            y: Target block Y coordinate used when aiming.
+            z: Target block Z coordinate.
+            stop_distance: Desired horizontal distance from the block center.
+            tolerance: Additional distance accepted as complete.
+            sprint: Hold sprint during forward pulses.
+            timeout: Maximum duration in blocking mode.
+            step_seconds: Duration of each movement pulse.
+            blocking: Poll, correct, and wait for completion.
+            async_: Alias that forces a single non-blocking movement estimate.
+
+        Raises:
+            MinecraftRemoteError: If the target is not approached before the
+                deadline or a state/input command fails.
         """
 
         blocking = blocking and not async_
@@ -370,7 +492,15 @@ class MinecraftRemote:
         seconds: float = 0.25,
         steps: int | None = None,
     ) -> dict[str, Any]:
-        """Turn relative to the current yaw and pitch."""
+        """Turn relative to the current yaw and pitch.
+
+        Args:
+            yaw: Relative horizontal rotation in degrees.
+            pitch: Relative vertical rotation in degrees.
+            seconds: Animation duration; zero applies the final angle directly.
+            steps: Number of interpolation frames. Defaults to approximately
+                20 frames per second.
+        """
 
         state = self.state()
         target_yaw = float(state["yaw"]) + yaw
@@ -384,7 +514,14 @@ class MinecraftRemote:
         seconds: float = 0.25,
         steps: int | None = None,
     ) -> dict[str, Any]:
-        """Turn to an absolute yaw and pitch."""
+        """Turn to an absolute yaw and pitch.
+
+        Args:
+            yaw: Absolute horizontal rotation in degrees.
+            pitch: Absolute vertical rotation, clamped to ``-90..90``.
+            seconds: Animation duration; zero applies the angle directly.
+            steps: Number of interpolation frames.
+        """
 
         return self._animate_look(yaw, self._clamp_pitch(pitch), seconds=seconds, steps=steps)
 
@@ -398,7 +535,21 @@ class MinecraftRemote:
         eye_height: float = 1.62,
         steps: int | None = None,
     ) -> dict[str, Any]:
-        """Aim at a world coordinate or the center of a block."""
+        """Aim at a world coordinate or the center of a block.
+
+        Args:
+            x: Target X coordinate.
+            y: Target Y coordinate.
+            z: Target Z coordinate.
+            seconds: Animation duration.
+            center: Add 0.5 to every coordinate to target a block center.
+            eye_height: Camera height above the returned player position.
+            steps: Number of interpolation frames.
+
+        Note:
+            Geometric aim does not guarantee line of sight. Inspect
+            ``state()[\"looking_at\"]`` before a destructive interaction.
+        """
 
         state = self.state()
         position = state["position"]
@@ -425,12 +576,23 @@ class MinecraftRemote:
         return self.call("use")
 
     def interact_block(self, x: int, y: int, z: int) -> dict[str, Any]:
-        """Use the selected item on a block position."""
+        """Use the selected item on a block position.
+
+        Args:
+            x: Block X coordinate.
+            y: Block Y coordinate.
+            z: Block Z coordinate.
+        """
 
         return self.call("interact_block", x=x, y=y, z=z)
 
     def interact_entity(self, entity_id: int) -> dict[str, Any]:
-        """Interact with an entity returned by :meth:`scan_entities`."""
+        """Interact with an entity returned by :meth:`scan_entities`.
+
+        Args:
+            entity_id: Live runtime entity ID. IDs can become stale when an
+                entity unloads or the world changes.
+        """
 
         return self.call("interact_entity", id=entity_id)
 
@@ -440,7 +602,11 @@ class MinecraftRemote:
         return self.call("select_hotbar", slot=slot)
 
     def find_inventory_item(self, item_id: str) -> list[dict[str, Any]]:
-        """Return inventory slots containing an exact namespaced item ID."""
+        """Return inventory slots containing an exact namespaced item ID.
+
+        Args:
+            item_id: Namespaced item ID such as ``minecraft:oak_log``.
+        """
 
         return [
             slot for slot in self.inventory()["slots"]
@@ -448,7 +614,12 @@ class MinecraftRemote:
         ]
 
     def find_nearby_blocks(self, block_id: str, radius: int = 8) -> list[dict[str, Any]]:
-        """Return nearby blocks matching an exact namespaced block ID."""
+        """Return nearby blocks matching an exact namespaced block ID.
+
+        Args:
+            block_id: Namespaced block ID such as ``minecraft:oak_log``.
+            radius: Block scan radius, clamped by the server to ``1..16``.
+        """
 
         return [block for block in self.scan_blocks(radius=radius) if block["id"] == block_id]
 

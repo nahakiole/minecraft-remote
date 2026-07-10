@@ -2,6 +2,10 @@
 
 Minecraft changes while a script runs. Treat every action as a small feedback loop: observe, decide, act, and verify.
 
+## Start in a disposable test world
+
+Develop destructive automation in a copy or throwaway world. Keep the initial radius, distance, and iteration counts small. Verify one action before putting it inside a loop.
+
 ## Always release held input
 
 Timed keys release automatically on the mod side. For manual holds, use `try`/`finally`:
@@ -70,3 +74,71 @@ nearby.sort(key=lambda block: block["distance"])
 ```
 
 Shorter scans reduce work on Minecraft's client thread and make decisions easier to reason about.
+
+## Separate transport errors from command errors
+
+Server-side failures become `MinecraftRemoteError`:
+
+```python
+from minecraft_remote import MinecraftRemoteError
+
+
+try:
+    mc.attack()
+except MinecraftRemoteError as error:
+    print(f"Minecraft rejected the command: {error}")
+```
+
+A refused connection or broken socket can come from `websocket-client` or the standard library instead. Catch broadly only at the top-level program boundary, log the actual exception, and always clean up input.
+
+## Require confirmation for destructive modes
+
+Command-line programs can make mutation explicit:
+
+```python
+import argparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--yes", action="store_true", help="Actually modify the world")
+args = parser.parse_args()
+
+target = mc.state()["looking_at"]
+print("Target:", target)
+if not args.yes:
+    raise SystemExit("Dry run only; pass --yes to continue")
+mc.attack()
+```
+
+The included attack and use command examples follow this pattern.
+
+## Make stop conditions visible
+
+Report why automation stopped:
+
+```python
+def stop_reason(state: dict) -> str | None:
+    if state.get("pause_screen"):
+        return "pause menu opened"
+    if state["health"] <= 6:
+        return f"low health ({state['health']})"
+    if state["food"] <= 4:
+        return f"low food ({state['food']})"
+    return None
+```
+
+Clear stop reasons are much easier to debug than a loop that simply returns.
+
+## Safety checklist
+
+Before running a larger automation, answer these questions:
+
+- Is the world disposable or backed up?
+- Is the target selection precise and printed before mutation?
+- Is every loop bounded by iterations or a monotonic deadline?
+- Does every movement have a timeout?
+- Are held keys released in `finally`?
+- Can Escape stop the run without being automatically dismissed?
+- Are health, hazards, and screen state checked at appropriate points?
+- Is inventory state reread after every screen transition?
+- Does the program verify each destructive action?
+- Will errors stop the program instead of being silently ignored?

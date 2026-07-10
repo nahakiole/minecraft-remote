@@ -44,15 +44,15 @@ public final class InputController {
             task.cancel(false);
         }
         releaseTasks.clear();
-        key("forward", false, 0);
-        key("back", false, 0);
-        key("left", false, 0);
-        key("right", false, 0);
-        key("jump", false, 0);
-        key("sneak", false, 0);
-        key("sprint", false, 0);
-        key("attack", false, 0);
-        key("use", false, 0);
+        String[] keys = {
+            "forward", "back", "left", "right", "jump", "sneak", "sprint",
+            "attack", "use", "drop", "inventory", "pick_item",
+            "hotbar_1", "hotbar_2", "hotbar_3", "hotbar_4", "hotbar_5",
+            "hotbar_6", "hotbar_7", "hotbar_8", "hotbar_9"
+        };
+        for (String key : keys) {
+            key(key, false, 0);
+        }
     }
 
     private void cancelRelease(String key) {

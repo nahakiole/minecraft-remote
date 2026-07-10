@@ -1,5 +1,6 @@
 site_name: Minecraft Remote
 site_description: Python automation interface for the Minecraft Remote Fabric mod
+site_author: Robin
 site_url: https://nahakiole.github.io/minecraft-remote/
 repo_url: https://github.com/nahakiole/minecraft-remote
 repo_name: nahakiole/minecraft-remote
@@ -7,12 +8,17 @@ edit_uri: edit/main/docs/
 
 theme:
   name: material
+  icon:
+    repo: fontawesome/brands/github
   features:
     - content.code.copy
+    - content.code.annotate
     - content.action.edit
     - navigation.footer
     - navigation.indexes
     - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.top
     - search.highlight
     - search.suggest
@@ -64,12 +70,37 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
-  - Guides:
+  - Concepts:
+      - How it works: concepts/how-it-works.md
+      - Data model: concepts/data-model.md
       - Safe automation: guides/safe-automation.md
+  - Guides:
+      - Observe the world: guides/observing-world.md
+      - Movement and looking: guides/movement-looking.md
+      - Inventory and crafting: guides/inventory-crafting.md
       - Structuring a Python bot: guides/project-structure.md
       - Python tips and tricks: guides/python-tips.md
-  - API reference: reference/client.md
-  - Development: development.md
+  - Examples:
+      - Example programs: examples/index.md
+      - Find and approach a block: examples/find-block.md
+      - Build a safe patrol: examples/patrol.md
+  - Reference:
+      - Python API: reference/client.md
+      - WebSocket protocol: reference/websocket.md
+      - Configuration: reference/configuration.md
+      - Included scripts: reference/example-scripts.md
+  - Troubleshooting: troubleshooting.md
+  - Development:
+      - Contributing: contributing.md
+      - Documentation: development.md
 
 watch:
   - python/minecraft_remote
+
+copyright: Released under the MIT License
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/nahakiole/minecraft-remote
+      name: Minecraft Remote on GitHub

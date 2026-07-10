@@ -1,0 +1,57 @@
+# Example programs
+
+The repository includes one-command demonstrations and larger automation examples. Run commands from the repository root after Minecraft is open in a single-player world.
+
+## Learn one command at a time
+
+Scripts under `examples/commands/` expose one API operation with command-line arguments:
+
+```sh
+uv run python examples/commands/ping.py
+uv run python examples/commands/state.py
+uv run python examples/commands/scan_blocks.py --radius 6
+uv run python examples/commands/look.py --yaw 45 --seconds 0.5
+uv run python examples/commands/walk_forward.py 3
+```
+
+Commands that mutate the world require explicit arguments or a `--yes` flag. See the [included scripts reference](../reference/example-scripts.md) for the full catalog.
+
+## Included larger examples
+
+| Script | Purpose | Good source for |
+| --- | --- | --- |
+| `inspect_state.py` | Print state, blocks, entities, inventory | Learning response shapes |
+| `move_and_look.py` | Timed movement and camera changes | Basic input sequencing |
+| `search_blocks.py` | Filter nearby block scans | Selection and sorting |
+| `find_inventory_item.py` | Find exact item IDs | Inventory filtering |
+| `craft_planks.py` | Craft several 2×2 and 3×3 recipes | Container clicks and verification |
+| `basic_mine.py` | Mine a crosshair block or strip-mine | Tool selection, hazards, movement |
+| `tree_chopper.py` | Find and chop connected wood clusters | Larger observe/act loops |
+
+Inspect their options with `--help`:
+
+```sh
+uv run python examples/search_blocks.py --help
+uv run python examples/basic_mine.py --help
+uv run python examples/tree_chopper.py --help
+```
+
+## Documentation examples
+
+- [Find and approach a block](find-block.md) builds a reusable command-line block finder.
+- [Build a safe patrol](patrol.md) demonstrates bounded loops, hazard checks, cleanup, and summary reporting.
+
+## A useful development progression
+
+1. Run `ping.py` to verify the connection.
+2. Run `state.py` and identify stable versus optional fields.
+3. Modify `scan_blocks.py` to filter one block ID.
+4. Aim at a chosen result with `look_at()`.
+5. Approach it with a conservative `stop_distance`.
+6. Add an explicit verification before any interaction.
+7. Add timeouts, pause handling, and `release_all()` cleanup.
+8. Move selection logic into pure functions and test them without Minecraft.
+
+!!! tip "Copy ideas, not hidden assumptions"
+
+    Larger examples make assumptions about hotbar tools, visible screens, reachable terrain, and target blocks. Read their flags and safety checks before adapting them to another world.

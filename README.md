@@ -2,7 +2,7 @@
 
 Client-side Fabric mod for Minecraft Java Edition single-player automation experiments. It starts a local WebSocket server inside the Minecraft client and exposes a Python SDK for movement, looking, key input, inventory slot clicks, block/entity scans, and basic interactions.
 
-Full guides and the generated Python API reference are available at [nahakiole.github.io/minecraft-remote](https://nahakiole.github.io/minecraft-remote/).
+Full documentation is available at [nahakiole.github.io/minecraft-remote](https://nahakiole.github.io/minecraft-remote/), including installation, architecture and response data, movement and inventory guides, complete example programs, troubleshooting, the raw WebSocket protocol, and a Python API reference generated from the code.
 
 Current target, verified against Mojang/Fabric metadata on 2026-07-08:
 

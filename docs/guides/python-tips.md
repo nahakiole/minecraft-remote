@@ -93,3 +93,82 @@ except MinecraftRemoteError as error:
 ```
 
 Catch errors where you can add useful context or stop cleanly. Avoid broad `except Exception: pass`, which hides connection failures and programming errors alike.
+
+## Use `next()` for one matching slot
+
+```python
+pickaxe = next(
+    (
+        slot
+        for slot in mc.inventory()["slots"]
+        if not slot["empty"] and slot["item"].endswith("_pickaxe")
+    ),
+    None,
+)
+```
+
+`next(iterator, None)` expresses “the first match, if any” without indexing an empty list.
+
+## Use `any()` for stop conditions
+
+```python
+hazard_ids = {"minecraft:lava", "minecraft:fire"}
+if any(block["id"] in hazard_ids for block in mc.scan_blocks(5)):
+    mc.release_all()
+    raise SystemExit("Hazard nearby")
+```
+
+The generator stops at the first match, which is ideal when only the boolean answer matters.
+
+## Use `Counter` for inventory summaries
+
+```python
+from collections import Counter
+
+
+counts = Counter()
+for slot in mc.inventory()["slots"]:
+    if not slot["empty"]:
+        counts[slot["item"]] += slot["count"]
+
+for item_id, count in counts.most_common():
+    print(f"{count:>4} {item_id}")
+```
+
+`Counter` combines stacks of the same item and provides useful ordering helpers.
+
+## Prefer `time.monotonic()` for deadlines
+
+```python
+import time
+
+deadline = time.monotonic() + 5
+while time.monotonic() < deadline:
+    if mc.state()["on_ground"]:
+        break
+    time.sleep(0.05)
+else:
+    raise TimeoutError("Player did not reach the ground")
+```
+
+Wall-clock time can jump when the system clock changes. Monotonic time is designed for elapsed durations.
+
+## Adapt raw dictionaries at the boundary
+
+For a larger project, `TypedDict` documents expected response fields without changing runtime behavior:
+
+```python
+from typing import TypedDict
+
+
+class Position(TypedDict):
+    x: float
+    y: float
+    z: float
+
+
+def horizontal_distance(a: Position, b: Position) -> float:
+    return ((a["x"] - b["x"]) ** 2 + (a["z"] - b["z"]) ** 2) ** 0.5
+```
+
+Use dataclasses when you also want validation, immutability, or domain methods. Keep the SDK response itself unchanged so debugging output still matches the protocol.

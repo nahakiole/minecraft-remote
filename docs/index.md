@@ -1,6 +1,6 @@
 # Minecraft Remote
 
-Minecraft Remote is a client-side Fabric mod and a small synchronous Python SDK for automating a local Minecraft Java Edition single-player world. The mod exposes player state, movement, looking, inventory actions, block and entity scans, and basic interactions over a loopback-only WebSocket server.
+Minecraft Remote is a client-side Fabric mod and synchronous Python SDK for programming a local Minecraft Java Edition single-player world. Observe the player and nearby world, move and look, interact with blocks and entities, and automate inventory screens without desktop mouse automation.
 
 ```python
 from minecraft_remote import MinecraftRemote
@@ -12,12 +12,16 @@ with MinecraftRemote() as mc:
     print(mc.state()["looking_at"])
 ```
 
+[Get started](getting-started.md){ .md-button .md-button--primary }
+[Browse the API](reference/client.md){ .md-button }
+
 ## Start here
 
-- Follow [Getting started](getting-started.md) to build the mod, install the Python package, and run a first script.
-- Read [Safe automation](guides/safe-automation.md) before writing loops that hold keys or modify the world.
-- Use [Structuring a Python bot](guides/project-structure.md) when an experiment grows beyond one file.
-- Browse the [Python API reference](reference/client.md), generated directly from the package's type signatures and docstrings.
+- **New to the project?** Follow [Getting started](getting-started.md), then learn [how the pieces fit together](concepts/how-it-works.md).
+- **Building an automation?** Start with [observing the world](guides/observing-world.md), [movement and looking](guides/movement-looking.md), and [safe automation](guides/safe-automation.md).
+- **Working with items?** Read [inventory and crafting](guides/inventory-crafting.md), including slot and click semantics.
+- **Looking for complete code?** Browse the [example programs](examples/index.md).
+- **Looking up a method?** The [Python API reference](reference/client.md) is generated directly from the package's signatures and docstrings.
 
 !!! warning "Single-player automation"
 
@@ -35,3 +39,38 @@ with MinecraftRemote() as mc:
 | Inventory | select hotbar slots and send container slot clicks |
 
 The target-walking helper makes small corrections when it gets stuck, but it is not a complete pathfinder. Design automation around short, observable steps.
+
+## Design goals
+
+- **Local by default.** The server binds to loopback and rejects non-local clients unless explicitly configured otherwise.
+- **Minecraft-native input.** Key mappings and container clicks are sent through the game, avoiding OS-specific cursor coordinates.
+- **Small composable primitives.** The SDK exposes state and actions that ordinary Python functions can combine.
+- **Visible and interruptible.** Opening the pause menu stops input commands and releases held movement keys.
+- **Useful for learning.** Responses are plain dictionaries and lists, so programs can start simple and grow into typed, tested projects.
+
+## A slightly larger example
+
+This program finds the nearest oak log in scan range, turns toward it, and approaches it:
+
+```python
+from minecraft_remote import MinecraftRemote
+
+
+with MinecraftRemote() as mc:
+    mc.resume_game()
+    logs = mc.find_nearby_blocks("minecraft:oak_log", radius=10)
+    nearest = min(logs, key=lambda block: block["distance"], default=None)
+
+    if nearest is None:
+        mc.chat("No oak log found")
+    else:
+        mc.look_at(nearest["x"], nearest["y"], nearest["z"])
+        mc.walk_to_block(
+            nearest["x"],
+            nearest["y"],
+            nearest["z"],
+            stop_distance=2.5,
+        )
+```
+
+See [Find and approach a block](examples/find-block.md) for a version with filtering, error handling, and a command-line interface.
