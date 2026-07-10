@@ -29,7 +29,14 @@ Minecraft creates this config on first launch:
 
 ## Build
 
-Install the JDK version listed above and set `JAVA_HOME` to that installation. The project includes a Gradle wrapper pinned to Gradle `9.5.0`, so you do not need a compatible global Gradle install. Then run:
+The repository includes an SDKMAN environment file that selects the required Temurin JDK for this folder:
+
+```sh
+sdk env install
+sdk env
+```
+
+Alternatively, install the JDK version listed above and set `JAVA_HOME` to that installation. The project includes a Gradle wrapper pinned to Gradle `9.5.0`, so you do not need a compatible global Gradle install. Then run:
 
 ```sh
 scripts/build.sh

@@ -13,6 +13,7 @@ uv sync --extra docs
 Build the Fabric mod with the wrapper:
 
 ```sh
+sdk env
 scripts/build.sh
 ```
 

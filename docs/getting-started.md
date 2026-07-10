@@ -1,170 +1,195 @@
 # Getting started
 
-## Requirements
+You are going to make Minecraft listen to a tiny Python program. By the end,
+your program will say hello and move your player two blocks.
 
-- Minecraft Java Edition and Fabric Loader for the version listed in `gradle.properties`
-- The matching JDK listed as `java_version` in `gradle.properties`
-- Python 3.10 or newer
-- [`uv`](https://docs.astral.sh/uv/) or `pip`
+![A young programmer uses a laptop to control a cheerful block world](assets/images/getting-started/hello-code-world.png)
 
-Check the repository's current target versions:
+!!! note "It is okay to ask for help"
 
-```sh
-sed -n '/_version=/p' gradle.properties
-```
+    Installing Java, Fabric, and Python can be tricky the first time. Ask a
+    grown-up, teacher, or experienced friend to help if a step feels confusing.
 
-On Windows, open `gradle.properties` in a text editor. Minecraft, Fabric Loader, the mod jar, and the Java toolchain need to agree with those values.
+## What you need
 
-## 1. Build and install the mod
+Before you start, make sure you have:
 
-Clone the repository and run the platform helper from its root:
+- Minecraft Java Edition;
+- a Fabric game profile for Minecraft **26.2** (the
+  [Fabric Installer](https://fabricmc.net/use/installer/) can make one);
+- [uv](https://docs.astral.sh/uv/) for running Python; and
+- this project downloaded on your computer.
 
-=== "macOS or Linux"
+You only need to set up these tools once.
 
-    ```sh
-    scripts/build.sh
-    uv run python scripts/install_mod.py --skip-build
-    ```
+![Three stages of the setup journey: prepare the tools, install the mod, and connect to the game](assets/images/getting-started/setup-journey.png)
 
-=== "Windows PowerShell"
+## 1. Open the project
 
-    ```powershell
-    scripts\build.ps1
-    uv run python scripts\install_mod.py --skip-build
-    ```
+Open a terminal in the `minecraft-remote` folder. A terminal is a window where
+you type instructions for your computer.
 
-The installer copies the newest built mod jar into the normal Minecraft `mods` directory. You can pass `--minecraft-dir` when your launcher uses a custom location.
-
-```sh
-uv run python scripts/install_mod.py --minecraft-dir /path/to/custom/.minecraft
-```
-
-Normal locations are:
-
-| Platform | Minecraft directory |
-| --- | --- |
-| Windows | `%APPDATA%\.minecraft` |
-| macOS | `~/Library/Application Support/minecraft` |
-| Linux | `~/.minecraft` |
-
-The script installs into the `mods` subdirectory and replaces older `minecraft-remote` jars. Other mods are left alone.
-
-Start Minecraft with the matching Fabric profile and open a single-player world. On first launch, the mod creates `config/minecraft-remote.json` and listens on `ws://127.0.0.1:8765` by default.
-
-The Minecraft log should contain a line similar to:
-
-```text
-Minecraft Remote WebSocket server listening on ws://127.0.0.1:8765
-```
-
-## 2. Install the Python SDK
-
-For development in this checkout:
+Now prepare Python:
 
 ```sh
 uv sync
 ```
 
-Or install the checkout in another virtual environment:
+When the command finishes without a red error, Python is ready.
+
+## 2. Choose the right Java
+
+The mod needs Java 25.
+
+=== "macOS or Linux"
+
+    This project includes an SDKMAN setup file. If you have
+    [SDKMAN](https://sdkman.io/) installed, run:
+
+    ```sh
+    sdk env install
+    sdk env
+    ```
+
+=== "Windows"
+
+    Install JDK 25 and make sure `java -version` works in PowerShell. Ask a
+    grown-up or teacher for help with this step if you need it.
+
+Check that Java is ready:
 
 ```sh
-python -m pip install -e /path/to/minecraft-remote
+java -version
 ```
 
-You can also install the SDK from a tagged GitHub revision:
+Look for a version that starts with `25`.
 
-```sh
-python -m pip install "git+https://github.com/nahakiole/minecraft-remote.git@v0.3.0"
-```
+## 3. Build and install the mod
 
-!!! tip "Use the same interpreter to install and run"
+Run one command. It builds the mod and puts it in Minecraft's `mods` folder.
 
-    `uv run python` automatically uses the project environment. With `pip`, activate your virtual environment first or use `python -m pip` so installation and execution use the same Python.
+=== "macOS or Linux"
 
-## 3. Test the connection
+    ```sh
+    uv run python scripts/install_mod.py
+    ```
 
-Leave the single-player world open, then run:
+=== "Windows"
+
+    ```powershell
+    uv run python scripts\install_mod.py
+    ```
+
+At the end, you should see a message starting with `Installed`.
+
+!!! tip "Using a different Minecraft folder?"
+
+    Some launchers keep Minecraft somewhere else. Add
+    `--minecraft-dir "/path/to/.minecraft"` to the install command, or ask an
+    experienced helper to find the right folder with you.
+
+## 4. Start your world
+
+1. Open the Minecraft Launcher.
+2. Choose your **Fabric** profile.
+3. Start Minecraft.
+4. Open a single-player world.
+5. Leave the world open while you use Python.
+
+Use a test world where it is safe to experiment. The program can move your
+player and change the world.
+
+## 5. Say hello to Minecraft
+
+Go back to the terminal and run:
 
 ```sh
 uv run python examples/commands/ping.py
-uv run python examples/inspect_state.py
 ```
 
-A successful ping returns `{"ok": true}`. If the connection is refused, confirm that Minecraft is running with the mod, the world is open, and the port matches the client's `url`.
+If everything is connected, Minecraft answers:
 
-`ping()` only verifies the server. Confirm world access separately:
+```text
+{'ok': True}
+```
+
+That tiny answer means: **“Hello Python, I can hear you!”**
+
+## 6. Look at your player
+
+Ask Minecraft where your player is:
 
 ```sh
 uv run python examples/commands/state.py
 ```
 
-If ping works but state fails, open a single-player world. See [Troubleshooting](troubleshooting.md) for a diagnostic sequence.
+You will see information such as your position, health, and food level. The
+numbers may look different in your world. That is normal.
 
-## 4. Write a first script
+## 7. Move two blocks
 
-Create a file outside the package named `hello_minecraft.py`:
+Stand somewhere flat and clear. Then run:
+
+```sh
+uv run python examples/commands/walk_forward.py 2
+```
+
+Your player should walk forward about two blocks.
+
+![A hand uses the highlighted stop key while a shield protects the game world](assets/images/getting-started/safe-stop.png)
+
+!!! warning "Your stop button"
+
+    Press **Escape** to open Minecraft's pause menu whenever you want the
+    program to stop controlling your player.
+
+## Make your first program
+
+Create a file named `hello_minecraft.py` in the project folder. Put this code
+inside it:
 
 ```python
-from pprint import pprint
-
 from minecraft_remote import MinecraftRemote
 
 
-def main() -> None:
-    with MinecraftRemote() as mc:
-        mc.resume_game()
-        mc.chat("Python connected")
-        pprint(mc.state())
-
-
-if __name__ == "__main__":
-    main()
+with MinecraftRemote() as minecraft:
+    minecraft.resume_game()
+    minecraft.chat("Hello from Python!")
+    print(minecraft.state()["position"])
+    minecraft.walk_forward(2)
 ```
 
-Run it with the same environment that contains the SDK:
+Run your program:
 
 ```sh
 uv run python hello_minecraft.py
 ```
 
-`resume_game()` focuses Minecraft and closes an existing single-player pause menu. After that, opening the pause menu is a stop signal: input commands fail and the mod releases held movement keys.
+Here is what each line asks Minecraft to do:
 
-## 5. Try observation before movement
+1. connect to the game;
+2. close the pause menu;
+3. put a hello message in chat;
+4. print your player's position; and
+5. walk forward two blocks.
 
-Read-only examples are the safest way to learn response shapes:
+You just wrote a Minecraft program. Nice work!
 
-```sh
-uv run python examples/inspect_state.py
-uv run python examples/commands/scan_blocks.py --radius 4
-uv run python examples/commands/scan_entities.py --radius 12
-uv run python examples/commands/inventory.py
-```
+## If something does not work
 
-Then try short movement in a flat test area:
+Try these quick checks:
 
-```sh
-uv run python examples/commands/look.py --yaw 30
-uv run python examples/commands/walk_forward.py 2
-```
+- Is Minecraft running with the **Fabric** profile?
+- Is a single-player world open?
+- Did the installer print `Installed`?
+- Does `java -version` start with `25`?
 
-Keep a hand near Escape. Opening the pause menu stops input commands.
+The [troubleshooting page](troubleshooting.md) explains more errors and how to
+fix them.
 
-## Connection options
+## Pick your next adventure
 
-Pass a different URL or timeout to the client when you changed the local configuration:
-
-```python
-mc = MinecraftRemote(url="ws://127.0.0.1:9000", timeout=5.0)
-```
-
-Do not expose the WebSocket server to an untrusted network. Commands can control the game and alter inventory or the world.
-
-See [Configuration](reference/configuration.md) for every server option and the security implications of non-loopback binding.
-
-## Next steps
-
-- Learn the [architecture and blocking model](concepts/how-it-works.md).
-- Study the exact [response data model](concepts/data-model.md).
-- Write observation code with [Observe the world](guides/observing-world.md).
-- Learn safe [movement and looking](guides/movement-looking.md).
-- Start from a complete [example program](examples/index.md).
+- [See nearby blocks and creatures](guides/observing-world.md)
+- [Learn more ways to move and look](guides/movement-looking.md)
+- [Try complete example programs](examples/index.md)
+- [Learn friendly Python tricks](guides/python-tips.md)
