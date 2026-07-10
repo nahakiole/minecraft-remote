@@ -58,7 +58,21 @@ JAVA_HOME=/path/to/jdk scripts/build.sh
 
 ## Install
 
-Install Fabric Loader for the Minecraft version listed above in your launcher, then run:
+The easiest installation does not require a source checkout or a local build:
+
+1. Install Fabric Loader for the Minecraft version listed above.
+2. Download the ZIP for your operating system from the
+   [latest GitHub release](https://github.com/nahakiole/minecraft-remote/releases/latest).
+3. Extract the ZIP.
+4. Run `install-windows.bat` on Windows or `sh ./install-unix.sh` on macOS and
+   Linux.
+
+The release setup script copies the prebuilt mod into the normal Minecraft
+`mods` folder and replaces older Minecraft Remote jars. It does not change
+other mods. See the illustrated [getting-started guide](https://nahakiole.github.io/minecraft-remote/getting-started/)
+for beginner-friendly Fabric, uv, Python, and first-program instructions.
+
+Developers working from this checkout can still build and install in one step:
 
 ```sh
 uv run python scripts/install_mod.py
@@ -70,7 +84,8 @@ Call `mc.resume_game()` before examples that send input. It focuses the Minecraf
 
 ## Python Client
 
-For local development, install `uv`, then create the Python environment and install the SDK in editable mode:
+For local development, install [`uv`](https://docs.astral.sh/uv/getting-started/installation/),
+then create the Python environment and install the SDK in editable mode:
 
 ```sh
 uv sync

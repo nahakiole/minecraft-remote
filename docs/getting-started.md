@@ -1,152 +1,206 @@
 # Getting started
 
-You are going to make Minecraft listen to a tiny Python program. By the end,
-your program will say hello and move your player two blocks.
+You are going to make Minecraft listen to a small Python program. You will not
+build the mod yourself. Instead, you will download a ready-made ZIP, run its
+setup file, and write a few lines of Python.
 
 ![A young programmer uses a laptop to control a cheerful block world](assets/images/getting-started/hello-code-world.png)
 
 !!! note "It is okay to ask for help"
 
-    Installing Java, Fabric, and Python can be tricky the first time. Ask a
-    grown-up, teacher, or experienced friend to help if a step feels confusing.
+    Ask a grown-up, teacher, or experienced friend for help if an install
+    screen is confusing. Once the tools are installed, the programming part is
+    much easier.
 
-## What you need
+## The four pieces
 
-Before you start, make sure you have:
+It helps to know what you are putting together:
 
-- Minecraft Java Edition;
-- a Fabric game profile for Minecraft **26.2** (the
-  [Fabric Installer](https://fabricmc.net/use/installer/) can make one);
-- [uv](https://docs.astral.sh/uv/) for running Python; and
-- this project downloaded on your computer.
+| Piece | What it does |
+| --- | --- |
+| **Minecraft Java Edition** | The game you can see and play. |
+| **Fabric + Minecraft Remote** | Adds a safe local doorway that Python can talk through. |
+| **Python SDK** | Turns simple Python commands into messages Minecraft understands. |
+| **uv** | Installs Python and keeps this project's Python tools together. |
 
-You only need to set up these tools once.
+The program only listens on your own computer by default. Use it in a
+single-player test world where it is okay to experiment.
 
 ![Three stages of the setup journey: prepare the tools, install the mod, and connect to the game](assets/images/getting-started/setup-journey.png)
 
-## 1. Open the project
+## 1. Install Fabric
 
-Open a terminal in the `minecraft-remote` folder. A terminal is a window where
-you type instructions for your computer.
+Fabric is a **mod loader**. A mod loader teaches Minecraft how to open extra
+pieces of code called mods. Minecraft Remote is one of those mods.
 
-Now prepare Python:
+1. Open the [official Fabric Installer](https://fabricmc.net/use/installer/).
+2. Follow the instructions for your computer.
+3. Choose Minecraft **26.2**.
+4. Keep **Create Profile** selected.
+5. Finish the installation.
 
-```sh
-uv sync
-```
+You should now have a profile named **Fabric** in the Minecraft Launcher. You
+do not need to start it yet.
 
-When the command finishes without a red error, Python is ready.
+!!! info "Why do this first?"
 
-## 2. Choose the right Java
+    The Minecraft Remote file cannot load by itself. Fabric finds the file and
+    starts it when Minecraft opens.
 
-The mod needs Java 25.
+## 2. Download Minecraft Remote
 
-=== "macOS or Linux"
+Open the [Minecraft Remote releases page](https://github.com/nahakiole/minecraft-remote/releases/latest).
 
-    This project includes an SDKMAN setup file. If you have
-    [SDKMAN](https://sdkman.io/) installed, run:
+Find the **Assets** section and download the ZIP for your computer:
 
-    ```sh
-    sdk env install
-    sdk env
-    ```
+| Your computer | Look for a name ending in |
+| --- | --- |
+| Windows | `windows-latest.zip` |
+| macOS | `macos-latest.zip` |
+| Linux | `ubuntu-latest.zip` |
+
+Do not choose GitHub's automatically generated **Source code** ZIP. Choose the
+Minecraft Remote ZIP from the Assets list.
+
+After the download finishes, open the ZIP and extract it. Usually you can
+right-click the file and choose **Extract All**, **Uncompress**, or **Extract
+Here**.
+
+!!! info "What is inside the ZIP?"
+
+    It contains the ready-made Minecraft Remote mod and two small setup files.
+    The mod was already built and checked by GitHub Actions, so you do not need
+    a developer JDK, SDKMAN, Gradle, or the source code.
+
+## 3. Run the setup file
+
+The setup file copies the mod into Minecraft's `mods` folder. It also removes
+an older Minecraft Remote mod from that folder, but it leaves other mods alone.
 
 === "Windows"
 
-    Install JDK 25 and make sure `java -version` works in PowerShell. Ask a
-    grown-up or teacher for help with this step if you need it.
-
-Check that Java is ready:
-
-```sh
-java -version
-```
-
-Look for a version that starts with `25`.
-
-## 3. Build and install the mod
-
-Run one command. It builds the mod and puts it in Minecraft's `mods` folder.
+    1. Open the extracted folder.
+    2. Double-click **`install-windows.bat`**.
+    3. A black setup window may appear and close quickly. That is normal.
 
 === "macOS or Linux"
 
-    ```sh
-    uv run python scripts/install_mod.py
-    ```
+    1. Open a terminal.
+    2. Type `sh` followed by one space.
+    3. Drag **`install-unix.sh`** from the extracted folder into the terminal.
+    4. Press Enter.
+    5. Wait for a message that starts with `Installed`.
 
-=== "Windows"
+!!! info "What did the setup file change?"
 
-    ```powershell
-    uv run python scripts\install_mod.py
-    ```
+    It copied one `.jar` file into Minecraft's normal `mods` folder. A `.jar`
+    is a package of Java code. You are using a prebuilt package, so you do not
+    have to compile it yourself.
 
-At the end, you should see a message starting with `Installed`.
-
-!!! tip "Using a different Minecraft folder?"
-
-    Some launchers keep Minecraft somewhere else. Add
-    `--minecraft-dir "/path/to/.minecraft"` to the install command, or ask an
-    experienced helper to find the right folder with you.
-
-## 4. Start your world
+## 4. Check that the mod starts
 
 1. Open the Minecraft Launcher.
-2. Choose your **Fabric** profile.
+2. Choose the **Fabric** profile.
 3. Start Minecraft.
 4. Open a single-player world.
-5. Leave the world open while you use Python.
+5. Leave the world open.
 
-Use a test world where it is safe to experiment. The program can move your
-player and change the world.
+The game may warn you that it is modded. That is expected. Minecraft Remote is
+now waiting for a Python program on your computer.
 
-## 5. Say hello to Minecraft
+!!! tip "Use a practice world"
 
-Go back to the terminal and run:
+    Create a flat or creative test world for your first programs. Code can move
+    your player, use items, and change blocks.
+
+## 5. Install uv
+
+`uv` is a tool for Python projects. It can download Python when needed, create
+a private environment for your project, and install the Minecraft Remote Python
+SDK. This keeps the project away from your computer's other Python programs.
+
+Open PowerShell or a terminal and run the command for your computer.
+
+=== "Windows PowerShell"
+
+    ```powershell
+    winget install --id=astral-sh.uv -e
+    ```
+
+=== "macOS or Linux"
+
+    ```sh
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    ```
+
+These commands download the official installer from Astral, the team that
+makes uv. You can read about other installation choices in the
+[official uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
+
+Close the terminal, open a new one, and check the installation:
 
 ```sh
-uv run python examples/commands/ping.py
+uv --version
 ```
 
-If everything is connected, Minecraft answers:
+If you see a version number, uv is ready.
+
+!!! info "Why close and reopen the terminal?"
+
+    The installer teaches new terminals where the `uv` command lives. A
+    terminal that was already open may not know the new location yet.
+
+## 6. Make a Python project
+
+Run these commands one at a time:
+
+```sh
+uv init --bare minecraft-python
+cd minecraft-python
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.3.zip"
+```
+
+Here is what happened:
+
+1. `uv init` made a new folder named `minecraft-python`.
+2. `cd` moved the terminal into that folder.
+3. `uv add` installed the Minecraft Remote Python SDK from release `v0.3`.
+4. uv also prepared a private Python environment inside the folder.
+
+You can leave that environment alone. uv will use it whenever you run a command
+that starts with `uv run`.
+
+## 7. Say hello to Minecraft
+
+Open the `minecraft-python` folder in a code editor. Create a file named
+`main.py`, then put this code inside it:
+
+```python
+from minecraft_remote import MinecraftRemote
+
+
+with MinecraftRemote() as minecraft:
+    print(minecraft.ping())
+```
+
+Save the file. Make sure your single-player world is still open, then run:
+
+```sh
+uv run main.py
+```
+
+Minecraft should answer:
 
 ```text
 {'ok': True}
 ```
 
-That tiny answer means: **“Hello Python, I can hear you!”**
+That answer means the Python SDK found the mod and the mod answered back. You
+have connected all four pieces.
 
-## 6. Look at your player
+## 8. Try your first commands
 
-Ask Minecraft where your player is:
-
-```sh
-uv run python examples/commands/state.py
-```
-
-You will see information such as your position, health, and food level. The
-numbers may look different in your world. That is normal.
-
-## 7. Move two blocks
-
-Stand somewhere flat and clear. Then run:
-
-```sh
-uv run python examples/commands/walk_forward.py 2
-```
-
-Your player should walk forward about two blocks.
-
-![A hand uses the highlighted stop key while a shield protects the game world](assets/images/getting-started/safe-stop.png)
-
-!!! warning "Your stop button"
-
-    Press **Escape** to open Minecraft's pause menu whenever you want the
-    program to stop controlling your player.
-
-## Make your first program
-
-Create a file named `hello_minecraft.py` in the project folder. Put this code
-inside it:
+Replace the code in `main.py` with this:
 
 ```python
 from minecraft_remote import MinecraftRemote
@@ -159,37 +213,50 @@ with MinecraftRemote() as minecraft:
     minecraft.walk_forward(2)
 ```
 
-Run your program:
+Stand somewhere flat and clear, save the file, and run it again:
 
 ```sh
-uv run python hello_minecraft.py
+uv run main.py
 ```
 
-Here is what each line asks Minecraft to do:
+The program asks Minecraft to:
 
-1. connect to the game;
-2. close the pause menu;
-3. put a hello message in chat;
-4. print your player's position; and
-5. walk forward two blocks.
+1. close the pause menu;
+2. put a hello message in chat;
+3. print your player's position; and
+4. walk forward about two blocks.
 
-You just wrote a Minecraft program. Nice work!
+![A hand uses the highlighted stop key while a shield protects the game world](assets/images/getting-started/safe-stop.png)
+
+!!! warning "Escape is your stop button"
+
+    Press **Escape** to open Minecraft's pause menu whenever you want the
+    program to stop controlling your player. The mod releases movement keys
+    when the game is paused.
 
 ## If something does not work
 
-Try these quick checks:
+Work down this list in order:
 
-- Is Minecraft running with the **Fabric** profile?
-- Is a single-player world open?
-- Did the installer print `Installed`?
-- Does `java -version` start with `25`?
+1. **`uv` is not recognized:** close the terminal, open a new one, and try
+   `uv --version` again.
+2. **The setup file cannot find Minecraft:** make sure you use the normal
+   Minecraft Launcher folder. Other launchers may store mods somewhere else.
+3. **Python says connection refused:** start Minecraft with the Fabric profile
+   and open a single-player world.
+4. **Minecraft closes or reports a mod error:** check that Fabric, Minecraft
+   Remote, and Minecraft all target version **26.2**.
+5. **Ping works but movement does not:** click the Minecraft window, stand in a
+   clear place, and make sure a world is open.
 
-The [troubleshooting page](troubleshooting.md) explains more errors and how to
-fix them.
+See [Troubleshooting](troubleshooting.md) for more detailed checks.
 
-## Pick your next adventure
+## What to learn next
 
 - [See nearby blocks and creatures](guides/observing-world.md)
 - [Learn more ways to move and look](guides/movement-looking.md)
 - [Try complete example programs](examples/index.md)
 - [Learn friendly Python tricks](guides/python-tips.md)
+
+Developers who want to change the mod itself can follow the source-build steps
+in [Contributing](contributing.md). Beginners do not need those steps.

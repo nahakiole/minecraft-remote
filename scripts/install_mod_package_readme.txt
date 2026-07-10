@@ -1,18 +1,44 @@
-Minecraft Remote install package
+Minecraft Remote - easy install package
+=======================================
 
-This zip contains the Minecraft Remote mod jar and helper scripts that replace
-old minecraft-remote jars in the default Minecraft mods folder.
+This folder contains a ready-made Minecraft Remote mod. You do not need to
+build it yourself.
+
+Before you begin
+----------------
+
+Install Fabric Loader for the matching Minecraft version. Fabric is the tool
+that loads the mod when Minecraft starts:
+
+  https://fabricmc.net/use/installer/
+
+Install the mod
+---------------
 
 Windows:
-  Double-click install-windows.bat.
+  1. Double-click install-windows.bat.
+  2. A black setup window may appear and close quickly. That is normal.
 
 macOS or Linux:
-  Open a terminal in this folder and run:
-    sh ./install-unix.sh
+  1. Open a terminal.
+  2. Type: sh ./install-unix.sh
+  3. Wait for a message that starts with "Installed".
 
-Default install locations:
-  Windows: %APPDATA%\.minecraft\mods
-  macOS: ~/Library/Application Support/minecraft/mods
-  Linux: ~/.minecraft/mods
+The setup file copies the .jar next to it into the normal Minecraft mods
+folder. It replaces older minecraft-remote jars but leaves other mods alone.
 
-Fabric Loader must already be installed for the matching Minecraft version.
+Default mod folders
+-------------------
+
+Windows: %APPDATA%\.minecraft\mods
+macOS:   ~/Library/Application Support/minecraft/mods
+Linux:   ~/.minecraft/mods
+
+What to do next
+---------------
+
+Start Minecraft with the Fabric profile and open a single-player world. Then
+follow the beginner guide to install uv, set up Python, and run your first
+program:
+
+  https://nahakiole.github.io/minecraft-remote/getting-started/
