@@ -1,3 +1,10 @@
+from importlib.metadata import PackageNotFoundError, version
+
 from .client import MinecraftRemote, MinecraftRemoteError
 
-__all__ = ["MinecraftRemote", "MinecraftRemoteError"]
+try:
+    __version__ = version("minecraft-remote")
+except PackageNotFoundError:  # pragma: no cover - only possible from an unpackaged source tree
+    __version__ = "0.0.0"
+
+__all__ = ["MinecraftRemote", "MinecraftRemoteError", "__version__"]

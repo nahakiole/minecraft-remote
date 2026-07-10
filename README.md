@@ -58,18 +58,24 @@ JAVA_HOME=/path/to/jdk scripts/build.sh
 
 ## Install
 
-The easiest installation does not require a source checkout or a local build:
+Install Fabric Loader for the Minecraft version listed above. Then add the
+Python SDK to a uv project and let it download the matching prebuilt mod:
 
-1. Install Fabric Loader for the Minecraft version listed above.
-2. Download the ZIP for your operating system from the
-   [latest GitHub release](https://github.com/nahakiole/minecraft-remote/releases/latest).
-3. Extract the ZIP.
-4. Run `install-windows.bat` on Windows or `sh ./install-unix.sh` on macOS and
-   Linux.
+```sh
+uv init --bare minecraft-python
+cd minecraft-python
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.4.0.zip"
+uv run minecraft-remote install
+```
 
-The release setup script copies the prebuilt mod into the normal Minecraft
-`mods` folder and replaces older Minecraft Remote jars. It does not change
-other mods. See the illustrated [getting-started guide](https://nahakiole.github.io/minecraft-remote/getting-started/)
+The command uses the installed SDK version to find the matching GitHub release,
+selects the correct operating-system ZIP, and copies its jar into the normal
+Minecraft `mods` folder. Pass `--latest` to deliberately request the newest
+release or `--minecraft-dir` for a custom launcher instance. Manual `.bat` and
+`.sh` packages remain on the
+[releases page](https://github.com/nahakiole/minecraft-remote/releases/latest).
+
+See the illustrated [getting-started guide](https://nahakiole.github.io/minecraft-remote/getting-started/)
 for beginner-friendly Fabric, uv, Python, and first-program instructions.
 
 Developers working from this checkout can still build and install in one step:
@@ -100,7 +106,7 @@ python -m pip install -e .
 Or install directly from GitHub at a release tag:
 
 ```sh
-python -m pip install "git+https://github.com/nahakiole/minecraft-remote.git@v0.3.0"
+python -m pip install "https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.4.0.zip"
 ```
 
 To preview the Material for MkDocs documentation locally:

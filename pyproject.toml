@@ -4,13 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "minecraft-remote"
-version = "0.3.0"
+version = "0.4.0"
 description = "Python client for the Minecraft Remote Fabric mod."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "websocket-client>=1.8.0"
 ]
+
+[project.scripts]
+minecraft-remote = "minecraft_remote.cli:main"
 
 [project.optional-dependencies]
 docs = [

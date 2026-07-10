@@ -1,8 +1,8 @@
 # Getting started
 
-You are going to make Minecraft listen to a small Python program. You will not
-build the mod yourself. Instead, you will download a ready-made ZIP, run its
-setup file, and write a few lines of Python.
+You are going to make Minecraft listen to a small Python program. You only
+need to install Fabric and `uv` yourself. The Minecraft Remote Python package
+will download and install the matching mod for you.
 
 ![A young programmer uses a laptop to control a cheerful block world](assets/images/getting-started/hello-code-world.png)
 
@@ -14,24 +14,22 @@ setup file, and write a few lines of Python.
 
 ## The four pieces
 
-It helps to know what you are putting together:
-
 | Piece | What it does |
 | --- | --- |
 | **Minecraft Java Edition** | The game you can see and play. |
-| **Fabric + Minecraft Remote** | Adds a safe local doorway that Python can talk through. |
-| **Python SDK** | Turns simple Python commands into messages Minecraft understands. |
-| **uv** | Installs Python and keeps this project's Python tools together. |
+| **Fabric + Minecraft Remote mod** | Adds a local doorway that Python can talk through. |
+| **Minecraft Remote Python SDK** | Turns Python commands into messages Minecraft understands. |
+| **uv** | Sets up Python and keeps this project's tools together. |
 
-The program only listens on your own computer by default. Use it in a
-single-player test world where it is okay to experiment.
+The connection stays on your own computer by default. Use it in a
+single-player practice world where it is okay to experiment.
 
 ![Three stages of the setup journey: prepare the tools, install the mod, and connect to the game](assets/images/getting-started/setup-journey.png)
 
 ## 1. Install Fabric
 
-Fabric is a **mod loader**. A mod loader teaches Minecraft how to open extra
-pieces of code called mods. Minecraft Remote is one of those mods.
+Fabric is a **mod loader**. It teaches Minecraft how to open extra pieces of
+code called mods. Minecraft Remote is one of those mods.
 
 1. Open the [official Fabric Installer](https://fabricmc.net/use/installer/).
 2. Follow the instructions for your computer.
@@ -42,82 +40,17 @@ pieces of code called mods. Minecraft Remote is one of those mods.
 You should now have a profile named **Fabric** in the Minecraft Launcher. You
 do not need to start it yet.
 
-!!! info "Why do this first?"
+!!! info "Why is Fabric still a separate step?"
 
-    The Minecraft Remote file cannot load by itself. Fabric finds the file and
-    starts it when Minecraft opens.
+    Fabric creates a launcher profile and asks you which Minecraft installation
+    to change. Keeping this visible lets you make that choice yourself. The
+    Minecraft Remote mod can be installed automatically after Fabric is ready.
 
-## 2. Download Minecraft Remote
+## 2. Install uv
 
-Open the [Minecraft Remote releases page](https://github.com/nahakiole/minecraft-remote/releases/latest).
-
-Find the **Assets** section and download the ZIP for your computer:
-
-| Your computer | Look for a name ending in |
-| --- | --- |
-| Windows | `windows-latest.zip` |
-| macOS | `macos-latest.zip` |
-| Linux | `ubuntu-latest.zip` |
-
-Do not choose GitHub's automatically generated **Source code** ZIP. Choose the
-Minecraft Remote ZIP from the Assets list.
-
-After the download finishes, open the ZIP and extract it. Usually you can
-right-click the file and choose **Extract All**, **Uncompress**, or **Extract
-Here**.
-
-!!! info "What is inside the ZIP?"
-
-    It contains the ready-made Minecraft Remote mod and two small setup files.
-    The mod was already built and checked by GitHub Actions, so you do not need
-    a developer JDK, SDKMAN, Gradle, or the source code.
-
-## 3. Run the setup file
-
-The setup file copies the mod into Minecraft's `mods` folder. It also removes
-an older Minecraft Remote mod from that folder, but it leaves other mods alone.
-
-=== "Windows"
-
-    1. Open the extracted folder.
-    2. Double-click **`install-windows.bat`**.
-    3. A black setup window may appear and close quickly. That is normal.
-
-=== "macOS or Linux"
-
-    1. Open a terminal.
-    2. Type `sh` followed by one space.
-    3. Drag **`install-unix.sh`** from the extracted folder into the terminal.
-    4. Press Enter.
-    5. Wait for a message that starts with `Installed`.
-
-!!! info "What did the setup file change?"
-
-    It copied one `.jar` file into Minecraft's normal `mods` folder. A `.jar`
-    is a package of Java code. You are using a prebuilt package, so you do not
-    have to compile it yourself.
-
-## 4. Check that the mod starts
-
-1. Open the Minecraft Launcher.
-2. Choose the **Fabric** profile.
-3. Start Minecraft.
-4. Open a single-player world.
-5. Leave the world open.
-
-The game may warn you that it is modded. That is expected. Minecraft Remote is
-now waiting for a Python program on your computer.
-
-!!! tip "Use a practice world"
-
-    Create a flat or creative test world for your first programs. Code can move
-    your player, use items, and change blocks.
-
-## 5. Install uv
-
-`uv` is a tool for Python projects. It can download Python when needed, create
-a private environment for your project, and install the Minecraft Remote Python
-SDK. This keeps the project away from your computer's other Python programs.
+`uv` manages Python projects. It can download Python when needed, make a
+private environment for this project, and install the Python SDK without
+changing other Python programs on your computer.
 
 Open PowerShell or a terminal and run the command for your computer.
 
@@ -133,11 +66,10 @@ Open PowerShell or a terminal and run the command for your computer.
     curl -LsSf https://astral.sh/uv/install.sh | sh
     ```
 
-These commands download the official installer from Astral, the team that
-makes uv. You can read about other installation choices in the
-[official uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
+These are official installation methods from the
+[uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
 
-Close the terminal, open a new one, and check the installation:
+Close the terminal, open a new one, and check that uv works:
 
 ```sh
 uv --version
@@ -145,32 +77,94 @@ uv --version
 
 If you see a version number, uv is ready.
 
-!!! info "Why close and reopen the terminal?"
+!!! info "Why open a new terminal?"
 
     The installer teaches new terminals where the `uv` command lives. A
     terminal that was already open may not know the new location yet.
 
-## 6. Make a Python project
+## 3. Make a Python project
 
 Run these commands one at a time:
 
 ```sh
 uv init --bare minecraft-python
 cd minecraft-python
-uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.3.zip"
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.4.0.zip"
 ```
 
-Here is what happened:
+Here is what each command did:
 
-1. `uv init` made a new folder named `minecraft-python`.
+1. `uv init` made a folder named `minecraft-python`.
 2. `cd` moved the terminal into that folder.
-3. `uv add` installed the Minecraft Remote Python SDK from release `v0.3`.
-4. uv also prepared a private Python environment inside the folder.
+3. `uv add` installed Minecraft Remote version `0.4.0` and recorded it as a
+   project dependency.
+4. uv prepared a private Python environment inside the folder.
 
-You can leave that environment alone. uv will use it whenever you run a command
-that starts with `uv run`.
+`uv add` is the project-friendly version of `pip install`: it installs the
+package and remembers the dependency so the project can be set up again later.
 
-## 7. Say hello to Minecraft
+!!! info "Why is there a version in the URL?"
+
+    A version keeps the Python SDK and mod together as a tested pair. GitHub's
+    [latest release page](https://github.com/nahakiole/minecraft-remote/releases/latest)
+    is useful for people, but it is a web page rather than a Python package
+    address. If the SDK is published to PyPI later, this command can become the
+    shorter `uv add minecraft-remote`.
+
+## 4. Let Python install the mod
+
+Make sure Minecraft is closed, then run:
+
+```sh
+uv run minecraft-remote install
+```
+
+The command does the fiddly work for you:
+
+1. reads the installed Python SDK version;
+2. finds the matching GitHub release;
+3. chooses the Windows, macOS, or Linux ZIP;
+4. downloads and checks the ZIP;
+5. copies the mod jar into Minecraft's `mods` folder; and
+6. removes older Minecraft Remote jars while leaving other mods alone.
+
+At the end, you should see an `Installed` message and the location of the mod.
+
+!!! info "Do I need to update a download link?"
+
+    No. The install command asks GitHub's release API for the correct asset.
+    By default it installs the release matching your Python SDK. Advanced
+    users can request GitHub's newest release with
+    `uv run minecraft-remote install --latest`, but matching versions are
+    safer.
+
+!!! tip "Using a different launcher?"
+
+    Pass its Minecraft folder explicitly:
+
+    ```sh
+    uv run minecraft-remote install --minecraft-dir "/path/to/.minecraft"
+    ```
+
+    See the [installer reference](reference/installer.md) for every option.
+
+## 5. Start your world
+
+1. Open the Minecraft Launcher.
+2. Choose the **Fabric** profile.
+3. Start Minecraft.
+4. Open a single-player world.
+5. Leave the world open.
+
+The game may warn you that it is modded. That is expected. Minecraft Remote is
+now waiting for your Python program.
+
+!!! tip "Use a practice world"
+
+    Create a flat or creative test world for your first programs. Code can move
+    your player, use items, and change blocks.
+
+## 6. Say hello to Minecraft
 
 Open the `minecraft-python` folder in a code editor. Create a file named
 `main.py`, then put this code inside it:
@@ -198,7 +192,7 @@ Minecraft should answer:
 That answer means the Python SDK found the mod and the mod answered back. You
 have connected all four pieces.
 
-## 8. Try your first commands
+## 7. Try your first commands
 
 Replace the code in `main.py` with this:
 
@@ -236,20 +230,20 @@ The program asks Minecraft to:
 
 ## If something does not work
 
-Work down this list in order:
-
 1. **`uv` is not recognized:** close the terminal, open a new one, and try
    `uv --version` again.
-2. **The setup file cannot find Minecraft:** make sure you use the normal
-   Minecraft Launcher folder. Other launchers may store mods somewhere else.
-3. **Python says connection refused:** start Minecraft with the Fabric profile
+2. **No matching release exists:** make sure the version in `uv add` has been
+   published on the [releases page](https://github.com/nahakiole/minecraft-remote/releases).
+3. **The command cannot find Minecraft:** use `--minecraft-dir` for a custom
+   launcher location.
+4. **Python says connection refused:** start Minecraft with the Fabric profile
    and open a single-player world.
-4. **Minecraft closes or reports a mod error:** check that Fabric, Minecraft
-   Remote, and Minecraft all target version **26.2**.
-5. **Ping works but movement does not:** click the Minecraft window, stand in a
-   clear place, and make sure a world is open.
+5. **Minecraft reports a mod error:** check that Fabric, Minecraft Remote, and
+   Minecraft all target version **26.2**.
 
-See [Troubleshooting](troubleshooting.md) for more detailed checks.
+You can still download a ZIP from the releases page and use its `.bat` or `.sh`
+installer as a manual fallback. See [Troubleshooting](troubleshooting.md) for
+more detailed checks.
 
 ## What to learn next
 

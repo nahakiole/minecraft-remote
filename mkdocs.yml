@@ -86,6 +86,7 @@ nav:
       - Build a safe patrol: examples/patrol.md
   - Reference:
       - Python API: reference/client.md
+      - Mod installer: reference/installer.md
       - WebSocket protocol: reference/websocket.md
       - Configuration: reference/configuration.md
       - Included scripts: reference/example-scripts.md
