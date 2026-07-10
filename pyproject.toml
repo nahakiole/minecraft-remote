@@ -12,6 +12,16 @@ dependencies = [
     "websocket-client>=1.8.0"
 ]
 
+[project.optional-dependencies]
+docs = [
+    "mkdocs-material>=9.5,<10",
+    "mkdocstrings[python]>=0.25,<1",
+]
+
+[project.urls]
+Documentation = "https://nahakiole.github.io/minecraft-remote/"
+Repository = "https://github.com/nahakiole/minecraft-remote"
+
 [tool.uv]
 package = true
 

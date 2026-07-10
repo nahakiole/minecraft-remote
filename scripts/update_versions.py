@@ -3,11 +3,13 @@ from __future__ import annotations
 import json
 import re
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 PROPERTIES = ROOT / "gradle.properties"
+README = ROOT / "README.md"
 
 
 def get_json(url: str):
@@ -46,15 +48,30 @@ def main() -> int:
     stable_loaders = [entry["loader"]["version"] for entry in loader_data if entry["loader"]["stable"]]
     if not stable_loaders:
         raise RuntimeError(f"No stable Fabric Loader found for Minecraft {mc_version}")
+    loom_version = latest_loom()
 
     text = PROPERTIES.read_text()
     text = replace_property(text, "minecraft_version", mc_version)
     text = replace_property(text, "loader_version", stable_loaders[0])
-    text = replace_property(text, "loom_version", latest_loom())
+    text = replace_property(text, "loom_version", loom_version)
     text = replace_property(text, "java_version", java_version)
     PROPERTIES.write_text(text)
 
+    readme = README.read_text()
+    readme = re.sub(
+        r"^Current target, verified against Mojang/Fabric metadata on \d{4}-\d{2}-\d{2}:$",
+        f"Current target, verified against Mojang/Fabric metadata on {date.today().isoformat()}:",
+        readme,
+        flags=re.MULTILINE,
+    )
+    readme = re.sub(r"^- Minecraft Java Edition: `[^`]+`$", f"- Minecraft Java Edition: `{mc_version}`", readme, flags=re.MULTILINE)
+    readme = re.sub(r"^- Fabric Loader: `[^`]+`$", f"- Fabric Loader: `{stable_loaders[0]}`", readme, flags=re.MULTILINE)
+    readme = re.sub(r"^- Fabric Loom: `[^`]+`$", f"- Fabric Loom: `{loom_version}`", readme, flags=re.MULTILINE)
+    readme = re.sub(r"^- Java toolchain: `[^`]+`$", f"- Java toolchain: `{java_version}`", readme, flags=re.MULTILINE)
+    README.write_text(readme)
+
     print(f"Updated {PROPERTIES}")
+    print(f"Updated {README}")
     print(f"Minecraft {mc_version}, Java {java_version}, Fabric Loader {stable_loaders[0]}")
     return 0
 

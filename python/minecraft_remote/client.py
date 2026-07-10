@@ -3,6 +3,7 @@ from __future__ import annotations
 import itertools
 import json
 import math
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Iterator
@@ -11,18 +12,39 @@ from websocket import create_connection
 
 
 class MinecraftRemoteError(RuntimeError):
+    """Raised when Minecraft rejects a command or a client helper fails."""
+
     pass
 
 
 @dataclass(slots=True)
 class MinecraftRemote:
+    """Synchronous client for the Minecraft Remote WebSocket API.
+
+    Use the client as a context manager so the socket is always closed::
+
+        with MinecraftRemote() as mc:
+            mc.resume_game()
+            print(mc.state())
+
+    Individual request/response pairs on one instance are serialized, so
+    concurrent calls cannot consume each other's responses. Coordinate
+    higher-level actions yourself when multiple threads control the game.
+
+    Args:
+        url: WebSocket URL exposed by the Fabric mod.
+        timeout: Socket connection and receive timeout in seconds.
+    """
+
     url: str = "ws://127.0.0.1:8765"
     timeout: float = 10.0
     _ids: Iterator[int] = field(init=False, repr=False)
     _ws: Any | None = field(init=False, default=None, repr=False)
+    _call_lock: threading.RLock = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         self._ids = itertools.count(1)
+        self._call_lock = threading.RLock()
 
     def __enter__(self) -> "MinecraftRemote":
         self.connect()
@@ -32,36 +54,83 @@ class MinecraftRemote:
         self.close()
 
     def connect(self) -> None:
-        if self._ws is None:
-            self._ws = create_connection(self.url, timeout=self.timeout)
+        """Open the WebSocket connection if it is not already open."""
+
+        with self._call_lock:
+            if self._ws is None:
+                self._ws = create_connection(self.url, timeout=self.timeout)
 
     def close(self) -> None:
-        if self._ws is not None:
-            self._ws.close()
-            self._ws = None
+        """Close the WebSocket connection.
+
+        Calling this method more than once is safe.
+        """
+
+        with self._call_lock:
+            if self._ws is not None:
+                self._ws.close()
+                self._ws = None
 
     def call(self, method: str, **params: Any) -> dict[str, Any]:
-        self.connect()
-        request_id = next(self._ids)
-        payload = {"id": request_id, "method": method, "params": params}
-        self._ws.send(json.dumps(payload))
+        """Call a raw WebSocket API method.
 
-        while True:
-            response = json.loads(self._ws.recv())
-            if response.get("id") != request_id:
-                continue
-            if "error" in response:
-                error = response["error"]
-                raise MinecraftRemoteError(f"{error.get('code')}: {error.get('message')}")
-            return response.get("result", {})
+        Most programs should use the named methods below. This method is useful
+        for experimenting with a newly added server command.
+
+        Args:
+            method: Server method name.
+            **params: JSON-serializable command parameters.
+
+        Returns:
+            The command's result object.
+
+        Raises:
+            MinecraftRemoteError: If the server returns an error response.
+        """
+
+        with self._call_lock:
+            self.connect()
+            request_id = next(self._ids)
+            payload = {"id": request_id, "method": method, "params": params}
+            websocket = self._ws
+            if websocket is None:  # Defensive: connect() either succeeds or raises.
+                raise MinecraftRemoteError("WebSocket connection is not available")
+            websocket.send(json.dumps(payload))
+
+            while True:
+                response = json.loads(websocket.recv())
+                if not isinstance(response, dict):
+                    raise MinecraftRemoteError("Server returned a non-object response")
+                if response.get("id") != request_id:
+                    continue
+                if "error" in response:
+                    error = response["error"]
+                    if isinstance(error, dict):
+                        raise MinecraftRemoteError(f"{error.get('code')}: {error.get('message')}")
+                    raise MinecraftRemoteError(str(error))
+                result = response.get("result", {})
+                if not isinstance(result, dict):
+                    raise MinecraftRemoteError("Server returned a non-object result")
+                return result
 
     def ping(self) -> dict[str, Any]:
+        """Check that the mod is reachable."""
+
         return self.call("ping")
 
     def focus(self) -> dict[str, Any]:
+        """Focus Minecraft and close the single-player pause screen."""
+
         return self.call("focus")
 
     def resume_game(self, timeout: float = 3.0, poll_seconds: float = 0.1) -> dict[str, Any]:
+        """Focus Minecraft and wait until the game is no longer paused.
+
+        Args:
+            timeout: Maximum number of seconds to wait.
+            poll_seconds: Delay between state checks.
+        """
+
         deadline = time.monotonic() + timeout
         state: dict[str, Any] = {}
         while time.monotonic() <= deadline:
@@ -73,27 +142,49 @@ class MinecraftRemote:
         raise MinecraftRemoteError("Open Minecraft and close the pause menu, then run the command again.")
 
     def chat(self, message: str) -> dict[str, Any]:
+        """Show a local system message in the Minecraft chat HUD."""
+
         return self.call("chat", message=message)
 
     def state(self) -> dict[str, Any]:
+        """Return player, screen, and crosshair state."""
+
         return self.call("state")
 
     def scan_blocks(self, radius: int = 4) -> list[dict[str, Any]]:
+        """Return non-air blocks in a cube around the player.
+
+        The server clamps ``radius`` to the range 1 through 16.
+        """
+
         return self.call("scan_blocks", radius=radius)["blocks"]
 
     def scan_entities(self, radius: float = 8.0) -> list[dict[str, Any]]:
+        """Return nearby entities, excluding the local player.
+
+        The server clamps ``radius`` to the range 1 through 64.
+        """
+
         return self.call("scan_entities", radius=radius)["entities"]
 
     def inventory(self) -> dict[str, Any]:
+        """Return the player's inventory slots and selected hotbar slot."""
+
         return self.call("inventory")
 
     def container(self) -> dict[str, Any]:
+        """Return slots for the currently open container or inventory menu."""
+
         return self.call("container")
 
     def click_slot(self, slot: int, button: int = 0, click_type: str = "pickup") -> dict[str, Any]:
+        """Click a menu slot using Minecraft's container input handling."""
+
         return self.call("click_slot", slot=slot, button=button, click_type=click_type)
 
     def drag_slots(self, source: int, target: int, over: Iterable[int] = (), button: int = 0) -> dict[str, Any]:
+        """Move the cursor stack through a sequence of container slots."""
+
         return self.call("drag_slots", source=source, target=target, over=list(over), button=button)
 
     def key(
@@ -104,6 +195,13 @@ class MinecraftRemote:
         blocking: bool = True,
         async_: bool = False,
     ) -> dict[str, Any]:
+        """Set a Minecraft key state, optionally with a timed release.
+
+        A timed key blocks the Python caller by default. Set ``blocking=False``
+        or ``async_=True`` to return after the server schedules the release.
+        A key with ``down=True`` and ``seconds=0`` stays held until released.
+        """
+
         blocking = blocking and not async_
         result = self.call("key", key=key, down=down, seconds=seconds)
         if blocking and down and seconds > 0:
@@ -111,12 +209,18 @@ class MinecraftRemote:
         return result
 
     def press(self, key: str, seconds: float = 0.1, blocking: bool = True, async_: bool = False) -> dict[str, Any]:
+        """Press and release a key after ``seconds``."""
+
         return self.key(key, True, seconds=seconds, blocking=blocking, async_=async_)
 
     def release(self, key: str) -> dict[str, Any]:
+        """Release one Minecraft key."""
+
         return self.key(key, False)
 
     def release_all(self) -> dict[str, Any]:
+        """Release every movement, action, and mouse key managed by the mod."""
+
         return self.call("release_all")
 
     def move_forward(
@@ -126,6 +230,8 @@ class MinecraftRemote:
         blocking: bool = True,
         async_: bool = False,
     ) -> dict[str, Any]:
+        """Hold the forward key for a fixed number of seconds."""
+
         blocking = blocking and not async_
         if sprint:
             self.key("sprint", True, seconds=seconds, blocking=False)
@@ -141,9 +247,16 @@ class MinecraftRemote:
         blocking: bool = True,
         async_: bool = False,
     ) -> dict[str, Any]:
+        """Walk forward or backward by an approximate horizontal distance.
+
+        Positive values walk forward and negative values walk backward. In
+        blocking mode, player state is polled until the requested distance is
+        reached or the helper times out.
+        """
+
         blocking = blocking and not async_
         distance = abs(blocks)
-        if distance <= 0:
+        if distance <= tolerance:
             return self.state()
 
         speed = 5.6 if sprint else 4.3
@@ -190,10 +303,18 @@ class MinecraftRemote:
         blocking: bool = True,
         async_: bool = False,
     ) -> dict[str, Any]:
+        """Walk toward the center of a block with lightweight stuck recovery.
+
+        This is a convenience helper, not a general pathfinder. In non-blocking
+        mode it aims once and schedules one estimated movement interval.
+        """
+
         blocking = blocking and not async_
         if not blocking:
             state = self.state()
             distance = self._horizontal_distance(state["position"], {"x": x + 0.5, "z": z + 0.5})
+            if distance <= stop_distance + tolerance:
+                return state
             self.look_at(x, y, z, seconds=0.2)
             return self.move_forward(seconds=max(0.1, (distance - stop_distance) / 4.3), sprint=sprint, blocking=False)
 
@@ -238,6 +359,8 @@ class MinecraftRemote:
             self.release_all()
 
     def jump(self, seconds: float = 0.2, blocking: bool = True, async_: bool = False) -> dict[str, Any]:
+        """Press the jump key for a short interval."""
+
         return self.press("jump", seconds=seconds, blocking=blocking, async_=async_)
 
     def look(
@@ -247,6 +370,8 @@ class MinecraftRemote:
         seconds: float = 0.25,
         steps: int | None = None,
     ) -> dict[str, Any]:
+        """Turn relative to the current yaw and pitch."""
+
         state = self.state()
         target_yaw = float(state["yaw"]) + yaw
         target_pitch = self._clamp_pitch(float(state["pitch"]) + pitch)
@@ -259,6 +384,8 @@ class MinecraftRemote:
         seconds: float = 0.25,
         steps: int | None = None,
     ) -> dict[str, Any]:
+        """Turn to an absolute yaw and pitch."""
+
         return self._animate_look(yaw, self._clamp_pitch(pitch), seconds=seconds, steps=steps)
 
     def look_at(
@@ -271,6 +398,8 @@ class MinecraftRemote:
         eye_height: float = 1.62,
         steps: int | None = None,
     ) -> dict[str, Any]:
+        """Aim at a world coordinate or the center of a block."""
+
         state = self.state()
         position = state["position"]
         target_x = x + 0.5 if center else x
@@ -286,27 +415,41 @@ class MinecraftRemote:
         return self._animate_look(yaw, self._clamp_pitch(pitch), seconds=seconds, steps=steps, start_state=state)
 
     def attack(self) -> dict[str, Any]:
+        """Attack the entity or start breaking the block under the crosshair."""
+
         return self.call("attack")
 
     def use(self) -> dict[str, Any]:
+        """Use the selected hotbar item."""
+
         return self.call("use")
 
     def interact_block(self, x: int, y: int, z: int) -> dict[str, Any]:
+        """Use the selected item on a block position."""
+
         return self.call("interact_block", x=x, y=y, z=z)
 
     def interact_entity(self, entity_id: int) -> dict[str, Any]:
+        """Interact with an entity returned by :meth:`scan_entities`."""
+
         return self.call("interact_entity", id=entity_id)
 
     def select_hotbar(self, slot: int) -> dict[str, Any]:
+        """Select a zero-based hotbar slot; the server clamps it to 0 through 8."""
+
         return self.call("select_hotbar", slot=slot)
 
     def find_inventory_item(self, item_id: str) -> list[dict[str, Any]]:
+        """Return inventory slots containing an exact namespaced item ID."""
+
         return [
             slot for slot in self.inventory()["slots"]
             if not slot.get("empty") and slot.get("item") == item_id
         ]
 
     def find_nearby_blocks(self, block_id: str, radius: int = 8) -> list[dict[str, Any]]:
+        """Return nearby blocks matching an exact namespaced block ID."""
+
         return [block for block in self.scan_blocks(radius=radius) if block["id"] == block_id]
 
     def _animate_look(

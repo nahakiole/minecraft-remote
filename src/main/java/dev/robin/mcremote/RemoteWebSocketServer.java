@@ -43,19 +43,41 @@ public final class RemoteWebSocketServer extends WebSocketServer {
 
     @Override
     public void onMessage(WebSocket conn, String message) {
-        JsonObject request;
+        JsonElement parsed;
         try {
-            request = JsonParser.parseString(message).getAsJsonObject();
+            parsed = JsonParser.parseString(message);
         } catch (RuntimeException error) {
             conn.send(errorResponse(null, "invalid_json", error.getMessage()));
             return;
         }
 
+        if (!parsed.isJsonObject()) {
+            conn.send(errorResponse(null, "invalid_request", "Request must be a JSON object"));
+            return;
+        }
+
+        JsonObject request = parsed.getAsJsonObject();
         JsonElement id = request.get("id");
-        String method = request.has("method") ? request.get("method").getAsString() : "";
-        JsonObject params = request.has("params") && request.get("params").isJsonObject()
-            ? request.getAsJsonObject("params")
-            : new JsonObject();
+        JsonElement methodValue = request.get("method");
+        if (methodValue == null || !methodValue.isJsonPrimitive() || !methodValue.getAsJsonPrimitive().isString()) {
+            conn.send(errorResponse(id, "invalid_request", "method must be a string"));
+            return;
+        }
+
+        String method = methodValue.getAsString();
+        if (method.isBlank()) {
+            conn.send(errorResponse(id, "invalid_request", "method must not be blank"));
+            return;
+        }
+
+        JsonObject params = new JsonObject();
+        if (request.has("params")) {
+            if (!request.get("params").isJsonObject()) {
+                conn.send(errorResponse(id, "invalid_request", "params must be a JSON object"));
+                return;
+            }
+            params = request.getAsJsonObject("params");
+        }
 
         CompletableFuture<JsonObject> future = commandHandler.handle(method, params);
         future.whenComplete((result, error) -> {

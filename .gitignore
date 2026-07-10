@@ -1,9 +1,12 @@
 .gradle/
 build/
+dist/
 out/
+site/
 
 __pycache__/
 *.py[cod]
+*.egg-info/
 .venv/
 venv/
 

@@ -12,6 +12,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def project_versions() -> tuple[str, int]:
+    properties = {}
+    for line in (ROOT / "gradle.properties").read_text(encoding="utf-8").splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            key, value = line.split("=", 1)
+            properties[key.strip()] = value.strip()
+    try:
+        return properties["minecraft_version"], int(properties["java_version"])
+    except (KeyError, ValueError) as error:
+        raise RuntimeError("minecraft_version and java_version must be set in gradle.properties.") from error
+
+
+MINECRAFT_VERSION, REQUIRED_JAVA = project_versions()
+
+
 def minecraft_dir() -> Path:
     system = platform.system()
     home = Path.home()
@@ -30,19 +45,21 @@ def check_java() -> None:
     try:
         completed = subprocess.run([str(java), "-version"], check=False, capture_output=True, text=True)
     except FileNotFoundError as error:
-        raise RuntimeError("JDK 25 is required, but java was not found. Install JDK 25 and set JAVA_HOME.") from error
+        raise RuntimeError(
+            f"JDK {REQUIRED_JAVA} is required, but java was not found. Install it and set JAVA_HOME."
+        ) from error
 
     output = completed.stderr + completed.stdout
     match = re.search(r'version "([^"]+)"', output)
     if not match:
-        raise RuntimeError("Could not determine Java version. Install JDK 25 and set JAVA_HOME.")
+        raise RuntimeError(f"Could not determine Java version. Install JDK {REQUIRED_JAVA} and set JAVA_HOME.")
 
     version = match.group(1)
     major = int(version.split(".")[1] if version.startswith("1.") else version.split(".")[0])
-    if major < 25:
+    if major < REQUIRED_JAVA:
         raise RuntimeError(
-            f"JDK 25 is required for Minecraft 26.2. Current java version: {version}. "
-            "Set JAVA_HOME to a JDK 25 installation."
+            f"JDK {REQUIRED_JAVA} is required for Minecraft {MINECRAFT_VERSION}. Current java version: {version}. "
+            f"Set JAVA_HOME to a JDK {REQUIRED_JAVA} installation."
         )
 
 
@@ -61,7 +78,9 @@ def build_mod() -> None:
     try:
         subprocess.run(command, cwd=ROOT, check=True)
     except FileNotFoundError as error:
-        raise RuntimeError("JDK 25 is required to build the mod. Install JDK 25 and set JAVA_HOME.") from error
+        raise RuntimeError(
+            f"JDK {REQUIRED_JAVA} is required to build the mod. Install it and set JAVA_HOME."
+        ) from error
 
 
 def find_mod_jar() -> Path:
@@ -89,7 +108,7 @@ def main() -> int:
     target = mods_dir / jar.name
     shutil.copy2(jar, target)
     print(f"Installed {jar.name} to {target}")
-    print("Make sure your launcher profile uses Fabric Loader for Minecraft 26.2.")
+    print(f"Make sure your launcher profile uses Fabric Loader for Minecraft {MINECRAFT_VERSION}.")
     return 0
 
 

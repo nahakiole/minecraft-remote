@@ -17,14 +17,24 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Read required Java version
+        id: versions
+        shell: pwsh
+        run: |
+          $line = Select-String -Path gradle.properties -Pattern '^java_version=(.+)$'
+          if (-not $line) { throw "java_version is missing from gradle.properties" }
+          "java=$($line.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "25"
+          java-version: ${{ steps.versions.outputs.java }}
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.5.0"
-      - run: gradle build
+      - name: Build with Gradle wrapper
+        if: runner.os != 'Windows'
+        run: ./gradlew build
+      - name: Build with Gradle wrapper
+        if: runner.os == 'Windows'
+        run: .\gradlew.bat build
       - name: Prepare release packages
         shell: pwsh
         run: |

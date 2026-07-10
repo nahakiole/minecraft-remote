@@ -2,6 +2,8 @@
 
 Client-side Fabric mod for Minecraft Java Edition single-player automation experiments. It starts a local WebSocket server inside the Minecraft client and exposes a Python SDK for movement, looking, key input, inventory slot clicks, block/entity scans, and basic interactions.
 
+Full guides and the generated Python API reference are available at [nahakiole.github.io/minecraft-remote](https://nahakiole.github.io/minecraft-remote/).
+
 Current target, verified against Mojang/Fabric metadata on 2026-07-08:
 
 - Minecraft Java Edition: `26.2`
@@ -27,7 +29,7 @@ Minecraft creates this config on first launch:
 
 ## Build
 
-Install JDK 25 and set `JAVA_HOME` to that installation. The project includes a Gradle wrapper pinned to Gradle `9.5.0`, so you do not need a compatible global Gradle install. Then run:
+Install the JDK version listed above and set `JAVA_HOME` to that installation. The project includes a Gradle wrapper pinned to Gradle `9.5.0`, so you do not need a compatible global Gradle install. Then run:
 
 ```sh
 scripts/build.sh
@@ -41,15 +43,15 @@ scripts\build.ps1
 
 The mod jar is written to `build/libs/`. Java mod jars are platform-independent, so the same jar works on Windows, macOS, and Linux. The GitHub Actions workflow also builds on all three operating systems.
 
-If `scripts/build.sh` reports Java `21.x`, install JDK 25 and rerun with `JAVA_HOME` pointing to it:
+If `scripts/build.sh` reports an older Java version, install the required JDK and rerun with `JAVA_HOME` pointing to it:
 
 ```sh
-JAVA_HOME=/path/to/jdk-25 scripts/build.sh
+JAVA_HOME=/path/to/jdk scripts/build.sh
 ```
 
 ## Install
 
-Install Fabric Loader for Minecraft `26.2` in your launcher, then run:
+Install Fabric Loader for the Minecraft version listed above in your launcher, then run:
 
 ```sh
 uv run python scripts/install_mod.py
@@ -79,6 +81,13 @@ Or install directly from GitHub at a release tag:
 python -m pip install "git+https://github.com/nahakiole/minecraft-remote.git@v0.3.0"
 ```
 
+To preview the Material for MkDocs documentation locally:
+
+```sh
+uv sync --extra docs
+uv run --extra docs mkdocs serve
+```
+
 Start Minecraft with the Fabric profile, open a single-player world, then run:
 
 ```sh
@@ -87,6 +96,8 @@ uv run python examples/move_and_look.py
 uv run python examples/search_blocks.py
 uv run python examples/basic_mine.py
 ```
+
+`examples/basic_mine.py --strip` builds a descending stair shaft, clearing two stair cells ahead so auto-jump does not skip the descent, branches toward same-height ores it finds while going down, then digs deterministic left and right two-block-high strip mine branches at each station. It requires a pickaxe and shovel in the hotbar by default, switches between them for stone/ore and soil blocks, scans nearby for ore blocks, stops for lava in scan range, and stops for water only when it is close.
 
 One-command examples live in `examples/commands/`:
 
@@ -208,7 +219,14 @@ mc.click_slot(slot=1)
 mc.click_slot(slot=0, click_type="quick_move")
 ```
 
-`examples/craft_planks.py` opens the player inventory, places one log into the 2x2 crafting grid, and shift-clicks the plank output into the inventory.
+`examples/craft_planks.py` demonstrates visible crafting. It supports inventory 2x2 recipes such as planks, sticks, crafting tables, buttons, and pressure plates, plus crafting-table recipes such as chests, wooden tools, furnaces, and torches. For crafting-table recipes, look at a crafting table or open one first:
+
+```sh
+uv run python examples/craft_planks.py --list
+uv run python examples/craft_planks.py --recipe sticks
+uv run python examples/craft_planks.py --recipe chest
+uv run python examples/craft_planks.py --recipe wooden_pickaxe
+```
 
 ## Updating To New Minecraft Releases
 
