@@ -115,7 +115,8 @@ if __name__ == "__main__":
 ```
 
 Debug output goes to stderr and includes every outgoing and incoming WebSocket
-message, request duration, route plan, waypoint, stall, replan, and cleanup.
+message, request duration, route plan, waypoint, recovery jump, stall, replan,
+and cleanup.
 You can also enable it without changing code:
 
 === "macOS or Linux"
@@ -163,6 +164,8 @@ Large messages are shortened after 10,000 characters by default. Pass
 - Repeated `navigation.segment_stalled`: the route exists in the block model,
   but the player is not moving. Look for an entity, unusual collision shape,
   closed door, knockback, or a screen stealing input.
+- `navigation.segment_recovery`: progress toward the active waypoint stopped,
+  so the navigator tried one bounded jump before deciding to rescan.
 - `request.rejected` with `Game is paused`: Escape correctly stopped the run.
 - `response.ignored`: a response with another request ID was received. Avoid
   sharing one connection with code that bypasses the client's call lock.

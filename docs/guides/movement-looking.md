@@ -157,7 +157,15 @@ stand, and uses A* to select a route. The default route:
 
 Forward stays held while the player follows a planned segment. Camera updates
 steer smoothly between waypoints instead of stopping and restarting movement
-for every correction.
+for every correction. The navigator considers a waypoint complete either when
+the player comes within the configured tolerance or when the player safely
+passes it inside a narrow corridor. This prevents smooth movement from turning
+back and circling around a corner missed by a fraction of a block.
+
+Stall detection measures decreasing distance to the active waypoint. Walking
+sideways or in a circle no longer counts as useful progress. When progress
+stops, the navigator tries one short jump, then releases input, rescans the
+terrain, and replans if the jump did not help.
 
 Use the explicit navigator when you want to tune those decisions:
 
@@ -190,6 +198,10 @@ if __name__ == "__main__":
 `max_drop=0` only permits level and upward transitions. The normal default of
 `1` permits a one-block descent. Disabling `avoid_cliffs` removes the safety
 margin, but transitions deeper than `max_drop` are still not planned.
+
+For normal surface travel, keep `max_drop=1`. Use `0` only when the automation
+must never step downhill; on rolling terrain it can make an otherwise easy
+destination unreachable.
 
 ### How cave avoidance works
 

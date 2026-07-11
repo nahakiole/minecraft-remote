@@ -40,7 +40,13 @@ Copy this whole program into `hunt_cows.py`, or run the included file directly:
 
 An entity scan is a snapshot. A cow can move after its coordinates are read.
 The script therefore remembers the cow's runtime ID, walks only toward its last
-known position, scans again, and aims at the new position.
+known position, scans again, and aims at the new position. A timeout while
+approaching a stale position is treated as partial progress: the script scans
+for the same runtime ID and continues until the overall hunt deadline.
+
+The surface route permits ordinary one-block downhill steps with `max_drop=1`
+while cliff avoidance remains enabled. Setting `max_drop=0` would prevent all
+downhill steps, not only dangerous drops.
 
 Before attacking, it requires:
 

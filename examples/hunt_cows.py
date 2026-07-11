@@ -49,15 +49,18 @@ def aim_at_cow(mc: MinecraftRemote, cow: dict) -> dict:
 
 
 def approach_last_position(mc: MinecraftRemote, cow: dict, timeout: float) -> None:
-    if float(cow["distance"]) <= 3.5:
+    if float(cow["distance"]) <= 2.8:
         return
     position = cow["position"]
     mc.navigate_to_block(
         math.floor(float(position["x"])),
         math.floor(float(position["y"])),
         math.floor(float(position["z"])),
-        stop_distance=3.0,
-        max_drop=0,
+        stop_distance=2.2,
+        tolerance=0.35,
+        scan_radius=10,
+        max_drop=1,
+        avoid_caves=False,
         timeout=timeout,
     )
 
@@ -91,7 +94,14 @@ def hunt_cow(
             return hits
 
         remaining = max(1.0, deadline - time.monotonic())
-        approach_last_position(mc, cow, timeout=min(8.0, remaining))
+        try:
+            approach_last_position(mc, cow, timeout=min(12.0, remaining))
+        except (MinecraftRemoteNavigationError, MinecraftRemoteTimeoutError) as error:
+            # The destination is only the cow's last known position. Partial
+            # progress is useful, so reacquire the moving cow and try again.
+            print(f"Could not finish this approach ({error}); reacquiring cow")
+            time.sleep(0.2)
+            continue
 
         # The cow may move while we walk, so reacquire it before aiming.
         cow = cow_with_id(mc, entity_id, radius)
@@ -112,6 +122,8 @@ def hunt_cow(
         print(f"Hit {hits}/{max_hits}")
         time.sleep(0.6)
 
+    if hits < max_hits:
+        print("Overall hunt deadline reached; stopping")
     return hits
 
 

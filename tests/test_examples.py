@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 from examples.find_diamonds import nearby_diamonds, same_block
-from examples.hunt_cows import cow_with_id, cows_nearby
+from examples.hunt_cows import approach_last_position, cow_with_id, cows_nearby, hunt_cow
+from minecraft_remote import MinecraftRemoteTimeoutError
 
 
 class FakeMinecraftRemote:
@@ -16,6 +18,9 @@ class FakeMinecraftRemote:
 
     def scan_entities(self, radius: float) -> list[dict]:
         return self.entities
+
+    def state(self) -> dict:
+        return {"pause_screen": False}
 
 
 class CompleteExampleTests(unittest.TestCase):
@@ -52,6 +57,45 @@ class CompleteExampleTests(unittest.TestCase):
         self.assertEqual(cows_nearby(mc, radius=16), [cow_near, cow_far])
         self.assertIs(cow_with_id(mc, 12, radius=16), cow_far)
         self.assertIsNone(cow_with_id(mc, 99, radius=16))
+
+    def test_cow_approach_allows_normal_downhill_steps(self) -> None:
+        cow = {
+            "distance": 5.0,
+            "position": {"x": -42.2, "y": 85.0, "z": 13.8},
+        }
+        mc = FakeMinecraftRemote()
+        calls: list[tuple[tuple, dict]] = []
+        mc.navigate_to_block = lambda *args, **kwargs: calls.append((args, kwargs))
+
+        approach_last_position(mc, cow, timeout=12.0)
+
+        self.assertEqual(calls[0][0], (-43, 85, 13))
+        self.assertEqual(calls[0][1]["max_drop"], 1)
+        self.assertEqual(calls[0][1]["scan_radius"], 10)
+        self.assertFalse(calls[0][1]["avoid_caves"])
+
+    def test_cow_hunt_reacquires_after_partial_navigation_timeout(self) -> None:
+        cow = {
+            "id": 331,
+            "type": "minecraft:cow",
+            "name": "Cow",
+            "distance": 5.0,
+            "position": {"x": -42.2, "y": 85.0, "z": 13.8},
+        }
+        mc = FakeMinecraftRemote(entities=[cow])
+
+        def timeout(*args, **kwargs):
+            raise MinecraftRemoteTimeoutError("partial progress")
+
+        mc.navigate_to_block = timeout
+        with (
+            patch("examples.hunt_cows.time.monotonic", side_effect=[0.0, 0.0, 0.0, 2.0]),
+            patch("examples.hunt_cows.time.sleep"),
+            patch("builtins.print"),
+        ):
+            hits = hunt_cow(mc, radius=16, max_hits=1, timeout=1.0, attack=False)
+
+        self.assertEqual(hits, 0)
 
 
 if __name__ == "__main__":

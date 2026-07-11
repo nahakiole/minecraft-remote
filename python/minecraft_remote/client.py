@@ -823,8 +823,8 @@ class MinecraftRemote:
         avoid_hazards: bool = True,
         avoid_caves: bool = True,
         cave_penalty: float = 4.0,
-        waypoint_tolerance: float = 0.4,
-        stuck_seconds: float = 1.25,
+        waypoint_tolerance: float = 0.6,
+        stuck_seconds: float = 1.5,
     ) -> dict[str, Any]:
         """Navigate smoothly using a conservative local terrain map and A*.
 
@@ -862,9 +862,11 @@ class MinecraftRemote:
                 descent below the current planning height.
             cave_penalty: Extra A* cost for a roofed standing cell.
             waypoint_tolerance: Horizontal distance at which a waypoint is
-                considered reached.
-            stuck_seconds: Time without meaningful displacement before a
-                rescan and replan.
+                considered reached. A waypoint is also complete after the
+                player safely passes its perpendicular plane inside a narrow
+                corridor, which prevents circling around missed corners.
+            stuck_seconds: Time without meaningful progress toward the active
+                waypoint before a rescan and replan.
 
         Raises:
             MinecraftRemoteNavigationError: If no safe progress route is
@@ -1089,8 +1091,9 @@ class MinecraftRemote:
     ) -> tuple[dict[str, Any], bool]:
         result = self.state()
         waypoint_index = 1
-        last_position = result["position"]
         last_progress = time.monotonic()
+        best_waypoint_distance = math.inf
+        recovery_attempts = 0
         self._trace("navigation.segment_started", waypoints=path, sprint=sprint)
 
         try:
@@ -1119,29 +1122,52 @@ class MinecraftRemote:
                     "z": waypoint[2] + 0.5,
                 }
                 distance = self._horizontal_distance(result["position"], waypoint_position)
-                if distance <= waypoint_tolerance:
+                previous_waypoint = path[waypoint_index - 1]
+                passed_waypoint = self._passed_waypoint(
+                    result["position"],
+                    previous_waypoint,
+                    waypoint,
+                    waypoint_tolerance,
+                )
+                if distance <= waypoint_tolerance or passed_waypoint:
                     self._trace(
                         "navigation.waypoint_reached",
                         waypoint=waypoint,
                         waypoint_index=waypoint_index,
                         distance=distance,
+                        reason="passed" if passed_waypoint and distance > waypoint_tolerance else "distance",
                     )
                     waypoint_index += 1
+                    best_waypoint_distance = math.inf
+                    last_progress = time.monotonic()
+                    recovery_attempts = 0
                     continue
 
-                moved = self._horizontal_distance(last_position, result["position"])
-                if moved >= 0.08:
-                    last_position = result["position"]
+                if distance <= best_waypoint_distance - 0.05:
+                    best_waypoint_distance = distance
                     last_progress = time.monotonic()
                 elif time.monotonic() - last_progress >= stuck_seconds:
-                    self._trace(
-                        "navigation.segment_stalled",
-                        waypoint=waypoint,
-                        waypoint_index=waypoint_index,
-                        position=result.get("position"),
-                        seconds_without_progress=time.monotonic() - last_progress,
-                    )
-                    return result, False
+                    if recovery_attempts == 0:
+                        recovery_attempts += 1
+                        best_waypoint_distance = distance
+                        last_progress = time.monotonic()
+                        self._trace(
+                            "navigation.segment_recovery",
+                            waypoint=waypoint,
+                            waypoint_index=waypoint_index,
+                            position=result.get("position"),
+                            action="jump",
+                        )
+                        self.key("jump", True, seconds=0.25, blocking=False)
+                    else:
+                        self._trace(
+                            "navigation.segment_stalled",
+                            waypoint=waypoint,
+                            waypoint_index=waypoint_index,
+                            position=result.get("position"),
+                            seconds_without_progress=time.monotonic() - last_progress,
+                        )
+                        return result, False
 
                 if waypoint[1] > self._state_block_node(result)[1]:
                     self.key("jump", True, seconds=0.22, blocking=False)
@@ -1161,6 +1187,34 @@ class MinecraftRemote:
         finally:
             self._trace("navigation.segment_cleanup")
             self._movement_cleanup()
+
+    @staticmethod
+    def _passed_waypoint(
+        position: dict[str, Any],
+        previous: Node,
+        waypoint: Node,
+        tolerance: float,
+    ) -> bool:
+        """Return whether a player passed a waypoint inside its safe corridor."""
+
+        start_x = previous[0] + 0.5
+        start_z = previous[2] + 0.5
+        end_x = waypoint[0] + 0.5
+        end_z = waypoint[2] + 0.5
+        segment_x = end_x - start_x
+        segment_z = end_z - start_z
+        length_squared = segment_x * segment_x + segment_z * segment_z
+        if length_squared <= 0:
+            return False
+
+        player_x = float(position["x"])
+        player_z = float(position["z"])
+        relative_x = player_x - start_x
+        relative_z = player_z - start_z
+        progress = (relative_x * segment_x + relative_z * segment_z) / length_squared
+        lateral_distance = abs(relative_x * segment_z - relative_z * segment_x) / math.sqrt(length_squared)
+        corridor = max(0.75, tolerance * 1.5)
+        return progress >= 1.0 and lateral_distance <= corridor
 
     @staticmethod
     def _state_block_node(state: dict[str, Any]) -> Node:

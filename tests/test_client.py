@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import itertools
 import json
 import threading
 import time
@@ -400,6 +401,66 @@ class MinecraftRemoteTests(unittest.TestCase):
         self.assertTrue(finished)
         self.assertEqual(key.call_args_list.count(call("forward", True, blocking=False)), 1)
         self.assertGreaterEqual(steer.call_count, 4)
+        cleanup.assert_called_once_with()
+
+    def test_navigation_accepts_a_waypoint_passed_inside_corridor(self) -> None:
+        self.assertTrue(
+            MinecraftRemote._passed_waypoint(
+                {"x": 2.8, "z": 0.6},
+                (0, 64, 0),
+                (2, 64, 0),
+                tolerance=0.6,
+            )
+        )
+        self.assertFalse(
+            MinecraftRemote._passed_waypoint(
+                {"x": 2.8, "z": 1.6},
+                (0, 64, 0),
+                (2, 64, 0),
+                tolerance=0.6,
+            )
+        )
+        self.assertFalse(
+            MinecraftRemote._passed_waypoint(
+                {"x": 2.3, "z": 0.5},
+                (0, 64, 0),
+                (2, 64, 0),
+                tolerance=0.6,
+            )
+        )
+
+    def test_navigation_sideways_motion_does_not_hide_a_stall(self) -> None:
+        states = [
+            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 0.0, "pitch": 0.0},
+            {"position": {"x": 0.5, "y": 64.0, "z": 0.8}, "yaw": 0.0, "pitch": 0.0},
+            {"position": {"x": 0.5, "y": 64.0, "z": 1.1}, "yaw": 0.0, "pitch": 0.0},
+            {"position": {"x": 0.5, "y": 64.0, "z": 1.4}, "yaw": 0.0, "pitch": 0.0},
+            {"position": {"x": 0.5, "y": 64.0, "z": 1.7}, "yaw": 0.0, "pitch": 0.0},
+            {"position": {"x": 0.5, "y": 64.0, "z": 2.0}, "yaw": 0.0, "pitch": 0.0},
+        ]
+        clock = itertools.count()
+        client = MinecraftRemote()
+
+        with (
+            patch.object(MinecraftRemote, "state", side_effect=states),
+            patch.object(MinecraftRemote, "key") as key,
+            patch.object(MinecraftRemote, "_movement_cleanup") as cleanup,
+            patch.object(MinecraftRemote, "_steer_toward", return_value={}),
+            patch("minecraft_remote.client.time.monotonic", side_effect=lambda: next(clock) * 0.1),
+        ):
+            _, finished = client._follow_navigation_path(
+                ((0, 64, 0), (3, 64, 0)),
+                {"x": 20.5, "y": 64.5, "z": 0.5},
+                accepted_distance=0.1,
+                sprint=False,
+                steering_seconds=0.05,
+                waypoint_tolerance=0.4,
+                stuck_seconds=0.15,
+                deadline=10.0,
+            )
+
+        self.assertFalse(finished)
+        key.assert_any_call("jump", True, seconds=0.25, blocking=False)
         cleanup.assert_called_once_with()
 
     def test_smooth_steering_sends_one_socket_update(self) -> None:
