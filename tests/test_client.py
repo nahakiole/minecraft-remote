@@ -8,7 +8,7 @@ import unittest
 from collections import deque
 from unittest.mock import call, patch
 
-from minecraft_remote import MinecraftRemote, MinecraftRemoteError
+from minecraft_remote import MinecraftRemote, MinecraftRemoteError, PlayerPosition
 
 
 class FakeWebSocket:
@@ -35,6 +35,103 @@ class FakeWebSocket:
 
 
 class MinecraftRemoteTests(unittest.TestCase):
+    def test_readable_state_properties_return_fresh_values(self) -> None:
+        state = {
+            "position": {"x": 10.25, "y": 64.0, "z": -3.75},
+            "looking_at": {"type": "block", "id": "minecraft:stone", "x": 10, "y": 63, "z": -4},
+        }
+        client = MinecraftRemote()
+
+        with patch.object(MinecraftRemote, "state", return_value=state) as get_state:
+            position = client.player_position
+            x = client.player_x
+            y = client.player_y
+            z = client.player_z
+            target = client.looking_at
+
+        self.assertEqual(position, PlayerPosition(10.25, 64.0, -3.75))
+        self.assertEqual(tuple(position), (10.25, 64.0, -3.75))
+        self.assertEqual((x, y, z), (10.25, 64.0, -3.75))
+        self.assertEqual(target["id"], "minecraft:stone")
+        self.assertEqual(get_state.call_count, 5)
+
+    def test_mine_block_holds_attack_until_crosshair_moves_off_target(self) -> None:
+        target = {
+            "type": "block",
+            "id": "minecraft:stone",
+            "x": 4,
+            "y": 63,
+            "z": -2,
+        }
+        initial = {"looking_at": target, "pause_screen": False}
+        gone = {"looking_at": {"type": "miss"}, "pause_screen": False}
+        client = MinecraftRemote()
+
+        with (
+            patch.object(MinecraftRemote, "state", side_effect=[initial, gone]) as get_state,
+            patch.object(MinecraftRemote, "key") as key,
+            patch.object(MinecraftRemote, "attack", return_value=initial) as attack,
+            patch.object(MinecraftRemote, "_movement_cleanup") as cleanup,
+            patch("minecraft_remote.client.time.sleep") as sleep,
+        ):
+            result = client.mine_block()
+
+        self.assertIs(result, gone)
+        key.assert_called_once_with("attack", True, blocking=False)
+        attack.assert_called_once_with()
+        get_state.assert_has_calls([call(), call()])
+        sleep.assert_called_once_with(0.1)
+        cleanup.assert_called_once_with()
+
+    def test_mine_block_aims_at_explicit_coordinates_and_rejects_obstruction(self) -> None:
+        client = MinecraftRemote()
+        obstructed = {
+            "looking_at": {
+                "type": "block",
+                "id": "minecraft:dirt",
+                "x": 3,
+                "y": 64,
+                "z": 5,
+            }
+        }
+
+        with (
+            patch.object(MinecraftRemote, "look_at", return_value=obstructed) as look_at,
+            patch.object(MinecraftRemote, "key") as key,
+        ):
+            with self.assertRaisesRegex(MinecraftRemoteError, "not reachable"):
+                client.mine_block(4, 64, 5, look_seconds=0.3)
+
+        look_at.assert_called_once_with(4, 64, 5, seconds=0.3)
+        key.assert_not_called()
+
+    def test_mine_block_releases_input_when_attack_fails(self) -> None:
+        state = {
+            "looking_at": {
+                "type": "block",
+                "id": "minecraft:stone",
+                "x": 4,
+                "y": 63,
+                "z": -2,
+            }
+        }
+        client = MinecraftRemote()
+
+        with (
+            patch.object(MinecraftRemote, "state", return_value=state),
+            patch.object(MinecraftRemote, "key"),
+            patch.object(MinecraftRemote, "attack", side_effect=MinecraftRemoteError("failed")),
+            patch.object(MinecraftRemote, "_movement_cleanup") as cleanup,
+        ):
+            with self.assertRaisesRegex(MinecraftRemoteError, "failed"):
+                client.mine_block()
+
+        cleanup.assert_called_once_with()
+
+    def test_mine_block_requires_complete_coordinates(self) -> None:
+        with self.assertRaisesRegex(ValueError, "supplied together"):
+            MinecraftRemote().mine_block(1, 2)
+
     def test_debug_mode_traces_socket_messages_and_duration(self) -> None:
         stream = io.StringIO()
         client = MinecraftRemote(debug=True, debug_stream=stream)

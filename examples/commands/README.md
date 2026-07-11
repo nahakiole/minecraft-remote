@@ -22,3 +22,7 @@ safe local pathfinding by default and has `--direct` for smooth direct steering.
 `navigate_to_block.py` exposes the full cliff, water, hazard, cave, and scan
 controls. Both scripts accept `--debug` to trace socket messages, request
 timings, route plans, waypoints, stalls, and cleanup to stderr.
+
+`attack.py` performs one attack click. `mine_block.py` holds attack until the
+block under the crosshair—or an explicit reachable `X Y Z` block—is gone. It
+previews the target and requires `--yes` before changing the world.

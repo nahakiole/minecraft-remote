@@ -15,6 +15,7 @@ All methods are synchronous Python methods. Parameters named `async_` are a non-
     options:
       members:
         - MinecraftRemoteError
+        - PlayerPosition
         - MinecraftRemote
       show_source: true
       show_root_heading: false

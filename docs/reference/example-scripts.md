@@ -87,10 +87,11 @@ Look and movement scripts call `resume_game()`. Use their `--async` flags only w
 | --- | --- |
 | Local chat message | `uv run python examples/commands/chat.py "Hello"` |
 | Attack target | `uv run python examples/commands/attack.py --yes` |
+| Mine one block | `uv run python examples/commands/mine_block.py --yes` |
 | Use item | `uv run python examples/commands/use.py --yes` |
 | Interact block | `uv run python examples/commands/interact_block.py 10 64 -3` |
 | Interact entity | `uv run python examples/commands/interact_entity.py 42` |
 | Click slot | `uv run python examples/commands/click_slot.py 10` |
 | Drag slots | `uv run python examples/commands/drag_slots.py 10 13 --over 11,12` |
 
-The attack and use examples require `--yes` so exploratory runs do not mutate the world accidentally.
+The attack, mine, and use examples require `--yes` so exploratory runs do not mutate the world accidentally. `mine_block.py` also accepts reachable `X Y Z` coordinates and `--timeout`.

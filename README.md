@@ -200,8 +200,30 @@ Python helper methods:
 - `walk_forward`
 - `walk_to_block`
 - `navigate_to_block`
+- `mine_block`
 - `find_inventory_item`
 - `find_nearby_blocks`
+
+Readable state properties fetch fresh snapshots without unpacking the full
+state dictionary yourself:
+
+```python
+position = mc.player_position
+print(position.x, position.y, position.z)
+print(mc.player_x, mc.player_y, mc.player_z)
+print(mc.looking_at)
+```
+
+Mine the current crosshair block until it is gone, or aim at a reachable block
+coordinate first:
+
+```python
+mc.mine_block(timeout=10)
+mc.mine_block(12, 64, -8, timeout=15)
+```
+
+See the [mining guide](https://nahakiole.github.io/minecraft-remote/guides/mining/)
+for tool selection, target checks, find-and-mine automation, and failure handling.
 
 Timed Python helpers block by default. Pass `blocking=False` or `async_=True` to return as soon as the command has been sent while Minecraft continues the timed input:
 

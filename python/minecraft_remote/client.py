@@ -21,6 +21,26 @@ class MinecraftRemoteError(RuntimeError):
     pass
 
 
+@dataclass(frozen=True, slots=True)
+class PlayerPosition:
+    """Immutable player coordinates returned by :attr:`MinecraftRemote.player_position`.
+
+    Named fields support clear attribute access, and the value can also be
+    unpacked with ``x, y, z = mc.player_position``.
+    """
+
+    x: float
+    y: float
+    z: float
+
+    def __iter__(self) -> Iterator[float]:
+        """Yield X, Y, and Z in coordinate order."""
+
+        yield self.x
+        yield self.y
+        yield self.z
+
+
 @dataclass(slots=True)
 class MinecraftRemote:
     """Synchronous client for the Minecraft Remote WebSocket API.
@@ -343,6 +363,52 @@ class MinecraftRemote:
         """
 
         return self.call("state")
+
+    @property
+    def player_position(self) -> PlayerPosition:
+        """Return a fresh snapshot of the player's precise X, Y, Z position.
+
+        This property performs one :meth:`state` request. Save the result when
+        several coordinates must describe the same moment in time.
+        """
+
+        position = self.state()["position"]
+        return PlayerPosition(
+            x=float(position["x"]),
+            y=float(position["y"]),
+            z=float(position["z"]),
+        )
+
+    @property
+    def player_x(self) -> float:
+        """Return the player's current precise X coordinate."""
+
+        return self.player_position.x
+
+    @property
+    def player_y(self) -> float:
+        """Return the player's current precise Y coordinate."""
+
+        return self.player_position.y
+
+    @property
+    def player_z(self) -> float:
+        """Return the player's current precise Z coordinate."""
+
+        return self.player_position.z
+
+    @property
+    def looking_at(self) -> dict[str, Any]:
+        """Return a fresh block, entity, or miss snapshot from the crosshair.
+
+        Check ``type`` before reading fields specific to blocks or entities.
+        This property performs one :meth:`state` request.
+        """
+
+        target = self.state()["looking_at"]
+        if not isinstance(target, dict):
+            raise MinecraftRemoteError("Minecraft returned an invalid crosshair target")
+        return target
 
     def scan_blocks(self, radius: int = 4) -> list[dict[str, Any]]:
         """Return non-air blocks in a cube around the player.
@@ -1108,6 +1174,114 @@ class MinecraftRemote:
         """Attack the entity or start breaking the block under the crosshair."""
 
         return self.call("attack")
+
+    def mine_block(
+        self,
+        x: int | None = None,
+        y: int | None = None,
+        z: int | None = None,
+        *,
+        timeout: float = 10.0,
+        poll_seconds: float = 0.1,
+        look_seconds: float = 0.2,
+    ) -> dict[str, Any]:
+        """Mine one block and wait until that exact block is gone.
+
+        With no coordinates, this mines the block currently under the
+        crosshair. When coordinates are supplied, all three are required; the
+        camera aims at the block and verifies that it is reachable first. The
+        helper always releases managed input, including after an error.
+
+        Args:
+            x: Optional block X coordinate.
+            y: Optional block Y coordinate.
+            z: Optional block Z coordinate.
+            timeout: Maximum seconds to wait for the block to break.
+            poll_seconds: Delay between crosshair state checks.
+            look_seconds: Camera animation duration for explicit coordinates.
+
+        Returns:
+            The first state snapshot in which the target block is gone.
+
+        Raises:
+            ValueError: If coordinates are incomplete or timing values invalid.
+            MinecraftRemoteError: If no requested block is under the
+                crosshair, the game is paused, or the timeout expires.
+        """
+
+        coordinates = (x, y, z)
+        supplied = tuple(value is not None for value in coordinates)
+        if any(supplied) and not all(supplied):
+            raise ValueError("x, y, and z must be supplied together")
+        if timeout <= 0:
+            raise ValueError("timeout must be greater than zero")
+        if poll_seconds <= 0:
+            raise ValueError("poll_seconds must be greater than zero")
+        if look_seconds < 0:
+            raise ValueError("look_seconds cannot be negative")
+
+        if all(supplied):
+            target_coordinates = (int(x), int(y), int(z))
+            state = self.look_at(*target_coordinates, seconds=look_seconds)
+        else:
+            state = self.state()
+            visible = state.get("looking_at", {})
+            if not isinstance(visible, dict) or visible.get("type") != "block":
+                raise MinecraftRemoteError("Look at a block before calling mine_block()")
+            target_coordinates = (
+                int(visible["x"]),
+                int(visible["y"]),
+                int(visible["z"]),
+            )
+
+        visible = state.get("looking_at", {})
+        if not self._is_block_target(visible, target_coordinates):
+            tx, ty, tz = target_coordinates
+            raise MinecraftRemoteError(
+                f"Block ({tx}, {ty}, {tz}) is not reachable under the crosshair"
+            )
+
+        deadline = time.monotonic() + timeout
+        target_record = {
+            "x": target_coordinates[0],
+            "y": target_coordinates[1],
+            "z": target_coordinates[2],
+        }
+        self._trace(
+            "mining.started",
+            target=target_record,
+            block=visible.get("id"),
+            timeout=timeout,
+        )
+        try:
+            self.key("attack", True, blocking=False)
+            state = self.attack()
+            while self._is_block_target(state.get("looking_at", {}), target_coordinates):
+                if state.get("pause_screen"):
+                    raise MinecraftRemoteError("Game is paused")
+                if time.monotonic() >= deadline:
+                    self._trace("mining.timeout", target=target_record)
+                    raise MinecraftRemoteError(
+                        f"mine_block timed out while breaking block "
+                        f"({target_coordinates[0]}, {target_coordinates[1]}, {target_coordinates[2]})"
+                    )
+                time.sleep(poll_seconds)
+                state = self.state()
+            self._trace("mining.completed", target=target_record)
+            return state
+        finally:
+            self._trace("mining.cleanup")
+            self._movement_cleanup()
+
+    @staticmethod
+    def _is_block_target(target: Any, coordinates: tuple[int, int, int]) -> bool:
+        return (
+            isinstance(target, dict)
+            and target.get("type") == "block"
+            and target.get("x") == coordinates[0]
+            and target.get("y") == coordinates[1]
+            and target.get("z") == coordinates[2]
+        )
 
     def use(self) -> dict[str, Any]:
         """Use the selected hotbar item."""

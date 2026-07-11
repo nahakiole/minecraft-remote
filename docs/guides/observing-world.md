@@ -23,12 +23,26 @@ if state["health"] <= 6:
     mc.release_all()
 ```
 
+When a script only needs coordinates, use the named convenience properties:
+
+```python
+position = mc.player_position
+print(position.x, position.y, position.z)
+
+x, y, z = position  # unpacking also works
+print(mc.player_y)   # convenient for one coordinate
+```
+
+`player_position` makes one state request. Each of `player_x`, `player_y`, and
+`player_z` makes its own fresh request, so save one position snapshot when the
+three coordinates must describe the same instant.
+
 ## Inspect the crosshair
 
 Check the target type before using block or entity fields:
 
 ```python
-target = mc.state()["looking_at"]
+target = mc.looking_at
 match target.get("type"):
     case "block":
         print(f"Block: {target['id']} at {target['x']} {target['y']} {target['z']}")
@@ -39,6 +53,10 @@ match target.get("type"):
 ```
 
 This example uses structural pattern matching, available because the SDK requires Python 3.10 or newer.
+
+`looking_at` is a fresh shortcut for `state()["looking_at"]`. Use `state()`
+instead when the same decision also needs health, position, pause, or screen
+information, so all values come from one snapshot.
 
 ## Scan for blocks
 
