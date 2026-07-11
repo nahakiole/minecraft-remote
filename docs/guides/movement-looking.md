@@ -5,9 +5,17 @@ Minecraft Remote offers low-level key control, timed movement, measured movement
 ## Resume the game first
 
 ```python
-with MinecraftRemote() as mc:
-    mc.resume_game()
-    mc.walk_forward(3)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.resume_game()
+        mc.walk_forward(3)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 `resume_game()` focuses the window and closes an already-open single-player pause menu. Opening the pause menu afterward is an emergency stop signal for input commands.
@@ -17,20 +25,38 @@ with MinecraftRemote() as mc:
 `key()` maps friendly names to Minecraft key mappings:
 
 ```python
-mc.key("forward", True, seconds=0.5)
-mc.press("jump", seconds=0.2)
-mc.release("forward")
-mc.release_all()
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.key("forward", True, seconds=0.5)
+        mc.press("jump", seconds=0.2)
+        mc.release("forward")
+        mc.release_all()
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 A zero-second key-down stays held:
 
 ```python
-try:
-    mc.key("sneak", True)
-    mc.walk_forward(2)
-finally:
-    mc.release_all()
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        try:
+            mc.key("sneak", True)
+            mc.walk_forward(2)
+        finally:
+            mc.release_all()
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Supported names and aliases are listed in the [WebSocket protocol reference](../reference/websocket.md#key-names).
@@ -40,18 +66,36 @@ Supported names and aliases are listed in the [WebSocket protocol reference](../
 Timed key operations wait by default:
 
 ```python
-mc.move_forward(seconds=2)  # Python waits
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.move_forward(seconds=2)  # Python waits
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Return immediately when independent Python work should continue:
 
 ```python
-mc.move_forward(seconds=2, blocking=False)
-while True:
-    state = mc.state()
-    print(state["position"])
-    if state["pause_screen"]:
-        break
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.move_forward(seconds=2, blocking=False)
+        while True:
+            state = mc.state()
+            print(state["position"])
+            if state["pause_screen"]:
+                break
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 The mod still releases the key after two seconds. `async_=True` has the same effect as `blocking=False`; it is not an `asyncio` API.
@@ -61,9 +105,18 @@ The mod still releases the key after two seconds. `async_=True` has the same eff
 `walk_forward()` polls position instead of trusting a fixed duration:
 
 ```python
-mc.walk_forward(5)
-mc.walk_forward(-2)  # walk backward
-mc.walk_forward(8, sprint=True, tolerance=0.25, timeout=10)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.walk_forward(5)
+        mc.walk_forward(-2)  # walk backward
+        mc.walk_forward(8, sprint=True, tolerance=0.25, timeout=10)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 In blocking mode it:
@@ -78,7 +131,16 @@ It measures displacement, not path length. Collisions, knockback, water, and sid
 ## Walk toward a block
 
 ```python
-mc.walk_to_block(10, 64, -3, stop_distance=1.5, timeout=15)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.walk_to_block(10, 64, -3, stop_distance=1.5, timeout=15)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Blocking `walk_to_block()` uses safe local navigation by default. It scans the
@@ -100,20 +162,29 @@ for every correction.
 Use the explicit navigator when you want to tune those decisions:
 
 ```python
-mc.navigate_to_block(
-    10,
-    64,
-    -3,
-    stop_distance=1.5,
-    scan_radius=14,
-    max_drop=0,
-    avoid_cliffs=True,
-    avoid_water=True,
-    avoid_hazards=True,
-    avoid_caves=True,
-    cave_penalty=6.0,
-    timeout=30,
-)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.navigate_to_block(
+            10,
+            64,
+            -3,
+            stop_distance=1.5,
+            scan_radius=14,
+            max_drop=0,
+            avoid_cliffs=True,
+            avoid_water=True,
+            avoid_hazards=True,
+            avoid_caves=True,
+            cave_penalty=6.0,
+            timeout=30,
+        )
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 `max_drop=0` only permits level and upward transitions. The normal default of
@@ -131,7 +202,16 @@ still use a covered route when no open route exists.
 Set `avoid_caves=False` to choose mainly by path length:
 
 ```python
-mc.navigate_to_block(10, 64, -3, avoid_caves=False)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.navigate_to_block(10, 64, -3, avoid_caves=False)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ### Smooth direct steering
@@ -140,7 +220,16 @@ For an open, already-checked area, skip path planning but keep continuous
 movement and live steering:
 
 ```python
-mc.walk_to_block(10, 64, -3, pathfinding=False)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.walk_to_block(10, 64, -3, pathfinding=False)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Direct mode holds forward, smoothly corrects yaw, and tries steering offsets
@@ -165,8 +254,27 @@ movement stall.
 Stop farther away when the destination block should remain in front of the player:
 
 ```python
-mc.walk_to_block(log["x"], log["y"], log["z"], stop_distance=2.5)
-mc.look_at(log["x"], log["y"], log["z"])
+from minecraft_remote import MinecraftRemote
+
+
+def nearest_log(mc: MinecraftRemote) -> dict | None:
+    logs = mc.find_nearby_blocks("minecraft:oak_log", radius=8)
+    return min(logs, key=lambda block: block["distance"], default=None)
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.resume_game()
+        log = nearest_log(mc)
+        if log is None:
+            print("No oak log found")
+            return
+        mc.walk_to_block(log["x"], log["y"], log["z"], stop_distance=2.5)
+        mc.look_at(log["x"], log["y"], log["z"])
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ## Relative and absolute looking
@@ -174,27 +282,63 @@ mc.look_at(log["x"], log["y"], log["z"])
 Use `look()` for a relative turn:
 
 ```python
-mc.look(yaw=90)    # turn right or left according to Minecraft yaw convention
-mc.look(pitch=20)  # change vertical angle
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.look(yaw=90)    # turn right or left according to Minecraft yaw convention
+        mc.look(pitch=20)  # change vertical angle
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Use `set_look()` for an absolute orientation:
 
 ```python
-mc.set_look(yaw=0, pitch=0, seconds=0.3)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.set_look(yaw=0, pitch=0, seconds=0.3)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Both animate by default. Set `seconds=0` for an immediate change:
 
 ```python
-mc.set_look(180, 0, seconds=0)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.set_look(180, 0, seconds=0)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Use `look_at()` when coordinates are more meaningful than angles:
 
 ```python
-mc.look_at(x=12, y=65, z=-8)  # aims at block center
-mc.look_at(x=12.2, y=65.9, z=-8.1, center=False)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.look_at(x=12, y=65, z=-8)  # aims at block center
+        mc.look_at(x=12.2, y=65.9, z=-8.1, center=False)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ## Verify an aim before acting
@@ -202,18 +346,37 @@ mc.look_at(x=12.2, y=65.9, z=-8.1, center=False)
 `look_at()` points toward a coordinate, but another block may obstruct the view:
 
 ```python
-mc.look_at(target["x"], target["y"], target["z"])
-visible = mc.state()["looking_at"]
+from minecraft_remote import MinecraftRemote
 
-if (
-    visible.get("type") == "block"
-    and visible.get("x") == target["x"]
-    and visible.get("y") == target["y"]
-    and visible.get("z") == target["z"]
-):
-    mc.attack()
-else:
-    print("Target is not under the crosshair")
+
+def nearest_log(mc: MinecraftRemote) -> dict | None:
+    logs = mc.find_nearby_blocks("minecraft:oak_log", radius=8)
+    return min(logs, key=lambda block: block["distance"], default=None)
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.resume_game()
+        target = nearest_log(mc)
+        if target is None:
+            print("No oak log found")
+            return
+        mc.look_at(target["x"], target["y"], target["z"])
+        visible = mc.state()["looking_at"]
+
+        if (
+            visible.get("type") == "block"
+            and visible.get("x") == target["x"]
+            and visible.get("y") == target["y"]
+            and visible.get("z") == target["z"]
+        ):
+            mc.attack()
+        else:
+            print("Target is not under the crosshair")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 This observe-after-act pattern prevents many accidental interactions.
@@ -226,14 +389,19 @@ Measured movement helpers release their own keys in `finally` blocks. Your multi
 from minecraft_remote import MinecraftRemote, MinecraftRemoteError
 
 
-with MinecraftRemote() as mc:
-    try:
-        mc.resume_game()
-        mc.walk_forward(5)
-        mc.look(yaw=90)
-        mc.walk_forward(2)
-    except MinecraftRemoteError as error:
-        print(f"Stopped: {error}")
-    finally:
-        mc.release_all()
+def main() -> None:
+    with MinecraftRemote() as mc:
+        try:
+            mc.resume_game()
+            mc.walk_forward(5)
+            mc.look(yaw=90)
+            mc.walk_forward(2)
+        except MinecraftRemoteError as error:
+            print(f"Stopped: {error}")
+        finally:
+            mc.release_all()
+
+
+if __name__ == "__main__":
+    main()
 ```

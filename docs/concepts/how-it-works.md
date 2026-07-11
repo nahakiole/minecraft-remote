@@ -29,9 +29,15 @@ The server does not start a world for you. Minecraft must be running with the mo
 ```python
 from minecraft_remote import MinecraftRemote
 
-with MinecraftRemote() as mc:
-    result = mc.ping()
-    print(result)  # {'ok': True}
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        result = mc.ping()
+        print(result)  # {'ok': True}
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 The context manager calls `connect()` on entry and `close()` on exit. You can also manage the connection manually, but the context manager is the safest default.
@@ -53,14 +59,32 @@ Individual request/response pairs are serialized within one client instance. Thi
 Timed key helpers block the Python caller by default:
 
 ```python
-mc.move_forward(seconds=1.0)  # returns after about one second
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.move_forward(seconds=1.0)  # returns after about one second
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 The mod always schedules the timed release. `blocking=False` only changes whether Python waits:
 
 ```python
-mc.move_forward(seconds=1.0, blocking=False)
-print("Python continues while Minecraft moves")
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.move_forward(seconds=1.0, blocking=False)
+        print("Python continues while Minecraft moves")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 `async_=True` is an alias for `blocking=False`. These methods are not `asyncio` coroutines and should not be awaited.
@@ -75,9 +99,17 @@ through a route. Non-blocking movement can only estimate a timed direct action.
 Input commands focus the Minecraft window. Call `resume_game()` before starting an automation:
 
 ```python
-with MinecraftRemote() as mc:
-    mc.resume_game()
-    mc.walk_forward(4)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.resume_game()
+        mc.walk_forward(4)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 `resume_game()` focuses Minecraft and closes an already-open single-player pause menu. After the automation starts, opening that pause menu acts as a stop signal. Input commands release managed keys and return a `Game is paused` error rather than silently closing the menu.

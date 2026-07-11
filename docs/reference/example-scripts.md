@@ -31,6 +31,8 @@ On Windows, use `scripts\run_example.ps1`.
 | `basic_mine.py` | `uv run python examples/basic_mine.py` | Mine the block under the crosshair |
 | `basic_mine.py --strip` | `uv run python examples/basic_mine.py --strip --steps 6` | Build stairs and deterministic strip branches with tool/hazard checks |
 | `tree_chopper.py` | `uv run python examples/tree_chopper.py --help` | Find connected wood, clear obstructing leaves, chop, and collect drops |
+| `find_diamonds.py` | `uv run python examples/find_diamonds.py --help` | Find diamond ore, verify access, and optionally mine it |
+| `hunt_cows.py` | `uv run python examples/hunt_cows.py --help` | Track and optionally attack one moving cow with bounded retries |
 
 Run `--help` before the larger automations. Start in a controlled test world and understand their assumptions.
 

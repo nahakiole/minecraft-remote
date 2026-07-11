@@ -43,12 +43,21 @@ Both Python helpers animate the change when `seconds` is greater than zero.
 Example:
 
 ```python
-state = mc.state()
-print(
-    f"position=({state['position']['x']:.1f}, "
-    f"{state['position']['y']:.1f}, {state['position']['z']:.1f}) "
-    f"health={state['health']}/{state['max_health']}"
-)
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        state = mc.state()
+        print(
+            f"position=({state['position']['x']:.1f}, "
+            f"{state['position']['y']:.1f}, {state['position']['z']:.1f}) "
+            f"health={state['health']}/{state['max_health']}"
+        )
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ## Crosshair targets

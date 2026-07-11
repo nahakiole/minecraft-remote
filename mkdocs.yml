@@ -84,6 +84,8 @@ nav:
   - Examples:
       - Example programs: examples/index.md
       - Find and approach a block: examples/find-block.md
+      - Find nearby diamonds: examples/find-diamonds.md
+      - Find and hit a cow: examples/hunt-cows.md
       - Build a safe patrol: examples/patrol.md
   - Reference:
       - Python API: reference/client.md

@@ -143,23 +143,28 @@ Accepted click types:
 | `quick_craft` | `drag` |
 | `pickup_all` | — |
 
-## Minimal raw Python client
+## Call a protocol method from Python
 
-The SDK dependency, `websocket-client`, can also send raw protocol messages:
+Use `mc.call()` when experimenting with a protocol method that does not have a
+named helper yet. It still handles connection reuse, IDs, response matching,
+error conversion, and cleanup:
 
 ```python
-import json
-
-from websocket import create_connection
+from minecraft_remote import MinecraftRemote
 
 
-with create_connection("ws://127.0.0.1:8765", timeout=5) as ws:
-    ws.send(json.dumps({"id": 1, "method": "ping", "params": {}}))
-    response = json.loads(ws.recv())
-    print(response)
+def main() -> None:
+    with MinecraftRemote() as mc:
+        response = mc.call("ping")
+        print(response)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
-For normal applications, prefer `MinecraftRemote`. It handles connection reuse, IDs, matching responses, error conversion, helpers, and cleanup.
+The JSON request and response examples above remain useful when implementing a
+client in another language.
 
 ## Pause behavior
 

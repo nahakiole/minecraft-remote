@@ -29,6 +29,8 @@ Commands that mutate the world require explicit arguments or a `--yes` flag. See
 | `craft_planks.py` | Craft several 2×2 and 3×3 recipes | Container clicks and verification |
 | `basic_mine.py` | Mine a crosshair block or strip-mine | Tool selection, hazards, movement |
 | `tree_chopper.py` | Find and chop connected wood clusters | Larger observe/act loops |
+| `find_diamonds.py` | Find, approach, verify, and optionally mine diamond ore | Safe destructive flags, block verification |
+| `hunt_cows.py` | Reacquire, approach, verify, and optionally attack a cow | Moving entities, runtime IDs, bounded loops |
 
 Inspect their options with `--help`:
 
@@ -36,11 +38,15 @@ Inspect their options with `--help`:
 uv run python examples/search_blocks.py --help
 uv run python examples/basic_mine.py --help
 uv run python examples/tree_chopper.py --help
+uv run python examples/find_diamonds.py --help
+uv run python examples/hunt_cows.py --help
 ```
 
 ## Documentation examples
 
 - [Find and approach a block](find-block.md) builds a reusable command-line block finder.
+- [Find nearby diamonds](find-diamonds.md) demonstrates scan, approach, exact verification, and opt-in mining.
+- [Find and hit a cow](hunt-cows.md) tracks a moving entity without attacking the wrong target.
 - [Build a safe patrol](patrol.md) demonstrates bounded loops, hazard checks, cleanup, and summary reporting.
 - [Mine blocks](../guides/mining.md) progresses from one crosshair block to find-and-mine automation.
 

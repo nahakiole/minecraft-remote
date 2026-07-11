@@ -15,7 +15,12 @@ from minecraft_remote import MinecraftRemote, MinecraftRemoteError
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Find a nearby Minecraft block.")
-    parser.add_argument("block_id", help="Namespaced ID, for example minecraft:oak_log")
+    parser.add_argument(
+        "block_id",
+        nargs="?",
+        default="minecraft:oak_log",
+        help="Namespaced ID; defaults to minecraft:oak_log",
+    )
     parser.add_argument("--radius", type=int, default=8, help="Scan radius; server maximum is 16")
     parser.add_argument("--approach", action="store_true", help="Walk toward the nearest match")
     parser.add_argument("--stop-distance", type=float, default=2.5)
@@ -100,11 +105,26 @@ uv run python find_block.py minecraft:crafting_table --radius 12 --approach
 Before approaching, reject nearby lava:
 
 ```python
-lava = [block for block in mc.scan_blocks(6) if block["id"] == "minecraft:lava"]
-if lava:
-    nearest_lava = min(lava, key=lambda block: block["distance"])
-    print(f"Lava detected {nearest_lava['distance']:.1f} blocks away; not moving.")
-    return 1
+from minecraft_remote import MinecraftRemote
+
+
+def nearest_lava(mc: MinecraftRemote) -> dict | None:
+    lava = [block for block in mc.scan_blocks(6) if block["id"] == "minecraft:lava"]
+    return min(lava, key=lambda block: block["distance"], default=None)
+
+
+def main() -> int:
+    with MinecraftRemote() as mc:
+        lava = nearest_lava(mc)
+        if lava is not None:
+            print(f"Lava detected {lava['distance']:.1f} blocks away; not moving.")
+            return 1
+        print("No lava found nearby")
+        return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
 ```
 
 `walk_to_block()` now performs conservative local route analysis by default,

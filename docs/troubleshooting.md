@@ -39,12 +39,21 @@ The Python client raises `MinecraftRemotePauseError` for this condition. Do
 not hide it inside a timeout retry:
 
 ```python
-from minecraft_remote import MinecraftRemoteTimeoutError
+from minecraft_remote import MinecraftRemote
 
-try:
-    mc.walk_forward(5, timeout=4)
-except MinecraftRemoteTimeoutError:
-    print("Movement timed out")
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        from minecraft_remote import MinecraftRemoteTimeoutError
+
+        try:
+            mc.walk_forward(5, timeout=4)
+        except MinecraftRemoteTimeoutError:
+            print("Movement timed out")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Because the catch is narrow, pressing Escape still exits through the separate
@@ -95,9 +104,14 @@ For diagnosis, use a shorter socket timeout and enable the JSON-lines trace:
 from minecraft_remote import MinecraftRemote
 
 
-with MinecraftRemote(timeout=3.0, debug=True) as mc:
-    mc.resume_game()
-    mc.walk_to_block(10, 64, -3, timeout=15)
+def main() -> None:
+    with MinecraftRemote(timeout=3.0, debug=True) as mc:
+        mc.resume_game()
+        mc.walk_to_block(10, 64, -3, timeout=15)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Debug output goes to stderr and includes every outgoing and incoming WebSocket
@@ -125,10 +139,15 @@ The walking examples also accept `--debug`.
 from minecraft_remote import MinecraftRemote
 
 
-with open("minecraft-remote-debug.jsonl", "w", encoding="utf-8") as trace:
-    with MinecraftRemote(debug=True, debug_stream=trace, timeout=3.0) as mc:
-        mc.resume_game()
-        mc.navigate_to_block(10, 64, -3)
+def main() -> None:
+    with open("minecraft-remote-debug.jsonl", "w", encoding="utf-8") as trace:
+        with MinecraftRemote(debug=True, debug_stream=trace, timeout=3.0) as mc:
+            mc.resume_game()
+            mc.navigate_to_block(10, 64, -3)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Large messages are shortened after 10,000 characters by default. Pass

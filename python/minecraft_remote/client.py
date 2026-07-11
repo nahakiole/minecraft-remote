@@ -83,11 +83,21 @@ class PlayerPosition:
 class MinecraftRemote:
     """Synchronous client for the Minecraft Remote WebSocket API.
 
-    Use the client as a context manager so the socket is always closed::
+    Use the client as a context manager so the socket is always closed. This
+    complete script is also safe to import because it opens the connection only
+    from ``main()``::
 
-        with MinecraftRemote() as mc:
-            mc.resume_game()
-            print(mc.state())
+        from minecraft_remote import MinecraftRemote
+
+
+        def main() -> None:
+            with MinecraftRemote() as mc:
+                mc.resume_game()
+                print(mc.state())
+
+
+        if __name__ == "__main__":
+            main()
 
     Individual request/response pairs on one instance are serialized, so
     concurrent calls cannot consume each other's responses. Coordinate

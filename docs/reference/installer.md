@@ -14,7 +14,7 @@ The default is deliberately conservative. The command reads the installed
 Python package version and requests the release with the matching tag:
 
 ```text
-Python SDK 0.6.0 -> GitHub release v0.6.0
+Python SDK 0.7.0 -> GitHub release v0.7.0
 ```
 
 For compatibility with the older `v0.3` tag, a package version ending in `.0`
@@ -27,7 +27,7 @@ Choose another version only when you mean to:
 uv run minecraft-remote install --latest
 
 # One exact release
-uv run minecraft-remote install --release v0.6.0
+uv run minecraft-remote install --release v0.7.0
 ```
 
 `--latest` can install a mod newer than the Python SDK. Prefer matching

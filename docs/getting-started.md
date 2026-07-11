@@ -89,14 +89,14 @@ Run these commands one at a time:
 ```sh
 uv init --bare minecraft-python
 cd minecraft-python
-uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.6.0.zip"
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.7.0.zip"
 ```
 
 Here is what each command did:
 
 1. `uv init` made a folder named `minecraft-python`.
 2. `cd` moved the terminal into that folder.
-3. `uv add` installed Minecraft Remote version `0.6.0` and recorded it as a
+3. `uv add` installed Minecraft Remote version `0.7.0` and recorded it as a
    project dependency.
 4. uv prepared a private Python environment inside the folder.
 
@@ -173,8 +173,13 @@ Open the `minecraft-python` folder in a code editor. Create a file named
 from minecraft_remote import MinecraftRemote
 
 
-with MinecraftRemote() as minecraft:
-    print(minecraft.ping())
+def main() -> None:
+    with MinecraftRemote() as mc:
+        print(mc.ping())
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Save the file. Make sure your single-player world is still open, then run:
@@ -200,11 +205,16 @@ Replace the code in `main.py` with this:
 from minecraft_remote import MinecraftRemote
 
 
-with MinecraftRemote() as minecraft:
-    minecraft.resume_game()
-    minecraft.chat("Hello from Python!")
-    print(minecraft.state()["position"])
-    minecraft.walk_forward(2)
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.resume_game()
+        mc.chat("Hello from Python!")
+        print(mc.state()["position"])
+        mc.walk_forward(2)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Stand somewhere flat and clear, save the file, and run it again:

@@ -32,8 +32,13 @@ When you change the port, pass the same URL to the SDK:
 from minecraft_remote import MinecraftRemote
 
 
-with MinecraftRemote(url="ws://127.0.0.1:9000") as mc:
-    print(mc.ping())
+def main() -> None:
+    with MinecraftRemote(url="ws://127.0.0.1:9000") as mc:
+        print(mc.ping())
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 For a reusable project, keep the URL outside source code:
@@ -45,8 +50,15 @@ from minecraft_remote import MinecraftRemote
 
 
 url = os.environ.get("MINECRAFT_REMOTE_URL", "ws://127.0.0.1:8765")
-with MinecraftRemote(url=url, timeout=5.0) as mc:
-    print(mc.ping())
+
+
+def main() -> None:
+    with MinecraftRemote(url=url, timeout=5.0) as mc:
+        print(mc.ping())
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 ```sh

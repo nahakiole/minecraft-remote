@@ -13,14 +13,20 @@ Timed keys release automatically on the mod side. For manual holds, use `try`/`f
 ```python
 from minecraft_remote import MinecraftRemote
 
-with MinecraftRemote() as mc:
-    mc.resume_game()
-    try:
-        mc.key("forward", True)
-        # Observe the world while movement continues.
-        print(mc.state()["position"])
-    finally:
-        mc.release_all()
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.resume_game()
+        try:
+            mc.key("forward", True)
+            # Observe the world while movement continues.
+            print(mc.state()["position"])
+        finally:
+            mc.release_all()
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Call `release_all()` explicitly in cleanup paths so input stops before your
@@ -33,20 +39,29 @@ not a substitute for normal cleanup.
 Use `time.monotonic()` for deadlines because it is not affected by wall-clock changes:
 
 ```python
-import time
+from minecraft_remote import MinecraftRemote
 
-deadline = time.monotonic() + 5.0
-while time.monotonic() < deadline:
-    state = mc.state()
-    if state.get("pause_screen"):
-        mc.release_all()
-        break
-    if state["looking_at"].get("id") == "minecraft:diamond_ore":
-        mc.attack()
-        break
-    time.sleep(0.1)
-else:
-    raise TimeoutError("Target was not found within five seconds")
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        import time
+
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            state = mc.state()
+            if state.get("pause_screen"):
+                mc.release_all()
+                break
+            if state["looking_at"].get("id") == "minecraft:diamond_ore":
+                mc.attack()
+                break
+            time.sleep(0.1)
+        else:
+            raise TimeoutError("Target was not found within five seconds")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Avoid unbounded `while True` loops around movement, mining, inventory clicks, or network calls.
@@ -56,9 +71,18 @@ Avoid unbounded `while True` loops around movement, mining, inventory clicks, or
 Commands such as `attack()`, `use()`, and `click_slot()` act on current game state. Read that state immediately before acting:
 
 ```python
-target = mc.state()["looking_at"]
-if target.get("type") == "block" and target.get("id") == "minecraft:oak_log":
-    mc.attack()
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        target = mc.state()["looking_at"]
+        if target.get("type") == "block" and target.get("id") == "minecraft:oak_log":
+            mc.attack()
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 For inventory work, inspect `container()` after opening a screen. Container slot numbers differ by screen, and stale slot assumptions can move the wrong item.
@@ -68,12 +92,21 @@ For inventory work, inspect `container()` after opening a screen. Container slot
 `scan_blocks()` examines a cube and the server caps the radius at 16. Prefer the smallest useful radius, then filter by namespaced IDs:
 
 ```python
-ores = {
-    "minecraft:iron_ore",
-    "minecraft:deepslate_iron_ore",
-}
-nearby = [block for block in mc.scan_blocks(radius=6) if block["id"] in ores]
-nearby.sort(key=lambda block: block["distance"])
+from minecraft_remote import MinecraftRemote
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        ores = {
+            "minecraft:iron_ore",
+            "minecraft:deepslate_iron_ore",
+        }
+        nearby = [block for block in mc.scan_blocks(radius=6) if block["id"] in ores]
+        nearby.sort(key=lambda block: block["distance"])
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Shorter scans reduce work on Minecraft's client thread and make decisions easier to reason about.
@@ -96,13 +129,19 @@ catches remain compatible. New code should normally catch a narrower type:
 For example, retrying a timeout must not swallow the Escape stop signal:
 
 ```python
-from minecraft_remote import MinecraftRemoteTimeoutError
+from minecraft_remote import MinecraftRemote, MinecraftRemoteTimeoutError
 
 
-try:
-    mc.walk_forward(5, timeout=4)
-except MinecraftRemoteTimeoutError:
-    print("Walking was too slow; choose another plan")
+def main() -> None:
+    with MinecraftRemote() as mc:
+        try:
+            mc.walk_forward(5, timeout=4)
+        except MinecraftRemoteTimeoutError:
+            print("Walking was too slow; choose another plan")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 `MinecraftRemotePauseError` is not a timeout, so it passes through this catch
@@ -110,14 +149,25 @@ and stops the script. If a top-level program wants a friendly pause message,
 catch it separately and exit:
 
 ```python
-from minecraft_remote import MinecraftRemotePauseError
+from minecraft_remote import MinecraftRemote, MinecraftRemotePauseError
 
 
-try:
-    run_automation(mc)
-except MinecraftRemotePauseError:
-    print("Stopped because Escape opened the Game Menu")
-    raise SystemExit(0)
+def run_automation(mc: MinecraftRemote) -> None:
+    mc.resume_game()
+    mc.walk_forward(5, timeout=4)
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        try:
+            run_automation(mc)
+        except MinecraftRemotePauseError:
+            print("Stopped because Escape opened the Game Menu")
+            raise SystemExit(0)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 `MinecraftRemoteTimeoutError` also inherits from Python's built-in
@@ -127,20 +177,32 @@ When several handlers are present, put subclasses before the base class:
 
 ```python
 from minecraft_remote import (
+    MinecraftRemote,
     MinecraftRemoteError,
     MinecraftRemotePauseError,
     MinecraftRemoteTimeoutError,
 )
 
 
-try:
-    run_automation(mc)
-except MinecraftRemotePauseError:
-    raise SystemExit("Stopped with Escape")
-except MinecraftRemoteTimeoutError as error:
-    print(f"Timed out: {error}")
-except MinecraftRemoteError as error:
-    print(f"Minecraft Remote failed: {error}")
+def run_automation(mc: MinecraftRemote) -> None:
+    mc.resume_game()
+    mc.walk_forward(5, timeout=4)
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        try:
+            run_automation(mc)
+        except MinecraftRemotePauseError:
+            raise SystemExit("Stopped with Escape")
+        except MinecraftRemoteTimeoutError as error:
+            print(f"Timed out: {error}")
+        except MinecraftRemoteError as error:
+            print(f"Minecraft Remote failed: {error}")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Command errors preserve the server's machine-readable `code` and human
@@ -151,17 +213,26 @@ Command errors preserve the server's machine-readable `code` and human
 Command-line programs can make mutation explicit:
 
 ```python
-import argparse
+from minecraft_remote import MinecraftRemote
 
-parser = argparse.ArgumentParser()
-parser.add_argument("--yes", action="store_true", help="Actually modify the world")
-args = parser.parse_args()
 
-target = mc.state()["looking_at"]
-print("Target:", target)
-if not args.yes:
-    raise SystemExit("Dry run only; pass --yes to continue")
-mc.attack()
+def main() -> None:
+    with MinecraftRemote() as mc:
+        import argparse
+
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--yes", action="store_true", help="Actually modify the world")
+        args = parser.parse_args()
+
+        target = mc.state()["looking_at"]
+        print("Target:", target)
+        if not args.yes:
+            raise SystemExit("Dry run only; pass --yes to continue")
+        mc.attack()
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 The included attack and use command examples follow this pattern.
@@ -171,6 +242,9 @@ The included attack and use command examples follow this pattern.
 Report why automation stopped:
 
 ```python
+from minecraft_remote import MinecraftRemote
+
+
 def stop_reason(state: dict) -> str | None:
     if state.get("pause_screen"):
         return "pause menu opened"
@@ -179,6 +253,16 @@ def stop_reason(state: dict) -> str | None:
     if state["food"] <= 4:
         return f"low food ({state['food']})"
     return None
+
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        reason = stop_reason(mc.state())
+        print(reason or "Automation may continue")
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Clear stop reasons are much easier to debug than a loop that simply returns.

@@ -21,6 +21,18 @@ uv run --extra docs mkdocs build --strict
 
 Strict mode turns broken internal links, invalid navigation, and plugin warnings into build failures.
 
+The unit suite also validates every fenced Python example:
+
+```sh
+PYTHONPATH=python .venv/bin/python -m unittest tests.test_docs -v
+```
+
+Every Python block must be a complete, import-safe script. It imports
+`MinecraftRemote`, opens the client as `mc` inside `main()`, keeps reusable
+functions and classes at module level, and calls `main()` behind an
+`if __name__ == "__main__"` guard. The test also parses each block and reports
+undefined global names.
+
 ## Publishing
 
 The `Documentation` GitHub Actions workflow builds the site for pull requests and pushes to `main`. A successful `main` build deploys through GitHub Pages.

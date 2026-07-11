@@ -5,11 +5,17 @@ Minecraft Remote is a client-side Fabric mod and synchronous Python SDK for prog
 ```python
 from minecraft_remote import MinecraftRemote
 
-with MinecraftRemote() as mc:
-    mc.resume_game()
-    mc.chat("Hello from Python")
-    mc.walk_forward(3)
-    print(mc.state()["looking_at"])
+
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.resume_game()
+        mc.chat("Hello from Python")
+        mc.walk_forward(3)
+        print(mc.state()["looking_at"])
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
@@ -59,21 +65,26 @@ This program finds the nearest oak log in scan range, turns toward it, and appro
 from minecraft_remote import MinecraftRemote
 
 
-with MinecraftRemote() as mc:
-    mc.resume_game()
-    logs = mc.find_nearby_blocks("minecraft:oak_log", radius=10)
-    nearest = min(logs, key=lambda block: block["distance"], default=None)
+def main() -> None:
+    with MinecraftRemote() as mc:
+        mc.resume_game()
+        logs = mc.find_nearby_blocks("minecraft:oak_log", radius=10)
+        nearest = min(logs, key=lambda block: block["distance"], default=None)
 
-    if nearest is None:
-        mc.chat("No oak log found")
-    else:
-        mc.look_at(nearest["x"], nearest["y"], nearest["z"])
-        mc.walk_to_block(
-            nearest["x"],
-            nearest["y"],
-            nearest["z"],
-            stop_distance=2.5,
-        )
+        if nearest is None:
+            mc.chat("No oak log found")
+        else:
+            mc.look_at(nearest["x"], nearest["y"], nearest["z"])
+            mc.walk_to_block(
+                nearest["x"],
+                nearest["y"],
+                nearest["z"],
+                stop_distance=2.5,
+            )
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 See [Find and approach a block](examples/find-block.md) for a version with filtering, error handling, and a command-line interface.
