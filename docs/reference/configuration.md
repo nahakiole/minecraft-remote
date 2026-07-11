@@ -65,7 +65,12 @@ If you need access from another process, prefer running that process on the same
 
 ## Multiple clients
 
-The server can accept multiple WebSocket connections, but Minecraft is one shared state machine. Independent scripts can issue conflicting key, camera, and inventory commands. Run one controlling automation at a time unless you have designed explicit coordination.
+The server can accept multiple WebSocket connections, but Minecraft is one
+shared state machine. Independent scripts can issue conflicting key, camera,
+and inventory commands. Disconnecting any client releases all managed keys as
+a safety measure, which can also interrupt another controller. Run one
+controlling automation at a time unless you have designed explicit
+coordination.
 
 ## Disable the mod temporarily
 

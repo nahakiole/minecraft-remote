@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import io
 import json
 import threading
 import time
 import unittest
 from collections import deque
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from minecraft_remote import MinecraftRemote, MinecraftRemoteError
 
@@ -34,6 +35,46 @@ class FakeWebSocket:
 
 
 class MinecraftRemoteTests(unittest.TestCase):
+    def test_debug_mode_traces_socket_messages_and_duration(self) -> None:
+        stream = io.StringIO()
+        client = MinecraftRemote(debug=True, debug_stream=stream)
+
+        with patch("minecraft_remote.client.create_connection", return_value=FakeWebSocket()):
+            result = client.ping()
+
+        self.assertEqual(result, {"method": "ping"})
+        records = [
+            json.loads(line.removeprefix("[minecraft-remote] "))
+            for line in stream.getvalue().splitlines()
+        ]
+        events = [record["event"] for record in records]
+        self.assertIn("connection.opened", events)
+        self.assertIn("socket.send", events)
+        self.assertIn("socket.receive", events)
+        self.assertIn("request.completed", events)
+        sent = next(record for record in records if record["event"] == "socket.send")
+        self.assertEqual(sent["message"], {"id": 1, "method": "ping", "params": {}})
+        completed = next(record for record in records if record["event"] == "request.completed")
+        self.assertGreaterEqual(completed["duration"], 0)
+
+    def test_receive_failure_discards_connection_and_skips_second_cleanup_call(self) -> None:
+        class TimeoutWebSocket(FakeWebSocket):
+            def recv(self) -> str:
+                raise TimeoutError("no response")
+
+        websocket = TimeoutWebSocket()
+        client = MinecraftRemote()
+        with patch("minecraft_remote.client.create_connection", return_value=websocket):
+            with self.assertRaisesRegex(TimeoutError, "no response"):
+                client.ping()
+
+        self.assertIsNone(client._ws)
+        self.assertTrue(client._connection_failed)
+        self.assertTrue(websocket.closed)
+        with patch.object(MinecraftRemote, "release_all") as release_all:
+            client._movement_cleanup()
+        release_all.assert_not_called()
+
     def test_call_serializes_shared_connection(self) -> None:
         websocket = FakeWebSocket()
         client = MinecraftRemote()
@@ -95,6 +136,106 @@ class MinecraftRemoteTests(unittest.TestCase):
 
         self.assertIs(result, state)
         key.assert_not_called()
+
+    def test_blocking_walk_to_block_uses_safe_navigator_by_default(self) -> None:
+        result = {"position": {"x": 2.0, "y": 64.0, "z": 0.5}}
+        client = MinecraftRemote()
+
+        with patch.object(MinecraftRemote, "navigate_to_block", return_value=result) as navigate:
+            actual = client.walk_to_block(2, 64, 0, scan_radius=9, max_drop=0)
+
+        self.assertIs(actual, result)
+        navigate.assert_called_once_with(
+            2,
+            64,
+            0,
+            stop_distance=1.25,
+            tolerance=0.25,
+            sprint=False,
+            timeout=20.0,
+            steering_seconds=0.11666666666666665,
+            scan_radius=9,
+            max_drop=0,
+            avoid_cliffs=True,
+            avoid_water=True,
+            avoid_hazards=True,
+            avoid_caves=True,
+        )
+
+    def test_direct_walk_holds_forward_across_steering_updates(self) -> None:
+        states = [
+            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 0.0, "pitch": 0.0},
+            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 0.0, "pitch": 0.0},
+            {"position": {"x": 1.3, "y": 64.0, "z": 0.5}, "yaw": -90.0, "pitch": 0.0},
+            {"position": {"x": 2.0, "y": 64.0, "z": 0.5}, "yaw": -90.0, "pitch": 0.0},
+        ]
+        client = MinecraftRemote()
+
+        with (
+            patch.object(MinecraftRemote, "state", side_effect=states),
+            patch.object(MinecraftRemote, "key") as key,
+            patch.object(MinecraftRemote, "release_all") as release_all,
+            patch.object(MinecraftRemote, "_steer_toward", return_value={}) as steer,
+        ):
+            result = client.walk_to_block(
+                2,
+                64,
+                0,
+                stop_distance=0.5,
+                tolerance=0.1,
+                pathfinding=False,
+            )
+
+        self.assertEqual(result["position"]["x"], 2.0)
+        self.assertEqual(key.call_args_list.count(call("forward", True, blocking=False)), 1)
+        self.assertGreaterEqual(steer.call_count, 3)
+        release_all.assert_called_once_with()
+
+    def test_navigation_path_holds_forward_between_waypoints(self) -> None:
+        states = [
+            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 0.0, "pitch": 0.0},
+            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 0.0, "pitch": 0.0},
+            {"position": {"x": 1.5, "y": 64.0, "z": 0.5}, "yaw": -90.0, "pitch": 0.0},
+            {"position": {"x": 2.2, "y": 64.0, "z": 0.5}, "yaw": -90.0, "pitch": 0.0},
+            {"position": {"x": 2.5, "y": 64.0, "z": 1.5}, "yaw": 0.0, "pitch": 0.0},
+            {"position": {"x": 2.5, "y": 64.0, "z": 2.2}, "yaw": 0.0, "pitch": 0.0},
+        ]
+        client = MinecraftRemote()
+
+        with (
+            patch.object(MinecraftRemote, "state", side_effect=states),
+            patch.object(MinecraftRemote, "key") as key,
+            patch.object(MinecraftRemote, "_movement_cleanup") as cleanup,
+            patch.object(MinecraftRemote, "_steer_toward", return_value={}) as steer,
+        ):
+            _, finished = client._follow_navigation_path(
+                ((0, 64, 0), (2, 64, 0), (2, 64, 2)),
+                {"x": 10.5, "y": 64.5, "z": 10.5},
+                accepted_distance=0.1,
+                sprint=False,
+                steering_seconds=0.05,
+                waypoint_tolerance=0.4,
+                stuck_seconds=1.0,
+                deadline=time.monotonic() + 2.0,
+            )
+
+        self.assertTrue(finished)
+        self.assertEqual(key.call_args_list.count(call("forward", True, blocking=False)), 1)
+        self.assertGreaterEqual(steer.call_count, 4)
+        cleanup.assert_called_once_with()
+
+    def test_smooth_steering_sends_one_socket_update(self) -> None:
+        state = {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 0.0, "pitch": 0.0}
+        client = MinecraftRemote()
+
+        with (
+            patch.object(MinecraftRemote, "call", return_value=state) as call_method,
+            patch("minecraft_remote.client.time.sleep") as sleep,
+        ):
+            client._steer_toward(90.0, 0.0, 0.1, state)
+
+        call_method.assert_called_once_with("set_look", yaw=24.0, pitch=0.0)
+        sleep.assert_called_once()
 
 
 if __name__ == "__main__":

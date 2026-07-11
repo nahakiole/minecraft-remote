@@ -17,4 +17,8 @@ Examples that send input call `mc.resume_game()` first, so they focus Minecraft 
 
 Timed movement commands block by default. Pass `--async` to return immediately while Minecraft continues the timed input.
 
-`walk_forward.py` walks a measured number of blocks. `walk_to_block.py` walks toward a target block and tries small offset/jump corrections when direct movement stops improving.
+`walk_forward.py` walks a measured number of blocks. `walk_to_block.py` uses
+safe local pathfinding by default and has `--direct` for smooth direct steering.
+`navigate_to_block.py` exposes the full cliff, water, hazard, cave, and scan
+controls. Both scripts accept `--debug` to trace socket messages, request
+timings, route plans, waypoints, stalls, and cleanup to stderr.

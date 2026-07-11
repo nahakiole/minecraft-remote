@@ -33,12 +33,15 @@ with MinecraftRemote() as mc:
 | --- | --- |
 | Observe | player state, crosshair target, inventory, open containers |
 | Search | nearby non-air blocks and entities |
-| Move | timed keys, measured walking, lightweight target walking |
+| Move | timed keys, measured walking, smooth local A* navigation |
 | Look | relative turns, absolute angles, aim at a coordinate |
 | Act | attack, use an item, interact with blocks and entities |
 | Inventory | select hotbar slots and send container slot clicks |
 
-The target-walking helper makes small corrections when it gets stuck, but it is not a complete pathfinder. Design automation around short, observable steps.
+The target-walking helper scans local terrain, avoids cliffs and common
+hazards, routes around obstacles, and steers continuously through its
+waypoints. It replans local segments rather than building an unlimited map of
+the world.
 
 ## Design goals
 

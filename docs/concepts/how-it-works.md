@@ -65,7 +65,10 @@ print("Python continues while Minecraft moves")
 
 `async_=True` is an alias for `blocking=False`. These methods are not `asyncio` coroutines and should not be awaited.
 
-Measured helpers such as `walk_forward()` and `walk_to_block()` are different: in blocking mode they repeatedly inspect player state and correct or stop movement. Their non-blocking modes can only estimate a timed movement.
+Measured helpers such as `walk_forward()` and `walk_to_block()` are different:
+in blocking mode they repeatedly inspect player state. Target navigation also
+scans blocks, plans local standing cells, and keeps forward held while steering
+through a route. Non-blocking movement can only estimate a timed direct action.
 
 ## Focus and the pause-menu stop signal
 
@@ -84,7 +87,8 @@ Read-only commands such as `state()` remain useful for diagnosing what happened.
 ## What this project is not
 
 - It is not a server plugin and does not expose a Minecraft server console.
-- It is not a complete navigation or pathfinding engine.
+- Navigation is based on repeated local block scans, not a persistent or
+  unlimited world map.
 - It is not designed for untrusted network access.
 - It does not send OS-level mouse movement or keyboard events.
 - `chat()` displays a local system message; it does not send a multiplayer chat message.

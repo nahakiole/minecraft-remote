@@ -81,11 +81,86 @@ It measures displacement, not path length. Collisions, knockback, water, and sid
 mc.walk_to_block(10, 64, -3, stop_distance=1.5, timeout=15)
 ```
 
-The helper aims toward the block center and uses short forward pulses. When progress stalls, it tries yaw offsets and occasional jumps. It is useful in open terrain and simple obstacles.
+Blocking `walk_to_block()` uses safe local navigation by default. It scans the
+nearby blocks, builds a graph of places where a two-block-tall player can
+stand, and uses A* to select a route. The default route:
 
-!!! warning "Not a pathfinder"
+- walks around solid obstacles;
+- refuses drops deeper than one block;
+- keeps a safety cell between the route and deeper cliff edges;
+- avoids water, lava, fire, cactus, magma, powder snow, berry bushes, wither
+  roses, and campfires; and
+- prefers open or level terrain over covered, descending terrain that may be a
+  cave.
 
-    `walk_to_block()` does not build a world graph, avoid cliffs, route around walls, or reason about hazards. Scan and validate the route yourself for consequential automation.
+Forward stays held while the player follows a planned segment. Camera updates
+steer smoothly between waypoints instead of stopping and restarting movement
+for every correction.
+
+Use the explicit navigator when you want to tune those decisions:
+
+```python
+mc.navigate_to_block(
+    10,
+    64,
+    -3,
+    stop_distance=1.5,
+    scan_radius=14,
+    max_drop=0,
+    avoid_cliffs=True,
+    avoid_water=True,
+    avoid_hazards=True,
+    avoid_caves=True,
+    cave_penalty=6.0,
+    timeout=30,
+)
+```
+
+`max_drop=0` only permits level and upward transitions. The normal default of
+`1` permits a one-block descent. Disabling `avoid_cliffs` removes the safety
+margin, but transitions deeper than `max_drop` are still not planned.
+
+### How cave avoidance works
+
+The block scan does not report a semantic “this is a cave” flag. The planner
+therefore uses a soft heuristic: a standing cell costs more when solid blocks
+form a nearby roof or when the route descends below the current planning
+height. It chooses an open detour when the extra cost is worthwhile, but it can
+still use a covered route when no open route exists.
+
+Set `avoid_caves=False` to choose mainly by path length:
+
+```python
+mc.navigate_to_block(10, 64, -3, avoid_caves=False)
+```
+
+### Smooth direct steering
+
+For an open, already-checked area, skip path planning but keep continuous
+movement and live steering:
+
+```python
+mc.walk_to_block(10, 64, -3, pathfinding=False)
+```
+
+Direct mode holds forward, smoothly corrects yaw, and tries steering offsets
+and occasional jumps after a stall. It does not inspect the ground ahead.
+
+Non-blocking `walk_to_block(..., blocking=False)` also uses the direct one-shot
+estimate because safe navigation requires repeated scans and state checks.
+
+!!! warning "Local navigation, not omniscient navigation"
+
+    Each scan is limited to radius 16. Far targets are reached through local
+    segments with a brief stop to rescan between them. The planner does not
+    predict moving entities, block changes, knockback, or every unusual block
+    collision shape. It replans after a stall, but consequential automation
+    should still use timeouts, a practice world, and the Escape stop signal.
+
+If movement appears to freeze, enable the
+[socket and navigation debug trace](../troubleshooting.md#a-movement-call-appears-to-block)
+to distinguish a slow scan, missing response, rejected command, and physical
+movement stall.
 
 Stop farther away when the destination block should remain in front of the player:
 

@@ -38,7 +38,7 @@ def parser() -> argparse.ArgumentParser:
     release.add_argument(
         "--release",
         metavar="TAG",
-        help="install an explicit release tag, for example v0.4.0",
+        help="install an explicit release tag, for example v0.5.0",
     )
     return root
 

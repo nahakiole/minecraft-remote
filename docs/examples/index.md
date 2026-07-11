@@ -12,6 +12,7 @@ uv run python examples/commands/state.py
 uv run python examples/commands/scan_blocks.py --radius 6
 uv run python examples/commands/look.py --yaw 45 --seconds 0.5
 uv run python examples/commands/walk_forward.py 3
+uv run python examples/commands/navigate_to_block.py 10 64 -3 --max-drop 0
 ```
 
 Commands that mutate the world require explicit arguments or a `--yes` flag. See the [included scripts reference](../reference/example-scripts.md) for the full catalog.

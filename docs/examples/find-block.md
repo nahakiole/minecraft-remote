@@ -107,4 +107,8 @@ if lava:
     return 1
 ```
 
-This still does not prove that the path is safe. `walk_to_block()` is intentionally lightweight; consequential navigation needs stronger route analysis.
+`walk_to_block()` now performs conservative local route analysis by default,
+including cliff, water, and common-hazard avoidance. The explicit pre-check is
+still useful when any nearby lava should cancel the entire action rather than
+merely route around it. Navigation remains local and cannot predict moving
+entities or blocks that change after a scan.

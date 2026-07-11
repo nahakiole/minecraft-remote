@@ -41,18 +41,100 @@ Opening the single-player pause menu is the automation stop signal. Input-relate
 
 ## A movement helper timed out
 
-`walk_forward()` and `walk_to_block()` can time out because of walls, water, entities, knockback, unsuitable terrain, or an unreachable target.
+`walk_forward()`, `walk_to_block()`, and `navigate_to_block()` can time out
+because of entities, knockback, changing blocks, unsuitable terrain, or an
+unreachable target. The navigator also stops when its conservative scan finds
+no route that satisfies the cliff, water, and hazard rules.
 
 Try:
 
 - reducing the requested distance;
 - increasing the timeout modestly;
 - using `state()["position"]` before and after the action;
-- clearing or routing around the obstacle explicitly;
+- increasing `scan_radius` up to 16 for a wider detour;
+- checking whether `max_drop`, water, hazard, or cave preferences rule out the
+  only available route;
+- using `pathfinding=False` only after you have independently checked an open
+  direct route;
 - using a larger `stop_distance` for solid target blocks;
 - avoiding sprint in tight terrain.
 
 Do not solve every timeout by making it unbounded. A timeout protects the world and your program from unknown state.
+
+## A movement call appears to block
+
+Every SDK call is synchronous. The Python client sends one JSON request and
+waits for the response with the same ID. The mod schedules that work on
+Minecraft's client thread, so Python can appear stuck while Minecraft is
+loading chunks, changing screens, lagging, or processing a large block scan.
+
+Two timeout values are involved:
+
+- `MinecraftRemote(timeout=10)` is the maximum wait for one socket operation;
+- `walk_to_block(timeout=20)` is checked between socket operations and cannot
+  interrupt a socket receive already in progress.
+
+For diagnosis, use a shorter socket timeout and enable the JSON-lines trace:
+
+```python
+from minecraft_remote import MinecraftRemote
+
+
+with MinecraftRemote(timeout=3.0, debug=True) as mc:
+    mc.resume_game()
+    mc.walk_to_block(10, 64, -3, timeout=15)
+```
+
+Debug output goes to stderr and includes every outgoing and incoming WebSocket
+message, request duration, route plan, waypoint, stall, replan, and cleanup.
+You can also enable it without changing code:
+
+=== "macOS or Linux"
+
+    ```sh
+    MINECRAFT_REMOTE_DEBUG=1 uv run python examples/commands/walk_to_block.py 10 64 -3
+    ```
+
+=== "Windows PowerShell"
+
+    ```powershell
+    $env:MINECRAFT_REMOTE_DEBUG = "1"
+    uv run python examples\commands\walk_to_block.py 10 64 -3
+    ```
+
+The walking examples also accept `--debug`.
+
+### Save a trace to a file
+
+```python
+from minecraft_remote import MinecraftRemote
+
+
+with open("minecraft-remote-debug.jsonl", "w", encoding="utf-8") as trace:
+    with MinecraftRemote(debug=True, debug_stream=trace, timeout=3.0) as mc:
+        mc.resume_game()
+        mc.navigate_to_block(10, 64, -3)
+```
+
+Large messages are shortened after 10,000 characters by default. Pass
+`debug_max_length=0` to retain complete scan responses.
+
+### Read the last trace events
+
+- `socket.send` with no later `socket.receive`: Minecraft did not answer before
+  the socket timeout. Inspect the game window and Minecraft log.
+- A slow `request.completed` for `scan_blocks`: reduce `scan_radius`; radius 12
+  checks 15,625 positions and radius 16 checks 35,937 on Minecraft's client
+  thread.
+- Repeated `navigation.segment_stalled`: the route exists in the block model,
+  but the player is not moving. Look for an entity, unusual collision shape,
+  closed door, knockback, or a screen stealing input.
+- `request.rejected` with `Game is paused`: Escape correctly stopped the run.
+- `response.ignored`: a response with another request ID was received. Avoid
+  sharing one connection with code that bypasses the client's call lock.
+
+The trace may contain coordinates, inventory contents, or chat text returned by
+your local game. Review it before sharing it publicly.
 
 ## The camera points at the wrong block
 

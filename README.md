@@ -64,7 +64,7 @@ Python SDK to a uv project and let it download the matching prebuilt mod:
 ```sh
 uv init --bare minecraft-python
 cd minecraft-python
-uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.4.0.zip"
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.5.0.zip"
 uv run minecraft-remote install
 ```
 
@@ -106,7 +106,7 @@ python -m pip install -e .
 Or install directly from GitHub at a release tag:
 
 ```sh
-python -m pip install "https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.4.0.zip"
+python -m pip install "https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.5.0.zip"
 ```
 
 To preview the Material for MkDocs documentation locally:
@@ -199,6 +199,7 @@ Python helper methods:
 - `look_at`
 - `walk_forward`
 - `walk_to_block`
+- `navigate_to_block`
 - `find_inventory_item`
 - `find_nearby_blocks`
 
@@ -217,7 +218,24 @@ mc.walk_forward(5)
 mc.walk_to_block(10, 64, -3)
 ```
 
-`walk_to_block` repeatedly re-aims at the target block and tries offset/jump correction pulses if direct forward movement stops making progress. It is a lightweight navigation helper, not a full Minecraft pathfinder.
+Blocking `walk_to_block` uses local A* navigation by default. It scans for
+two-block-tall standing cells, routes around obstacles, avoids common hazards,
+water, and unsafe drops, and softly prefers open terrain over cave-like routes.
+`navigate_to_block` exposes the full planner controls. Both helpers hold
+forward continuously while steering through each planned segment; far targets
+briefly stop only when a new local scan is required.
+
+Enable socket and navigation tracing when diagnosing a slow or stuck action:
+
+```python
+with MinecraftRemote(timeout=3.0, debug=True) as mc:
+    mc.resume_game()
+    mc.walk_to_block(10, 64, -3)
+```
+
+The trace writes JSON lines to stderr with outgoing and incoming messages,
+request durations, route plans, waypoints, stalls, and cleanup. Set
+`MINECRAFT_REMOTE_DEBUG=1` to trace existing scripts without editing them.
 
 Python example:
 
@@ -273,10 +291,10 @@ When creating a new git tag, keep both package versions in sync with the tag:
 - `gradle.properties`: `mod_version`
 - `pyproject.toml`: `[project].version`
 
-For example, before tagging `v0.4.0`, set both versions to `0.4.0`, commit that change, push `main`, then push the tag:
+For example, before tagging `v0.5.0`, set both versions to `0.5.0`, commit that change, push `main`, then push the tag:
 
 ```sh
-git tag v0.4.0
+git tag v0.5.0
 git push origin main
-git push origin v0.4.0
+git push origin v0.5.0
 ```

@@ -38,6 +38,7 @@ public final class RemoteWebSocketServer extends WebSocketServer {
 
     @Override
     public void onClose(WebSocket conn, int code, String reason, boolean remote) {
+        commandHandler.releaseAllInputs();
         MinecraftRemoteClient.LOGGER.info("Minecraft Remote client disconnected: {}", reason);
     }
 

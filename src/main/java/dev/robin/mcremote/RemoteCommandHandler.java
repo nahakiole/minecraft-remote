@@ -52,6 +52,10 @@ public final class RemoteCommandHandler {
         return future;
     }
 
+    public void releaseAllInputs() {
+        client.execute(inputController::releaseAll);
+    }
+
     private JsonObject handleOnClientThread(String method, JsonObject params) {
         return switch (method) {
             case "ping" -> ok();

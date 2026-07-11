@@ -23,7 +23,10 @@ with MinecraftRemote() as mc:
         mc.release_all()
 ```
 
-The context manager closes the socket, but closing a socket is not a substitute for releasing a key. Call `release_all()` explicitly in cleanup paths.
+Call `release_all()` explicitly in cleanup paths so input stops before your
+next decision. As a final safety net, the mod also releases all managed keys
+when a WebSocket disconnects. Disconnect detection is asynchronous, so it is
+not a substitute for normal cleanup.
 
 ## Bound every loop
 

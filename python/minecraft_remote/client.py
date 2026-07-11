@@ -3,12 +3,16 @@ from __future__ import annotations
 import itertools
 import json
 import math
+import os
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Iterator
+from typing import Any, Iterable, Iterator, TextIO
 
 from websocket import create_connection
+
+from .navigation import NavigationGrid, Node, plan_path
 
 
 class MinecraftRemoteError(RuntimeError):
@@ -34,17 +38,59 @@ class MinecraftRemote:
     Args:
         url: WebSocket URL exposed by the Fabric mod.
         timeout: Socket connection and receive timeout in seconds.
+        debug: Write socket and movement trace records as JSON lines. The
+            ``MINECRAFT_REMOTE_DEBUG=1`` environment variable also enables it.
+        debug_stream: Destination for debug records. Defaults to stderr.
+        debug_max_length: Maximum serialized payload length in a trace record.
+            Set to zero to keep complete large scan responses.
     """
 
     url: str = "ws://127.0.0.1:8765"
     timeout: float = 10.0
+    debug: bool = False
+    debug_stream: TextIO | None = field(default=None, repr=False)
+    debug_max_length: int = 10_000
     _ids: Iterator[int] = field(init=False, repr=False)
     _ws: Any | None = field(init=False, default=None, repr=False)
     _call_lock: threading.RLock = field(init=False, repr=False)
+    _debug_started: float = field(init=False, repr=False)
+    _connection_failed: bool = field(init=False, default=False, repr=False)
 
     def __post_init__(self) -> None:
+        if self.timeout <= 0:
+            raise ValueError("timeout must be greater than zero")
+        self.debug = self.debug or os.environ.get("MINECRAFT_REMOTE_DEBUG", "").lower() in {
+            "1", "true", "yes", "on",
+        }
         self._ids = itertools.count(1)
         self._call_lock = threading.RLock()
+        self._debug_started = time.monotonic()
+
+    def _trace(self, event: str, **details: Any) -> None:
+        if not self.debug:
+            return
+        record = {
+            "elapsed": round(time.monotonic() - self._debug_started, 6),
+            "thread": threading.current_thread().name,
+            "event": event,
+            **details,
+        }
+        encoded = json.dumps(record, ensure_ascii=False, default=str, separators=(",", ":"))
+        if self.debug_max_length > 0 and len(encoded) > self.debug_max_length:
+            encoded = json.dumps(
+                {
+                    "elapsed": record["elapsed"],
+                    "thread": record["thread"],
+                    "event": event,
+                    "truncated": True,
+                    "original_length": len(encoded),
+                    "preview": encoded[: self.debug_max_length],
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        stream = self.debug_stream or sys.stderr
+        print(f"[minecraft-remote] {encoded}", file=stream, flush=True)
 
     def __enter__(self) -> "MinecraftRemote":
         self.connect()
@@ -58,7 +104,25 @@ class MinecraftRemote:
 
         with self._call_lock:
             if self._ws is None:
-                self._ws = create_connection(self.url, timeout=self.timeout)
+                started = time.monotonic()
+                self._trace("connection.opening", url=self.url, timeout=self.timeout)
+                try:
+                    self._ws = create_connection(self.url, timeout=self.timeout)
+                except Exception as error:
+                    self._connection_failed = True
+                    self._trace(
+                        "connection.failed",
+                        url=self.url,
+                        duration=round(time.monotonic() - started, 6),
+                        error=repr(error),
+                    )
+                    raise
+                self._connection_failed = False
+                self._trace(
+                    "connection.opened",
+                    url=self.url,
+                    duration=round(time.monotonic() - started, 6),
+                )
 
     def close(self) -> None:
         """Close the WebSocket connection.
@@ -68,8 +132,43 @@ class MinecraftRemote:
 
         with self._call_lock:
             if self._ws is not None:
-                self._ws.close()
-                self._ws = None
+                self._trace("connection.closing", url=self.url)
+                try:
+                    self._ws.close()
+                finally:
+                    self._ws = None
+                    self._connection_failed = False
+                    self._trace("connection.closed", url=self.url)
+
+    def _fail_connection(self, phase: str, error: Exception) -> None:
+        websocket = self._ws
+        self._ws = None
+        self._connection_failed = True
+        self._trace("connection.discarded", phase=phase, error=repr(error))
+        if websocket is not None:
+            try:
+                try:
+                    websocket.close(timeout=0)
+                except TypeError:  # Small test doubles and alternate clients may omit this keyword.
+                    websocket.close()
+            except Exception as close_error:
+                self._trace("connection.discard_failed", error=repr(close_error))
+
+    def _movement_cleanup(self) -> None:
+        if self._connection_failed:
+            self._trace(
+                "movement.cleanup_skipped",
+                reason="socket_failed; server releases inputs when the connection closes",
+            )
+            return
+        handling_error = sys.exc_info()[0] is not None
+        try:
+            self.release_all()
+        except Exception as error:
+            self._trace("movement.cleanup_failed", error=repr(error))
+            self._fail_connection("cleanup", error)
+            if not handling_error:
+                raise
 
     def call(self, method: str, **params: Any) -> dict[str, Any]:
         """Call a raw WebSocket API method.
@@ -89,28 +188,99 @@ class MinecraftRemote:
         """
 
         with self._call_lock:
-            self.connect()
             request_id = next(self._ids)
             payload = {"id": request_id, "method": method, "params": params}
+            started = time.monotonic()
+            self._trace("request.started", id=request_id, method=method)
+            try:
+                self.connect()
+            except Exception as error:
+                self._trace(
+                    "request.failed",
+                    id=request_id,
+                    method=method,
+                    duration=round(time.monotonic() - started, 6),
+                    phase="connect",
+                    error=repr(error),
+                )
+                raise
             websocket = self._ws
             if websocket is None:  # Defensive: connect() either succeeds or raises.
                 raise MinecraftRemoteError("WebSocket connection is not available")
-            websocket.send(json.dumps(payload))
+            message = json.dumps(payload, separators=(",", ":"))
+            self._trace("socket.send", id=request_id, method=method, message=payload)
+            try:
+                websocket.send(message)
+            except Exception as error:
+                self._trace(
+                    "request.failed",
+                    id=request_id,
+                    method=method,
+                    duration=round(time.monotonic() - started, 6),
+                    phase="send",
+                    error=repr(error),
+                )
+                self._fail_connection("send", error)
+                raise
 
             while True:
-                response = json.loads(websocket.recv())
+                try:
+                    raw_response = websocket.recv()
+                except Exception as error:
+                    self._trace(
+                        "request.failed",
+                        id=request_id,
+                        method=method,
+                        duration=round(time.monotonic() - started, 6),
+                        phase="receive",
+                        error=repr(error),
+                    )
+                    self._fail_connection("receive", error)
+                    raise
+                try:
+                    response = json.loads(raw_response)
+                except (TypeError, json.JSONDecodeError) as error:
+                    self._trace(
+                        "socket.receive_invalid",
+                        id=request_id,
+                        method=method,
+                        raw=raw_response,
+                        error=repr(error),
+                    )
+                    self._fail_connection("invalid_json", error)
+                    raise MinecraftRemoteError("Server returned invalid JSON") from error
+                self._trace("socket.receive", id=request_id, method=method, message=response)
                 if not isinstance(response, dict):
                     raise MinecraftRemoteError("Server returned a non-object response")
                 if response.get("id") != request_id:
+                    self._trace(
+                        "response.ignored",
+                        id=request_id,
+                        method=method,
+                        response_id=response.get("id"),
+                    )
                     continue
                 if "error" in response:
                     error = response["error"]
+                    self._trace(
+                        "request.rejected",
+                        id=request_id,
+                        method=method,
+                        duration=round(time.monotonic() - started, 6),
+                        error=error,
+                    )
                     if isinstance(error, dict):
                         raise MinecraftRemoteError(f"{error.get('code')}: {error.get('message')}")
                     raise MinecraftRemoteError(str(error))
                 result = response.get("result", {})
                 if not isinstance(result, dict):
                     raise MinecraftRemoteError("Server returned a non-object result")
+                self._trace(
+                    "request.completed",
+                    id=request_id,
+                    method=method,
+                    duration=round(time.monotonic() - started, 6),
+                )
                 return result
 
     def ping(self) -> dict[str, Any]:
@@ -392,9 +562,8 @@ class MinecraftRemote:
                     return result
             raise MinecraftRemoteError(f"walk_forward timed out after moving {moved:.2f}/{distance:.2f} blocks")
         finally:
-            self.release(key)
-            if sprint:
-                self.release("sprint")
+            self._trace("walk_forward.cleanup", key=key, sprint=sprint)
+            self._movement_cleanup()
 
     def walk_to_block(
         self,
@@ -408,11 +577,24 @@ class MinecraftRemote:
         step_seconds: float = 0.35,
         blocking: bool = True,
         async_: bool = False,
+        pathfinding: bool = True,
+        scan_radius: int = 12,
+        max_drop: int = 1,
+        avoid_cliffs: bool = True,
+        avoid_water: bool = True,
+        avoid_hazards: bool = True,
+        avoid_caves: bool = True,
     ) -> dict[str, Any]:
-        """Walk toward the center of a block with lightweight stuck recovery.
+        """Walk smoothly toward a block, using safe local pathfinding by default.
 
-        This is a convenience helper, not a general pathfinder. In non-blocking
-        mode it aims once and schedules one estimated movement interval.
+        Blocking mode delegates to :meth:`navigate_to_block` unless
+        ``pathfinding`` is false. The navigator scans nearby terrain, avoids
+        unsafe drops, water, and hazards, prefers open terrain over cave-like
+        covered routes, and replans when needed. Forward input stays held while
+        following each route, so movement does not stop at every waypoint.
+
+        Non-blocking mode cannot observe or replan safely. It keeps the legacy
+        behavior of aiming once and scheduling one estimated movement interval.
 
         Args:
             x: Target block X coordinate.
@@ -420,11 +602,21 @@ class MinecraftRemote:
             z: Target block Z coordinate.
             stop_distance: Desired horizontal distance from the block center.
             tolerance: Additional distance accepted as complete.
-            sprint: Hold sprint during forward pulses.
+            sprint: Hold sprint during continuous forward movement.
             timeout: Maximum duration in blocking mode.
-            step_seconds: Duration of each movement pulse.
+            step_seconds: Approximate steering interval. Forward remains held
+                between steering updates.
             blocking: Poll, correct, and wait for completion.
             async_: Alias that forces a single non-blocking movement estimate.
+            pathfinding: Use :meth:`navigate_to_block` in blocking mode. Set
+                false for smooth direct steering with lightweight recovery.
+            scan_radius: Local navigation scan radius, clamped to ``2..16``.
+            max_drop: Largest downward step accepted by the planner.
+            avoid_cliffs: Keep a one-cell safety margin from open drops that
+                are deeper than ``max_drop``.
+            avoid_water: Treat water as blocked terrain.
+            avoid_hazards: Avoid lava, fire, cactus, magma, and similar blocks.
+            avoid_caves: Add a soft cost to roofed and descending routes.
 
         Raises:
             MinecraftRemoteError: If the target is not approached before the
@@ -440,45 +632,392 @@ class MinecraftRemote:
             self.look_at(x, y, z, seconds=0.2)
             return self.move_forward(seconds=max(0.1, (distance - stop_distance) / 4.3), sprint=sprint, blocking=False)
 
+        if pathfinding:
+            return self.navigate_to_block(
+                x,
+                y,
+                z,
+                stop_distance=stop_distance,
+                tolerance=tolerance,
+                sprint=sprint,
+                timeout=timeout,
+                steering_seconds=max(0.03, min(0.15, step_seconds / 3.0)),
+                scan_radius=scan_radius,
+                max_drop=max_drop,
+                avoid_cliffs=avoid_cliffs,
+                avoid_water=avoid_water,
+                avoid_hazards=avoid_hazards,
+                avoid_caves=avoid_caves,
+            )
+
+        return self._walk_direct_smooth(
+            x,
+            y,
+            z,
+            stop_distance=stop_distance,
+            tolerance=tolerance,
+            sprint=sprint,
+            timeout=timeout,
+            steering_seconds=max(0.03, min(0.15, step_seconds / 3.0)),
+        )
+
+    def navigate_to_block(
+        self,
+        x: int,
+        y: int,
+        z: int,
+        stop_distance: float = 1.25,
+        tolerance: float = 0.25,
+        sprint: bool = False,
+        timeout: float = 30.0,
+        steering_seconds: float = 0.1,
+        scan_radius: int = 12,
+        max_drop: int = 1,
+        avoid_cliffs: bool = True,
+        avoid_water: bool = True,
+        avoid_hazards: bool = True,
+        avoid_caves: bool = True,
+        cave_penalty: float = 4.0,
+        waypoint_tolerance: float = 0.4,
+        stuck_seconds: float = 1.25,
+    ) -> dict[str, Any]:
+        """Navigate smoothly using a conservative local terrain map and A*.
+
+        The helper builds standing cells from ``scan_blocks()``. A valid cell
+        has solid support and two blocks of body clearance. Cardinal routes may
+        step up one block or descend no farther than ``max_drop``. Water and
+        dangerous blocks are excluded by default. Cave avoidance is a soft
+        heuristic: covered and descending cells cost more, so an open route is
+        preferred when one is available.
+
+        Forward remains held while a planned segment is followed. The helper
+        only pauses briefly to rescan at the edge of the local map or after it
+        detects that movement has stalled.
+
+        Args:
+            x: Target block X coordinate.
+            y: Target block Y coordinate. Route completion is horizontal, as
+                with :meth:`walk_to_block`.
+            z: Target block Z coordinate.
+            stop_distance: Desired horizontal distance from the block center.
+            tolerance: Additional distance accepted as complete.
+            sprint: Hold sprint along planned segments. Walking is safer near
+                tight corners and drops.
+            timeout: Maximum total navigation duration.
+            steering_seconds: Duration of each smooth camera correction.
+            scan_radius: Half-size of each terrain scan, clamped to ``2..16``.
+            max_drop: Largest downward block transition. Zero refuses all
+                downward steps; one accepts normal one-block drops.
+            avoid_cliffs: Keep planned standing cells away from nearby open
+                drops deeper than ``max_drop``.
+            avoid_water: Treat water and bubble columns as blocked.
+            avoid_hazards: Reject cells next to lava, fire, cactus, magma,
+                powder snow, berry bushes, wither roses, and campfires.
+            avoid_caves: Prefer cells without a nearby solid roof and penalize
+                descent below the current planning height.
+            cave_penalty: Extra A* cost for a roofed standing cell.
+            waypoint_tolerance: Horizontal distance at which a waypoint is
+                considered reached.
+            stuck_seconds: Time without meaningful displacement before a
+                rescan and replan.
+
+        Raises:
+            MinecraftRemoteError: If no safe progress route is visible, the
+                target remains unreachable, or the timeout expires.
+        """
+
+        scan_radius = max(2, min(16, int(scan_radius)))
+        max_drop = max(0, int(max_drop))
+        target: Node = (int(x), int(y), int(z))
+        target_position = {"x": x + 0.5, "y": y + 0.5, "z": z + 0.5}
+        accepted_distance = stop_distance + tolerance
+        deadline = time.monotonic() + timeout
+        result = self.state()
+        previous_endpoint_distance = math.inf
+        stalled_plans = 0
+        self._trace(
+            "navigation.started",
+            target={"x": x, "y": y, "z": z},
+            stop_distance=accepted_distance,
+            scan_radius=scan_radius,
+            max_drop=max_drop,
+            avoid_cliffs=avoid_cliffs,
+            avoid_water=avoid_water,
+            avoid_hazards=avoid_hazards,
+            avoid_caves=avoid_caves,
+        )
+
+        try:
+            while time.monotonic() < deadline:
+                result = self.state()
+                distance = self._horizontal_distance(result["position"], target_position)
+                if distance <= accepted_distance:
+                    self._trace("navigation.completed", distance=distance, reason="already_within_distance")
+                    return result
+
+                center = self._state_block_node(result)
+                blocks = self.scan_blocks(radius=scan_radius)
+                planning_started = time.monotonic()
+                grid = NavigationGrid.from_scan(
+                    center,
+                    scan_radius,
+                    blocks,
+                    max_drop=max_drop,
+                    avoid_cliffs=avoid_cliffs,
+                    avoid_water=avoid_water,
+                    avoid_hazards=avoid_hazards,
+                    avoid_caves=avoid_caves,
+                    cave_penalty=max(0.0, cave_penalty),
+                )
+                plan = plan_path(grid, center, target, accepted_distance)
+                if plan is None or len(plan.path) < 2:
+                    self._trace(
+                        "navigation.no_route",
+                        center=center,
+                        target=target,
+                        scanned_blocks=len(blocks),
+                        planning_duration=round(time.monotonic() - planning_started, 6),
+                    )
+                    raise MinecraftRemoteError(
+                        "navigate_to_block found no safe route in the current scan; "
+                        "the target may be blocked, across a cliff, or outside reachable terrain"
+                    )
+                self._trace(
+                    "navigation.plan",
+                    center=center,
+                    target=target,
+                    scanned_blocks=len(blocks),
+                    planning_duration=round(time.monotonic() - planning_started, 6),
+                    reaches_target=plan.reaches_target,
+                    endpoint_distance=round(plan.endpoint_distance, 4),
+                    waypoints=plan.path,
+                )
+
+                if not plan.reaches_target and plan.endpoint_distance >= previous_endpoint_distance - 0.25:
+                    stalled_plans += 1
+                else:
+                    stalled_plans = 0
+                previous_endpoint_distance = plan.endpoint_distance
+                if stalled_plans >= 2:
+                    self._trace(
+                        "navigation.stalled",
+                        target=target,
+                        endpoint_distance=plan.endpoint_distance,
+                        stalled_plans=stalled_plans,
+                    )
+                    raise MinecraftRemoteError(
+                        f"navigate_to_block could not make safe progress toward ({x}, {y}, {z})"
+                    )
+
+                result, segment_finished = self._follow_navigation_path(
+                    plan.path,
+                    target_position,
+                    accepted_distance=accepted_distance,
+                    sprint=sprint,
+                    steering_seconds=max(0.02, steering_seconds),
+                    waypoint_tolerance=max(0.15, waypoint_tolerance),
+                    stuck_seconds=max(0.4, stuck_seconds),
+                    deadline=deadline,
+                )
+                if self._horizontal_distance(result["position"], target_position) <= accepted_distance:
+                    self._trace(
+                        "navigation.completed",
+                        distance=self._horizontal_distance(result["position"], target_position),
+                        reason="target_reached",
+                    )
+                    return result
+                if not segment_finished:
+                    stalled_plans += 1
+                    self._trace(
+                        "navigation.replanning",
+                        reason="segment_stalled",
+                        position=result.get("position"),
+                        stalled_plans=stalled_plans,
+                    )
+                else:
+                    self._trace(
+                        "navigation.replanning",
+                        reason="local_segment_finished",
+                        position=result.get("position"),
+                    )
+
+            final_distance = self._horizontal_distance(self.state()["position"], target_position)
+            self._trace("navigation.timeout", distance=final_distance, target=target)
+            raise MinecraftRemoteError(
+                f"navigate_to_block timed out {final_distance:.2f} blocks from target ({x}, {y}, {z})"
+            )
+        finally:
+            self._trace("navigation.finished")
+
+    def _walk_direct_smooth(
+        self,
+        x: int,
+        y: int,
+        z: int,
+        *,
+        stop_distance: float,
+        tolerance: float,
+        sprint: bool,
+        timeout: float,
+        steering_seconds: float,
+    ) -> dict[str, Any]:
         target = {"x": x + 0.5, "y": y + 0.5, "z": z + 0.5}
         deadline = time.monotonic() + timeout
         best_distance = math.inf
         stuck_count = 0
         correction_yaws = (35.0, -35.0, 65.0, -65.0, 100.0, -100.0, 180.0)
         result = self.state()
+        last_position = result["position"]
+        last_progress = time.monotonic()
+        self._trace(
+            "direct_walk.started",
+            target={"x": x, "y": y, "z": z},
+            stop_distance=stop_distance + tolerance,
+            sprint=sprint,
+        )
 
         try:
+            initial_yaw, _ = self._look_angles(result["position"], target)
+            self._steer_toward(initial_yaw, 0.0, steering_seconds, result)
+            if sprint:
+                self.key("sprint", True, blocking=False)
+            self.key("forward", True, blocking=False)
             while time.monotonic() < deadline:
                 result = self.state()
                 distance = self._horizontal_distance(result["position"], target)
                 if distance <= stop_distance + tolerance:
+                    self._trace("direct_walk.completed", distance=distance)
                     return result
 
-                yaw, pitch = self._look_angles(result["position"], target)
-                self.set_look(yaw, pitch, seconds=min(0.2, step_seconds / 2.0))
-                before = distance
-                self._movement_pulse("forward", step_seconds, sprint=sprint)
-
-                result = self.state()
-                distance = self._horizontal_distance(result["position"], target)
-                if distance < before - 0.12 or distance < best_distance - 0.12:
+                yaw, _ = self._look_angles(result["position"], target)
+                moved = self._horizontal_distance(last_position, result["position"])
+                if moved >= 0.08 or distance < best_distance - 0.08:
                     best_distance = min(best_distance, distance)
                     stuck_count = 0
-                    continue
+                    last_position = result["position"]
+                    last_progress = time.monotonic()
+                elif time.monotonic() - last_progress >= 0.9:
+                    stuck_count += 1
+                    last_progress = time.monotonic()
+                    self._trace(
+                        "direct_walk.stalled",
+                        position=result.get("position"),
+                        distance=distance,
+                        recovery_attempt=stuck_count,
+                    )
 
-                stuck_count += 1
-                offset = correction_yaws[(stuck_count - 1) % len(correction_yaws)]
-                self.set_look(yaw + offset, 0.0, seconds=0.1)
-                if stuck_count % 3 == 0:
-                    self.key("jump", True, seconds=min(0.25, step_seconds), blocking=False)
-                self._movement_pulse("forward", min(0.45, step_seconds + 0.1), sprint=sprint)
+                desired_yaw = yaw
+                if stuck_count:
+                    desired_yaw += correction_yaws[(stuck_count - 1) % len(correction_yaws)]
+                    if stuck_count % 2 == 0:
+                        self.key("jump", True, seconds=0.2, blocking=False)
+                self._steer_toward(desired_yaw, 0.0, steering_seconds, result)
 
             final_distance = self._horizontal_distance(self.state()["position"], target)
+            self._trace("direct_walk.timeout", distance=final_distance)
             raise MinecraftRemoteError(
                 f"walk_to_block timed out {final_distance:.2f} blocks from target ({x}, {y}, {z})"
             )
         finally:
-            self.release_all()
+            self._trace("direct_walk.cleanup")
+            self._movement_cleanup()
+
+    def _follow_navigation_path(
+        self,
+        path: tuple[Node, ...],
+        target: dict[str, float],
+        *,
+        accepted_distance: float,
+        sprint: bool,
+        steering_seconds: float,
+        waypoint_tolerance: float,
+        stuck_seconds: float,
+        deadline: float,
+    ) -> tuple[dict[str, Any], bool]:
+        result = self.state()
+        waypoint_index = 1
+        last_position = result["position"]
+        last_progress = time.monotonic()
+        self._trace("navigation.segment_started", waypoints=path, sprint=sprint)
+
+        try:
+            first_waypoint = path[waypoint_index]
+            first_position = {
+                "x": first_waypoint[0] + 0.5,
+                "y": first_waypoint[1],
+                "z": first_waypoint[2] + 0.5,
+            }
+            initial_yaw, _ = self._look_angles(result["position"], first_position, eye_height=0.0)
+            self._steer_toward(initial_yaw, 0.0, steering_seconds, result)
+            if sprint:
+                self.key("sprint", True, blocking=False)
+            self.key("forward", True, blocking=False)
+
+            while waypoint_index < len(path) and time.monotonic() < deadline:
+                result = self.state()
+                if self._horizontal_distance(result["position"], target) <= accepted_distance:
+                    return result, True
+
+                waypoint = path[waypoint_index]
+                waypoint_position = {
+                    "x": waypoint[0] + 0.5,
+                    "y": waypoint[1],
+                    "z": waypoint[2] + 0.5,
+                }
+                distance = self._horizontal_distance(result["position"], waypoint_position)
+                if distance <= waypoint_tolerance:
+                    self._trace(
+                        "navigation.waypoint_reached",
+                        waypoint=waypoint,
+                        waypoint_index=waypoint_index,
+                        distance=distance,
+                    )
+                    waypoint_index += 1
+                    continue
+
+                moved = self._horizontal_distance(last_position, result["position"])
+                if moved >= 0.08:
+                    last_position = result["position"]
+                    last_progress = time.monotonic()
+                elif time.monotonic() - last_progress >= stuck_seconds:
+                    self._trace(
+                        "navigation.segment_stalled",
+                        waypoint=waypoint,
+                        waypoint_index=waypoint_index,
+                        position=result.get("position"),
+                        seconds_without_progress=time.monotonic() - last_progress,
+                    )
+                    return result, False
+
+                if waypoint[1] > self._state_block_node(result)[1]:
+                    self.key("jump", True, seconds=0.22, blocking=False)
+
+                yaw, _ = self._look_angles(result["position"], waypoint_position, eye_height=0.0)
+                self._steer_toward(yaw, 0.0, steering_seconds, result)
+
+            finished = waypoint_index >= len(path)
+            self._trace(
+                "navigation.segment_finished",
+                finished=finished,
+                waypoint_index=waypoint_index,
+                waypoint_count=len(path),
+                position=result.get("position"),
+            )
+            return result, finished
+        finally:
+            self._trace("navigation.segment_cleanup")
+            self._movement_cleanup()
+
+    @staticmethod
+    def _state_block_node(state: dict[str, Any]) -> Node:
+        if all(key in state for key in ("block_x", "block_y", "block_z")):
+            return int(state["block_x"]), int(state["block_y"]), int(state["block_z"])
+        position = state["position"]
+        return (
+            math.floor(float(position["x"])),
+            math.floor(float(position["y"])),
+            math.floor(float(position["z"])),
+        )
 
     def jump(self, seconds: float = 0.2, blocking: bool = True, async_: bool = False) -> dict[str, Any]:
         """Press the jump key for a short interval."""
@@ -655,16 +1194,38 @@ class MinecraftRemote:
                 time.sleep(delay)
         return result
 
-    def _movement_pulse(self, key: str, seconds: float, sprint: bool = False) -> None:
-        try:
-            if sprint:
-                self.key("sprint", True, blocking=False)
-            self.key(key, True, blocking=False)
-            time.sleep(seconds)
-        finally:
-            self.release(key)
-            if sprint:
-                self.release("sprint")
+    def _steer_toward(
+        self,
+        yaw: float,
+        pitch: float,
+        seconds: float,
+        state: dict[str, Any],
+        turn_rate: float = 240.0,
+    ) -> dict[str, Any]:
+        """Rate-limit one steering update instead of sending animation frames."""
+
+        started = time.monotonic()
+        seconds = max(0.0, seconds)
+        max_change = max(4.0, turn_rate * max(seconds, 1 / 20))
+        start_yaw = float(state["yaw"])
+        start_pitch = float(state["pitch"])
+        yaw_delta = self._shortest_angle_delta(start_yaw, yaw)
+        pitch_delta = pitch - start_pitch
+        next_yaw = start_yaw + max(-max_change, min(max_change, yaw_delta))
+        next_pitch = self._clamp_pitch(start_pitch + max(-max_change, min(max_change, pitch_delta)))
+        self._trace(
+            "navigation.steer",
+            from_yaw=start_yaw,
+            to_yaw=next_yaw,
+            requested_yaw=yaw,
+            from_pitch=start_pitch,
+            to_pitch=next_pitch,
+        )
+        result = self.call("set_look", yaw=next_yaw, pitch=next_pitch)
+        remaining = seconds - (time.monotonic() - started)
+        if remaining > 0:
+            time.sleep(remaining)
+        return result
 
     @staticmethod
     def _horizontal_distance(a: dict[str, Any], b: dict[str, Any]) -> float:

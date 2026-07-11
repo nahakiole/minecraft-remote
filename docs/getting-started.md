@@ -89,14 +89,14 @@ Run these commands one at a time:
 ```sh
 uv init --bare minecraft-python
 cd minecraft-python
-uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.4.0.zip"
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.5.0.zip"
 ```
 
 Here is what each command did:
 
 1. `uv init` made a folder named `minecraft-python`.
 2. `cd` moved the terminal into that folder.
-3. `uv add` installed Minecraft Remote version `0.4.0` and recorded it as a
+3. `uv add` installed Minecraft Remote version `0.5.0` and recorded it as a
    project dependency.
 4. uv prepared a private Python environment inside the folder.
 

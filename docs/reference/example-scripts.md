@@ -76,6 +76,7 @@ Inventory 2×2 recipes open the player inventory. Crafting-table recipes require
 | Timed key | `uv run python examples/commands/key.py forward --seconds 1` |
 | Walk distance | `uv run python examples/commands/walk_forward.py 5` |
 | Walk to block | `uv run python examples/commands/walk_to_block.py 10 64 -3` |
+| Configure safe navigation | `uv run python examples/commands/navigate_to_block.py 10 64 -3 --max-drop 0` |
 | Select hotbar | `uv run python examples/commands/select_hotbar.py 0` |
 
 Look and movement scripts call `resume_game()`. Use their `--async` flags only when you understand the difference between a timed estimate and measured blocking movement.
