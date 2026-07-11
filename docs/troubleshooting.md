@@ -31,6 +31,14 @@ uv run python examples/commands/ping.py
 
 The WebSocket server can be alive at the title screen, so `ping()` succeeds there. Open a single-player world before calling `state()`, scans, inventory methods, or interactions.
 
+## Check which mod version Minecraft loaded
+
+Every time you enter a world from the title screen, the mod shows
+`Minecraft Remote v... loaded` in chat and writes the same message to the
+Minecraft log. The displayed value is read from the installed JAR metadata.
+If it is not the version you expected, close Minecraft and replace the older
+Minecraft Remote JAR in the `mods` folder.
+
 ## “Game is paused”
 
 Opening the single-player pause menu is the automation stop signal. Input-related commands release managed keys and fail rather than closing it.
@@ -164,6 +172,12 @@ Large messages are shortened after 10,000 characters by default. Pass
 - Repeated `navigation.segment_stalled`: the route exists in the block model,
   but the player is not moving. Look for an entity, unusual collision shape,
   closed door, knockback, or a screen stealing input.
+- `navigation.aligning` or `navigation.corner_alignment`: the player was facing
+  too far away from the route to move safely. A normal sharp corner uses sneak
+  speed while the camera turns; a near-reversal stops forward movement first.
+- `navigation.segment_deviated`: momentum carried the player past a waypoint
+  outside its safe corridor. The navigator releases input and replans from the
+  current position instead of turning back toward a point behind the player.
 - `navigation.segment_recovery`: progress toward the active waypoint stopped,
   so the navigator tried one bounded jump before deciding to rescan.
 - `request.rejected` with `Game is paused`: Escape correctly stopped the run.

@@ -1030,7 +1030,12 @@ class MinecraftRemote:
 
         try:
             initial_yaw, _ = self._look_angles(result["position"], target)
-            self._steer_toward(initial_yaw, 0.0, steering_seconds, result)
+            result = self._align_heading(
+                initial_yaw,
+                result,
+                steering_seconds=steering_seconds,
+                deadline=deadline,
+            )
             if sprint:
                 self.key("sprint", True, blocking=False)
             self.key("forward", True, blocking=False)
@@ -1094,6 +1099,7 @@ class MinecraftRemote:
         last_progress = time.monotonic()
         best_waypoint_distance = math.inf
         recovery_attempts = 0
+        jumped_waypoints: set[int] = set()
         self._trace("navigation.segment_started", waypoints=path, sprint=sprint)
 
         try:
@@ -1104,7 +1110,12 @@ class MinecraftRemote:
                 "z": first_waypoint[2] + 0.5,
             }
             initial_yaw, _ = self._look_angles(result["position"], first_position, eye_height=0.0)
-            self._steer_toward(initial_yaw, 0.0, steering_seconds, result)
+            result = self._align_heading(
+                initial_yaw,
+                result,
+                steering_seconds=steering_seconds,
+                deadline=deadline,
+            )
             if sprint:
                 self.key("sprint", True, blocking=False)
             self.key("forward", True, blocking=False)
@@ -1129,6 +1140,22 @@ class MinecraftRemote:
                     waypoint,
                     waypoint_tolerance,
                 )
+                progress, lateral_distance = self._waypoint_progress(
+                    result["position"],
+                    previous_waypoint,
+                    waypoint,
+                )
+                corridor = max(0.75, waypoint_tolerance * 1.5)
+                if progress >= 1.0 and lateral_distance > corridor:
+                    self._trace(
+                        "navigation.segment_deviated",
+                        waypoint=waypoint,
+                        waypoint_index=waypoint_index,
+                        position=result.get("position"),
+                        lateral_distance=lateral_distance,
+                        corridor=corridor,
+                    )
+                    return result, False
                 if distance <= waypoint_tolerance or passed_waypoint:
                     self._trace(
                         "navigation.waypoint_reached",
@@ -1141,6 +1168,42 @@ class MinecraftRemote:
                     best_waypoint_distance = math.inf
                     last_progress = time.monotonic()
                     recovery_attempts = 0
+                    if waypoint_index < len(path):
+                        next_waypoint = path[waypoint_index]
+                        next_position = {
+                            "x": next_waypoint[0] + 0.5,
+                            "y": next_waypoint[1],
+                            "z": next_waypoint[2] + 0.5,
+                        }
+                        next_yaw, _ = self._look_angles(
+                            result["position"],
+                            next_position,
+                            eye_height=0.0,
+                        )
+                        heading_error = abs(self._shortest_angle_delta(float(result["yaw"]), next_yaw))
+                        if heading_error > 45.0:
+                            stop_for_turn = heading_error > 120.0
+                            self._trace(
+                                "navigation.corner_alignment",
+                                waypoint=next_waypoint,
+                                waypoint_index=waypoint_index,
+                                heading_error=heading_error,
+                                action="stop" if stop_for_turn else "sneak",
+                            )
+                            if stop_for_turn:
+                                self.key("forward", False, blocking=False)
+                            else:
+                                self.key("sneak", True, blocking=False)
+                            result = self._align_heading(
+                                next_yaw,
+                                result,
+                                steering_seconds=steering_seconds,
+                                deadline=deadline,
+                            )
+                            if stop_for_turn:
+                                self.key("forward", True, blocking=False)
+                            else:
+                                self.key("sneak", False, blocking=False)
                     continue
 
                 if distance <= best_waypoint_distance - 0.05:
@@ -1169,8 +1232,12 @@ class MinecraftRemote:
                         )
                         return result, False
 
-                if waypoint[1] > self._state_block_node(result)[1]:
+                if (
+                    waypoint[1] > self._state_block_node(result)[1]
+                    and waypoint_index not in jumped_waypoints
+                ):
                     self.key("jump", True, seconds=0.22, blocking=False)
+                    jumped_waypoints.add(waypoint_index)
 
                 yaw, _ = self._look_angles(result["position"], waypoint_position, eye_height=0.0)
                 self._steer_toward(yaw, 0.0, steering_seconds, result)
@@ -1197,24 +1264,31 @@ class MinecraftRemote:
     ) -> bool:
         """Return whether a player passed a waypoint inside its safe corridor."""
 
-        start_x = previous[0] + 0.5
-        start_z = previous[2] + 0.5
-        end_x = waypoint[0] + 0.5
-        end_z = waypoint[2] + 0.5
-        segment_x = end_x - start_x
-        segment_z = end_z - start_z
-        length_squared = segment_x * segment_x + segment_z * segment_z
-        if length_squared <= 0:
-            return False
-
-        player_x = float(position["x"])
-        player_z = float(position["z"])
-        relative_x = player_x - start_x
-        relative_z = player_z - start_z
-        progress = (relative_x * segment_x + relative_z * segment_z) / length_squared
-        lateral_distance = abs(relative_x * segment_z - relative_z * segment_x) / math.sqrt(length_squared)
+        progress, lateral_distance = MinecraftRemote._waypoint_progress(position, previous, waypoint)
         corridor = max(0.75, tolerance * 1.5)
         return progress >= 1.0 and lateral_distance <= corridor
+
+    @staticmethod
+    def _waypoint_progress(
+        position: dict[str, Any],
+        previous: Node,
+        waypoint: Node,
+    ) -> tuple[float, float]:
+        """Return progress along a segment and horizontal distance from it."""
+
+        start_x = previous[0] + 0.5
+        start_z = previous[2] + 0.5
+        segment_x = waypoint[0] - previous[0]
+        segment_z = waypoint[2] - previous[2]
+        length_squared = segment_x * segment_x + segment_z * segment_z
+        if length_squared <= 0:
+            return 0.0, math.inf
+
+        relative_x = float(position["x"]) - start_x
+        relative_z = float(position["z"]) - start_z
+        progress = (relative_x * segment_x + relative_z * segment_z) / length_squared
+        lateral_distance = abs(relative_x * segment_z - relative_z * segment_x) / math.sqrt(length_squared)
+        return progress, lateral_distance
 
     @staticmethod
     def _state_block_node(state: dict[str, Any]) -> Node:
@@ -1537,6 +1611,39 @@ class MinecraftRemote:
         remaining = seconds - (time.monotonic() - started)
         if remaining > 0:
             time.sleep(remaining)
+        return result
+
+    def _align_heading(
+        self,
+        yaw: float,
+        state: dict[str, Any],
+        *,
+        steering_seconds: float,
+        deadline: float,
+        tolerance: float = 12.0,
+        turn_rate: float = 240.0,
+    ) -> dict[str, Any]:
+        """Finish a large turn before forward movement can amplify its error."""
+
+        yaw_error = self._shortest_angle_delta(float(state["yaw"]), yaw)
+        pitch_error = -float(state["pitch"])
+        if abs(yaw_error) <= tolerance and abs(pitch_error) <= tolerance:
+            return state
+
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return state
+        duration = max(steering_seconds, abs(yaw_error) / max(1.0, turn_rate))
+        duration = min(duration, remaining)
+        self._trace(
+            "navigation.aligning",
+            from_yaw=float(state["yaw"]),
+            to_yaw=yaw,
+            yaw_error=yaw_error,
+            duration=duration,
+        )
+        result = self.set_look(yaw, 0.0, seconds=duration)
+        self._raise_if_paused(result)
         return result
 
     @staticmethod

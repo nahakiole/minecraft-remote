@@ -167,6 +167,15 @@ sideways or in a circle no longer counts as useful progress. When progress
 stops, the navigator tries one short jump, then releases input, rescans the
 terrain, and replans if the jump did not help.
 
+Before starting forward movement, the navigator finishes large camera turns.
+Forward remains held through straight sections and gentle corrections, but a
+sharp corner temporarily uses sneak speed so the player does not walk a wide
+circle around a one-block waypoint. Forward is released only for a near-U-turn.
+If momentum carries the player past a waypoint outside its safe corridor,
+navigation replans from the new position instead of turning around to chase the
+missed point. Uphill steps trigger one jump per waypoint rather than
+continuously refreshing the jump key.
+
 Camera interpolation runs inside the mod at roughly one update per rendered
 frame. Python sends one timed yaw/pitch target per steering interval, and a new
 target continues from the camera's current angle. This avoids visible 10 Hz
