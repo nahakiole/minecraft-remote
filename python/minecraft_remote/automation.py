@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TextIO
 
-from .client import MinecraftRemote, MinecraftRemoteError
+from .client import MinecraftRemote, MinecraftRemoteError, MinecraftRemotePauseError
 
 
 WOOD_TYPES = {
@@ -165,6 +165,8 @@ def collect_drops(mc: MinecraftRemote, block: dict) -> None:
     log(f"collect drops near {describe(block)}")
     try:
         mc.walk_to_block(block["x"], block["y"], block["z"], stop_distance=1.0, timeout=3.0)
+    except MinecraftRemotePauseError:
+        raise
     except MinecraftRemoteError as error:
         log(f"could not walk to drops: {error}")
     finally:
@@ -208,6 +210,8 @@ def walk_near(mc: MinecraftRemote, block: dict, radius: int) -> bool:
     try:
         mc.walk_to_block(block["x"], block["y"], block["z"], stop_distance=2.5, timeout=5.0)
         return True
+    except MinecraftRemotePauseError:
+        raise
     except MinecraftRemoteError as error:
         mc.release_all()
         log(f"walk blocked near {describe(block)}: {error}")
@@ -217,6 +221,8 @@ def walk_near(mc: MinecraftRemote, block: dict, radius: int) -> bool:
         try:
             mc.walk_to_block(block["x"], block["y"], block["z"], stop_distance=2.5, timeout=5.0)
             return True
+        except MinecraftRemotePauseError:
+            raise
         except MinecraftRemoteError as error:
             log(f"cannot reach {describe(block)}: {error}")
 
@@ -275,6 +281,8 @@ def mine_block(mc: MinecraftRemote, block: dict, allowed_ids: set[str], radius: 
     mc.key("attack", True, blocking=False)
     try:
         mc.attack()
+    except MinecraftRemotePauseError:
+        raise
     except MinecraftRemoteError:
         pass
 

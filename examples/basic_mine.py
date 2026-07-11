@@ -2,7 +2,7 @@ import argparse
 import math
 import time
 
-from minecraft_remote import MinecraftRemote, MinecraftRemoteError
+from minecraft_remote import MinecraftRemote, MinecraftRemoteError, MinecraftRemotePauseError
 
 
 ORE_BLOCKS = {
@@ -242,6 +242,8 @@ def mine_until_gone(mc: MinecraftRemote, target: dict, radius: int, timeout: flo
     mc.key("attack", True, blocking=False)
     try:
         mc.attack()
+    except MinecraftRemotePauseError:
+        raise
     except MinecraftRemoteError:
         pass
 
@@ -335,6 +337,8 @@ def walk_to(mc: MinecraftRemote, position: tuple[int, int, int], timeout: float)
     try:
         mc.walk_to_block(x, y, z, stop_distance=0.35, tolerance=0.2, timeout=timeout)
         return True
+    except MinecraftRemotePauseError:
+        raise
     except MinecraftRemoteError as error:
         mc.release_all()
         print(f"Could not walk to {x} {y} {z}: {error}")

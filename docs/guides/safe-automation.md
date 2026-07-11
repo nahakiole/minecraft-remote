@@ -78,21 +78,73 @@ nearby.sort(key=lambda block: block["distance"])
 
 Shorter scans reduce work on Minecraft's client thread and make decisions easier to reason about.
 
-## Separate transport errors from command errors
+## Catch only the errors you can handle
 
-Server-side failures become `MinecraftRemoteError`:
+Every SDK exception inherits from `MinecraftRemoteError`, so existing broad
+catches remain compatible. New code should normally catch a narrower type:
+
+| Exception | Meaning |
+| --- | --- |
+| `MinecraftRemoteTimeoutError` | A socket or blocking helper reached its deadline |
+| `MinecraftRemotePauseError` | Escape opened the Game Menu and stopped input |
+| `MinecraftRemoteNavigationError` | No safe route was found or navigation stopped progressing |
+| `MinecraftRemoteTargetError` | The requested block is not under the crosshair |
+| `MinecraftRemoteCommandError` | The mod rejected another valid command |
+| `MinecraftRemoteConnectionError` | The WebSocket could not connect, send, or receive |
+| `MinecraftRemoteProtocolError` | The response from the mod was malformed |
+
+For example, retrying a timeout must not swallow the Escape stop signal:
 
 ```python
-from minecraft_remote import MinecraftRemoteError
+from minecraft_remote import MinecraftRemoteTimeoutError
 
 
 try:
-    mc.attack()
-except MinecraftRemoteError as error:
-    print(f"Minecraft rejected the command: {error}")
+    mc.walk_forward(5, timeout=4)
+except MinecraftRemoteTimeoutError:
+    print("Walking was too slow; choose another plan")
 ```
 
-A refused connection or broken socket can come from `websocket-client` or the standard library instead. Catch broadly only at the top-level program boundary, log the actual exception, and always clean up input.
+`MinecraftRemotePauseError` is not a timeout, so it passes through this catch
+and stops the script. If a top-level program wants a friendly pause message,
+catch it separately and exit:
+
+```python
+from minecraft_remote import MinecraftRemotePauseError
+
+
+try:
+    run_automation(mc)
+except MinecraftRemotePauseError:
+    print("Stopped because Escape opened the Game Menu")
+    raise SystemExit(0)
+```
+
+`MinecraftRemoteTimeoutError` also inherits from Python's built-in
+`TimeoutError`, but the SDK-specific name is clearer in automation code.
+
+When several handlers are present, put subclasses before the base class:
+
+```python
+from minecraft_remote import (
+    MinecraftRemoteError,
+    MinecraftRemotePauseError,
+    MinecraftRemoteTimeoutError,
+)
+
+
+try:
+    run_automation(mc)
+except MinecraftRemotePauseError:
+    raise SystemExit("Stopped with Escape")
+except MinecraftRemoteTimeoutError as error:
+    print(f"Timed out: {error}")
+except MinecraftRemoteError as error:
+    print(f"Minecraft Remote failed: {error}")
+```
+
+Command errors preserve the server's machine-readable `code` and human
+`message` attributes for logging or advanced handling.
 
 ## Require confirmation for destructive modes
 

@@ -64,7 +64,7 @@ Python SDK to a uv project and let it download the matching prebuilt mod:
 ```sh
 uv init --bare minecraft-python
 cd minecraft-python
-uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.5.0.zip"
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.6.0.zip"
 uv run minecraft-remote install
 ```
 
@@ -106,7 +106,7 @@ python -m pip install -e .
 Or install directly from GitHub at a release tag:
 
 ```sh
-python -m pip install "https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.5.0.zip"
+python -m pip install "https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.6.0.zip"
 ```
 
 To preview the Material for MkDocs documentation locally:
@@ -225,6 +225,21 @@ mc.mine_block(12, 64, -8, timeout=15)
 See the [mining guide](https://nahakiole.github.io/minecraft-remote/guides/mining/)
 for tool selection, target checks, find-and-mine automation, and failure handling.
 
+Catch only the failures a step can recover from. All specialized exceptions
+still inherit from `MinecraftRemoteError`:
+
+```python
+from minecraft_remote import MinecraftRemoteTimeoutError
+
+try:
+    mc.walk_forward(5, timeout=4)
+except MinecraftRemoteTimeoutError:
+    print("Movement timed out; trying another route")
+```
+
+Because this catches only timeouts, pressing Escape still raises
+`MinecraftRemotePauseError` and stops the automation.
+
 Timed Python helpers block by default. Pass `blocking=False` or `async_=True` to return as soon as the command has been sent while Minecraft continues the timed input:
 
 ```python
@@ -313,10 +328,10 @@ When creating a new git tag, keep both package versions in sync with the tag:
 - `gradle.properties`: `mod_version`
 - `pyproject.toml`: `[project].version`
 
-For example, before tagging `v0.5.0`, set both versions to `0.5.0`, commit that change, push `main`, then push the tag:
+For example, before tagging `v0.6.0`, set both versions to `0.6.0`, commit that change, push `main`, then push the tag:
 
 ```sh
-git tag v0.5.0
+git tag v0.6.0
 git push origin main
-git push origin v0.5.0
+git push origin v0.6.0
 ```

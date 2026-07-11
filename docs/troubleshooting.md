@@ -35,6 +35,21 @@ The WebSocket server can be alive at the title screen, so `ping()` succeeds ther
 
 Opening the single-player pause menu is the automation stop signal. Input-related commands release managed keys and fail rather than closing it.
 
+The Python client raises `MinecraftRemotePauseError` for this condition. Do
+not hide it inside a timeout retry:
+
+```python
+from minecraft_remote import MinecraftRemoteTimeoutError
+
+try:
+    mc.walk_forward(5, timeout=4)
+except MinecraftRemoteTimeoutError:
+    print("Movement timed out")
+```
+
+Because the catch is narrow, pressing Escape still exits through the separate
+pause exception. See [Catch only the errors you can handle](guides/safe-automation.md#catch-only-the-errors-you-can-handle).
+
 - If you are intentionally starting a run, call `mc.resume_game()` once.
 - If the menu was opened to stop a run, leave it open, let the script exit, and inspect the error.
 - Do not repeatedly call `resume_game()` inside an automation loop; that would defeat the stop signal.

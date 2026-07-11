@@ -10,15 +10,53 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Iterator, TextIO
 
-from websocket import create_connection
+from websocket import WebSocketTimeoutException, create_connection
 
 from .navigation import NavigationGrid, Node, plan_path
 
 
 class MinecraftRemoteError(RuntimeError):
-    """Raised when Minecraft rejects a command or a client helper fails."""
+    """Base class for all errors raised by the Minecraft Remote client."""
 
     pass
+
+
+class MinecraftRemoteConnectionError(MinecraftRemoteError):
+    """Raised when the WebSocket cannot connect, send, or receive."""
+
+
+class MinecraftRemoteTimeoutError(MinecraftRemoteError, TimeoutError):
+    """Raised when a socket operation or blocking helper reaches its deadline."""
+
+
+class MinecraftRemoteProtocolError(MinecraftRemoteError):
+    """Raised when the mod returns an invalid response envelope."""
+
+
+class MinecraftRemoteCommandError(MinecraftRemoteError):
+    """Raised when the mod rejects a valid command.
+
+    Attributes:
+        code: Machine-readable error code returned by the mod.
+        message: Human-readable error message returned by the mod.
+    """
+
+    def __init__(self, message: str, *, code: str = "command_failed") -> None:
+        self.code = code
+        self.message = message
+        super().__init__(f"{code}: {message}")
+
+
+class MinecraftRemotePauseError(MinecraftRemoteCommandError):
+    """Raised when the Game Menu stops an input-related command."""
+
+
+class MinecraftRemoteNavigationError(MinecraftRemoteError):
+    """Raised when safe navigation cannot find or make progress on a route."""
+
+
+class MinecraftRemoteTargetError(MinecraftRemoteError):
+    """Raised when a requested block or entity is not the actionable target."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,7 +174,7 @@ class MinecraftRemote:
                         duration=round(time.monotonic() - started, 6),
                         error=repr(error),
                     )
-                    raise
+                    raise self._transport_error(error, "connect") from error
                 self._connection_failed = False
                 self._trace(
                     "connection.opened",
@@ -174,6 +212,27 @@ class MinecraftRemote:
             except Exception as close_error:
                 self._trace("connection.discard_failed", error=repr(close_error))
 
+    @staticmethod
+    def _transport_error(error: Exception, phase: str) -> MinecraftRemoteError:
+        if isinstance(error, MinecraftRemoteError):
+            return error
+        if isinstance(error, (TimeoutError, WebSocketTimeoutException)):
+            return MinecraftRemoteTimeoutError(f"WebSocket {phase} timed out")
+        return MinecraftRemoteConnectionError(f"WebSocket {phase} failed: {error}")
+
+    @staticmethod
+    def _command_error(error: dict[str, Any]) -> MinecraftRemoteCommandError:
+        code = str(error.get("code") or "command_failed")
+        message = str(error.get("message") or "Minecraft rejected the command")
+        if message.strip().casefold() == "game is paused":
+            return MinecraftRemotePauseError(message, code=code)
+        return MinecraftRemoteCommandError(message, code=code)
+
+    @staticmethod
+    def _raise_if_paused(state: dict[str, Any]) -> None:
+        if state.get("pause_screen"):
+            raise MinecraftRemotePauseError("Game is paused")
+
     def _movement_cleanup(self) -> None:
         if self._connection_failed:
             self._trace(
@@ -204,7 +263,10 @@ class MinecraftRemote:
             The command's result object.
 
         Raises:
-            MinecraftRemoteError: If the server returns an error response.
+            MinecraftRemoteCommandError: If the mod rejects the command.
+            MinecraftRemoteTimeoutError: If a socket operation times out.
+            MinecraftRemoteConnectionError: If the WebSocket fails.
+            MinecraftRemoteProtocolError: If the response is malformed.
         """
 
         with self._call_lock:
@@ -226,7 +288,7 @@ class MinecraftRemote:
                 raise
             websocket = self._ws
             if websocket is None:  # Defensive: connect() either succeeds or raises.
-                raise MinecraftRemoteError("WebSocket connection is not available")
+                raise MinecraftRemoteConnectionError("WebSocket connection is not available")
             message = json.dumps(payload, separators=(",", ":"))
             self._trace("socket.send", id=request_id, method=method, message=payload)
             try:
@@ -241,7 +303,7 @@ class MinecraftRemote:
                     error=repr(error),
                 )
                 self._fail_connection("send", error)
-                raise
+                raise self._transport_error(error, "send") from error
 
             while True:
                 try:
@@ -256,7 +318,7 @@ class MinecraftRemote:
                         error=repr(error),
                     )
                     self._fail_connection("receive", error)
-                    raise
+                    raise self._transport_error(error, "receive") from error
                 try:
                     response = json.loads(raw_response)
                 except (TypeError, json.JSONDecodeError) as error:
@@ -268,10 +330,10 @@ class MinecraftRemote:
                         error=repr(error),
                     )
                     self._fail_connection("invalid_json", error)
-                    raise MinecraftRemoteError("Server returned invalid JSON") from error
+                    raise MinecraftRemoteProtocolError("Server returned invalid JSON") from error
                 self._trace("socket.receive", id=request_id, method=method, message=response)
                 if not isinstance(response, dict):
-                    raise MinecraftRemoteError("Server returned a non-object response")
+                    raise MinecraftRemoteProtocolError("Server returned a non-object response")
                 if response.get("id") != request_id:
                     self._trace(
                         "response.ignored",
@@ -290,11 +352,11 @@ class MinecraftRemote:
                         error=error,
                     )
                     if isinstance(error, dict):
-                        raise MinecraftRemoteError(f"{error.get('code')}: {error.get('message')}")
-                    raise MinecraftRemoteError(str(error))
+                        raise self._command_error(error)
+                    raise MinecraftRemoteProtocolError("Server returned an invalid error object")
                 result = response.get("result", {})
                 if not isinstance(result, dict):
-                    raise MinecraftRemoteError("Server returned a non-object result")
+                    raise MinecraftRemoteProtocolError("Server returned a non-object result")
                 self._trace(
                     "request.completed",
                     id=request_id,
@@ -329,8 +391,9 @@ class MinecraftRemote:
             The first state response for which ``pause_screen`` is false.
 
         Raises:
-            MinecraftRemoteError: If the game remains paused through the
-                deadline or a server command fails.
+            MinecraftRemotePauseError: If the game remains paused through the
+                deadline.
+            MinecraftRemoteError: If another client or server error occurs.
         """
 
         deadline = time.monotonic() + timeout
@@ -341,7 +404,9 @@ class MinecraftRemote:
             if not state.get("pause_screen"):
                 return state
             time.sleep(poll_seconds)
-        raise MinecraftRemoteError("Open Minecraft and close the pause menu, then run the command again.")
+        raise MinecraftRemotePauseError(
+            "Open Minecraft and close the pause menu, then run the command again"
+        )
 
     def chat(self, message: str) -> dict[str, Any]:
         """Show a local system message in the Minecraft chat HUD.
@@ -407,7 +472,7 @@ class MinecraftRemote:
 
         target = self.state()["looking_at"]
         if not isinstance(target, dict):
-            raise MinecraftRemoteError("Minecraft returned an invalid crosshair target")
+            raise MinecraftRemoteProtocolError("Minecraft returned an invalid crosshair target")
         return target
 
     def scan_blocks(self, radius: int = 4) -> list[dict[str, Any]]:
@@ -592,8 +657,9 @@ class MinecraftRemote:
             async_: Alias that forces non-blocking estimated movement.
 
         Raises:
-            MinecraftRemoteError: If blocking movement does not reach the
+            MinecraftRemoteTimeoutError: If blocking movement does not reach the
                 requested displacement before the deadline.
+            MinecraftRemotePauseError: If the Game Menu is opened while walking.
         """
 
         blocking = blocking and not async_
@@ -623,10 +689,13 @@ class MinecraftRemote:
             while time.monotonic() < deadline:
                 time.sleep(poll_seconds)
                 result = self.state()
+                self._raise_if_paused(result)
                 moved = self._horizontal_distance(start_position, result["position"])
                 if moved >= target:
                     return result
-            raise MinecraftRemoteError(f"walk_forward timed out after moving {moved:.2f}/{distance:.2f} blocks")
+            raise MinecraftRemoteTimeoutError(
+                f"walk_forward timed out after moving {moved:.2f}/{distance:.2f} blocks"
+            )
         finally:
             self._trace("walk_forward.cleanup", key=key, sprint=sprint)
             self._movement_cleanup()
@@ -788,8 +857,10 @@ class MinecraftRemote:
                 rescan and replan.
 
         Raises:
-            MinecraftRemoteError: If no safe progress route is visible, the
-                target remains unreachable, or the timeout expires.
+            MinecraftRemoteNavigationError: If no safe progress route is
+                visible or the target remains unreachable.
+            MinecraftRemoteTimeoutError: If the navigation deadline expires.
+            MinecraftRemotePauseError: If the Game Menu is opened while walking.
         """
 
         scan_radius = max(2, min(16, int(scan_radius)))
@@ -816,6 +887,7 @@ class MinecraftRemote:
         try:
             while time.monotonic() < deadline:
                 result = self.state()
+                self._raise_if_paused(result)
                 distance = self._horizontal_distance(result["position"], target_position)
                 if distance <= accepted_distance:
                     self._trace("navigation.completed", distance=distance, reason="already_within_distance")
@@ -844,7 +916,7 @@ class MinecraftRemote:
                         scanned_blocks=len(blocks),
                         planning_duration=round(time.monotonic() - planning_started, 6),
                     )
-                    raise MinecraftRemoteError(
+                    raise MinecraftRemoteNavigationError(
                         "navigate_to_block found no safe route in the current scan; "
                         "the target may be blocked, across a cliff, or outside reachable terrain"
                     )
@@ -871,7 +943,7 @@ class MinecraftRemote:
                         endpoint_distance=plan.endpoint_distance,
                         stalled_plans=stalled_plans,
                     )
-                    raise MinecraftRemoteError(
+                    raise MinecraftRemoteNavigationError(
                         f"navigate_to_block could not make safe progress toward ({x}, {y}, {z})"
                     )
 
@@ -907,9 +979,11 @@ class MinecraftRemote:
                         position=result.get("position"),
                     )
 
-            final_distance = self._horizontal_distance(self.state()["position"], target_position)
+            final_state = self.state()
+            self._raise_if_paused(final_state)
+            final_distance = self._horizontal_distance(final_state["position"], target_position)
             self._trace("navigation.timeout", distance=final_distance, target=target)
-            raise MinecraftRemoteError(
+            raise MinecraftRemoteTimeoutError(
                 f"navigate_to_block timed out {final_distance:.2f} blocks from target ({x}, {y}, {z})"
             )
         finally:
@@ -950,6 +1024,7 @@ class MinecraftRemote:
             self.key("forward", True, blocking=False)
             while time.monotonic() < deadline:
                 result = self.state()
+                self._raise_if_paused(result)
                 distance = self._horizontal_distance(result["position"], target)
                 if distance <= stop_distance + tolerance:
                     self._trace("direct_walk.completed", distance=distance)
@@ -979,9 +1054,11 @@ class MinecraftRemote:
                         self.key("jump", True, seconds=0.2, blocking=False)
                 self._steer_toward(desired_yaw, 0.0, steering_seconds, result)
 
-            final_distance = self._horizontal_distance(self.state()["position"], target)
+            final_state = self.state()
+            self._raise_if_paused(final_state)
+            final_distance = self._horizontal_distance(final_state["position"], target)
             self._trace("direct_walk.timeout", distance=final_distance)
-            raise MinecraftRemoteError(
+            raise MinecraftRemoteTimeoutError(
                 f"walk_to_block timed out {final_distance:.2f} blocks from target ({x}, {y}, {z})"
             )
         finally:
@@ -1021,6 +1098,7 @@ class MinecraftRemote:
 
             while waypoint_index < len(path) and time.monotonic() < deadline:
                 result = self.state()
+                self._raise_if_paused(result)
                 if self._horizontal_distance(result["position"], target) <= accepted_distance:
                     return result, True
 
@@ -1205,8 +1283,10 @@ class MinecraftRemote:
 
         Raises:
             ValueError: If coordinates are incomplete or timing values invalid.
-            MinecraftRemoteError: If no requested block is under the
-                crosshair, the game is paused, or the timeout expires.
+            MinecraftRemoteTargetError: If no requested block is under the
+                crosshair.
+            MinecraftRemotePauseError: If the Game Menu is opened while mining.
+            MinecraftRemoteTimeoutError: If the block is not gone by the deadline.
         """
 
         coordinates = (x, y, z)
@@ -1227,7 +1307,7 @@ class MinecraftRemote:
             state = self.state()
             visible = state.get("looking_at", {})
             if not isinstance(visible, dict) or visible.get("type") != "block":
-                raise MinecraftRemoteError("Look at a block before calling mine_block()")
+                raise MinecraftRemoteTargetError("Look at a block before calling mine_block()")
             target_coordinates = (
                 int(visible["x"]),
                 int(visible["y"]),
@@ -1237,7 +1317,7 @@ class MinecraftRemote:
         visible = state.get("looking_at", {})
         if not self._is_block_target(visible, target_coordinates):
             tx, ty, tz = target_coordinates
-            raise MinecraftRemoteError(
+            raise MinecraftRemoteTargetError(
                 f"Block ({tx}, {ty}, {tz}) is not reachable under the crosshair"
             )
 
@@ -1258,10 +1338,10 @@ class MinecraftRemote:
             state = self.attack()
             while self._is_block_target(state.get("looking_at", {}), target_coordinates):
                 if state.get("pause_screen"):
-                    raise MinecraftRemoteError("Game is paused")
+                    raise MinecraftRemotePauseError("Game is paused")
                 if time.monotonic() >= deadline:
                     self._trace("mining.timeout", target=target_record)
-                    raise MinecraftRemoteError(
+                    raise MinecraftRemoteTimeoutError(
                         f"mine_block timed out while breaking block "
                         f"({target_coordinates[0]}, {target_coordinates[1]}, {target_coordinates[2]})"
                     )

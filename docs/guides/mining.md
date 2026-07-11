@@ -27,7 +27,8 @@ The helper:
 4. returns after that exact coordinate is no longer a block target; and
 5. releases managed input even if an error occurs.
 
-If the crosshair points at empty space or an entity, `mine_block()` raises `MinecraftRemoteError` instead of guessing.
+If the crosshair points at empty space or an entity, `mine_block()` raises
+`MinecraftRemoteTargetError` instead of guessing.
 
 ## See the target before mining
 
@@ -57,13 +58,13 @@ mc.mine_block(x=12, y=64, z=-8)
 The camera first aims at the block center. Mining begins only if the exact coordinate is under the crosshair. A wall or another block in front of the target therefore causes a clear error instead of mining the obstruction.
 
 ```python
-from minecraft_remote import MinecraftRemoteError
+from minecraft_remote import MinecraftRemoteTargetError
 
 
 try:
     mc.mine_block(12, 64, -8, timeout=15)
-except MinecraftRemoteError as error:
-    print(f"Could not mine the block: {error}")
+except MinecraftRemoteTargetError as error:
+    print(f"Could not reach the block: {error}")
 ```
 
 All three coordinates must be supplied together. `mc.mine_block(12, 64)` is rejected because it is ambiguous.
@@ -149,16 +150,19 @@ print(mc.player_x, mc.player_y, mc.player_z)
 Unbreakable blocks, an unsuitable game mode, a slow tool, lag, or a changed target can prevent completion. Always keep a finite timeout:
 
 ```python
-from minecraft_remote import MinecraftRemote, MinecraftRemoteError
+from minecraft_remote import MinecraftRemote, MinecraftRemoteTimeoutError
 
 
 with MinecraftRemote(debug=True) as mc:
     try:
         mc.resume_game()
         mc.mine_block(timeout=8)
-    except MinecraftRemoteError as error:
-        print(f"Mining stopped: {error}")
+    except MinecraftRemoteTimeoutError as error:
+        print(f"The block did not break in time: {error}")
 ```
+
+This deliberately does not catch `MinecraftRemotePauseError`, so opening the
+Game Menu still stops the surrounding automation.
 
 Debug mode records `mining.started`, `mining.completed`, `mining.timeout`, and cleanup events alongside the socket messages.
 

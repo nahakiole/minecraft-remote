@@ -8,7 +8,16 @@ import unittest
 from collections import deque
 from unittest.mock import call, patch
 
-from minecraft_remote import MinecraftRemote, MinecraftRemoteError, PlayerPosition
+from minecraft_remote import (
+    MinecraftRemote,
+    MinecraftRemoteCommandError,
+    MinecraftRemoteError,
+    MinecraftRemoteNavigationError,
+    MinecraftRemotePauseError,
+    MinecraftRemoteTargetError,
+    MinecraftRemoteTimeoutError,
+    PlayerPosition,
+)
 
 
 class FakeWebSocket:
@@ -99,7 +108,7 @@ class MinecraftRemoteTests(unittest.TestCase):
             patch.object(MinecraftRemote, "look_at", return_value=obstructed) as look_at,
             patch.object(MinecraftRemote, "key") as key,
         ):
-            with self.assertRaisesRegex(MinecraftRemoteError, "not reachable"):
+            with self.assertRaisesRegex(MinecraftRemoteTargetError, "not reachable"):
                 client.mine_block(4, 64, 5, look_seconds=0.3)
 
         look_at.assert_called_once_with(4, 64, 5, seconds=0.3)
@@ -162,9 +171,10 @@ class MinecraftRemoteTests(unittest.TestCase):
         websocket = TimeoutWebSocket()
         client = MinecraftRemote()
         with patch("minecraft_remote.client.create_connection", return_value=websocket):
-            with self.assertRaisesRegex(TimeoutError, "no response"):
+            with self.assertRaisesRegex(MinecraftRemoteTimeoutError, "receive timed out") as raised:
                 client.ping()
 
+        self.assertIsInstance(raised.exception, TimeoutError)
         self.assertIsNone(client._ws)
         self.assertTrue(client._connection_failed)
         self.assertTrue(websocket.closed)
@@ -203,8 +213,79 @@ class MinecraftRemoteTests(unittest.TestCase):
                 }))
 
         with patch("minecraft_remote.client.create_connection", return_value=ErrorWebSocket()):
-            with self.assertRaisesRegex(MinecraftRemoteError, "command_failed: Game is paused"):
+            with self.assertRaisesRegex(MinecraftRemotePauseError, "command_failed: Game is paused") as raised:
                 MinecraftRemote().key("forward")
+
+        self.assertIsInstance(raised.exception, MinecraftRemoteCommandError)
+        self.assertIsInstance(raised.exception, MinecraftRemoteError)
+        self.assertEqual(raised.exception.code, "command_failed")
+        self.assertEqual(raised.exception.message, "Game is paused")
+
+    def test_generic_server_rejection_preserves_code_and_message(self) -> None:
+        class ErrorWebSocket(FakeWebSocket):
+            def send(self, message: str) -> None:
+                request = json.loads(message)
+                self.responses.append(json.dumps({
+                    "id": request["id"],
+                    "error": {"code": "invalid_params", "message": "slot must be a number"},
+                }))
+
+        with patch("minecraft_remote.client.create_connection", return_value=ErrorWebSocket()):
+            with self.assertRaises(MinecraftRemoteCommandError) as raised:
+                MinecraftRemote().call("select_hotbar", slot="first")
+
+        self.assertEqual(raised.exception.code, "invalid_params")
+        self.assertEqual(raised.exception.message, "slot must be a number")
+        self.assertEqual(str(raised.exception), "invalid_params: slot must be a number")
+
+    def test_walk_forward_pause_is_not_reported_as_timeout(self) -> None:
+        moving = {
+            "position": {"x": 0.0, "y": 64.0, "z": 0.0},
+            "pause_screen": False,
+        }
+        paused = {
+            "position": {"x": 0.0, "y": 64.0, "z": 0.0},
+            "pause_screen": True,
+        }
+        client = MinecraftRemote()
+
+        with (
+            patch.object(MinecraftRemote, "state", side_effect=[moving, paused]),
+            patch.object(MinecraftRemote, "key"),
+            patch.object(MinecraftRemote, "_movement_cleanup") as cleanup,
+            patch("minecraft_remote.client.time.sleep"),
+        ):
+            with self.assertRaises(MinecraftRemotePauseError) as raised:
+                client.walk_forward(3, timeout=1)
+
+        self.assertNotIsInstance(raised.exception, MinecraftRemoteTimeoutError)
+        cleanup.assert_called_once_with()
+
+    def test_walk_forward_deadline_has_specific_timeout_type(self) -> None:
+        state = {
+            "position": {"x": 0.0, "y": 64.0, "z": 0.0},
+            "pause_screen": False,
+        }
+        client = MinecraftRemote()
+
+        with (
+            patch.object(MinecraftRemote, "state", return_value=state),
+            patch.object(MinecraftRemote, "key"),
+            patch.object(MinecraftRemote, "_movement_cleanup"),
+        ):
+            with self.assertRaises(MinecraftRemoteTimeoutError) as raised:
+                client.walk_forward(3, timeout=0)
+
+        self.assertIsInstance(raised.exception, TimeoutError)
+
+    def test_specialized_errors_remain_catchable_by_base_class(self) -> None:
+        for error in (
+            MinecraftRemoteTimeoutError("late"),
+            MinecraftRemotePauseError("paused"),
+            MinecraftRemoteNavigationError("blocked"),
+            MinecraftRemoteTargetError("wrong target"),
+        ):
+            self.assertIsInstance(error, MinecraftRemoteError)
 
     def test_nonblocking_walk_does_not_move_inside_stop_distance(self) -> None:
         state = {"position": {"x": 10.5, "y": 64.0, "z": -2.5}}
