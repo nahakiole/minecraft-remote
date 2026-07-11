@@ -131,7 +131,7 @@ name = "my-minecraft-bot"
 version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = [
-    "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.7.1.zip",
+    "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.7.2.zip",
 ]
 
 [project.scripts]

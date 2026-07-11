@@ -167,6 +167,11 @@ sideways or in a circle no longer counts as useful progress. When progress
 stops, the navigator tries one short jump, then releases input, rescans the
 terrain, and replans if the jump did not help.
 
+Camera interpolation runs inside the mod at roughly one update per rendered
+frame. Python sends one timed yaw/pitch target per steering interval, and a new
+target continues from the camera's current angle. This avoids visible 10 Hz
+camera jumps without flooding the WebSocket with animation frames.
+
 Use the explicit navigator when you want to tune those decisions:
 
 ```python
@@ -322,7 +327,9 @@ if __name__ == "__main__":
     main()
 ```
 
-Both animate by default. Set `seconds=0` for an immediate change:
+All three helpers animate inside the mod by default and follow the shortest yaw
+direction. Set `seconds=0` for an immediate change. The older `steps` argument
+is retained for source compatibility but no longer controls interpolation:
 
 ```python
 from minecraft_remote import MinecraftRemote

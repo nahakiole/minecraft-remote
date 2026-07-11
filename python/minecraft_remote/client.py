@@ -1245,8 +1245,8 @@ class MinecraftRemote:
             yaw: Relative horizontal rotation in degrees.
             pitch: Relative vertical rotation in degrees.
             seconds: Animation duration; zero applies the final angle directly.
-            steps: Number of interpolation frames. Defaults to approximately
-                20 frames per second.
+            steps: Deprecated compatibility parameter. The mod now controls
+                interpolation cadence on the Minecraft client thread.
         """
 
         state = self.state()
@@ -1267,7 +1267,8 @@ class MinecraftRemote:
             yaw: Absolute horizontal rotation in degrees.
             pitch: Absolute vertical rotation, clamped to ``-90..90``.
             seconds: Animation duration; zero applies the angle directly.
-            steps: Number of interpolation frames.
+            steps: Deprecated compatibility parameter. The mod now controls
+                interpolation cadence.
         """
 
         return self._animate_look(yaw, self._clamp_pitch(pitch), seconds=seconds, steps=steps)
@@ -1291,7 +1292,8 @@ class MinecraftRemote:
             seconds: Animation duration.
             center: Add 0.5 to every coordinate to target a block center.
             eye_height: Camera height above the returned player position.
-            steps: Number of interpolation frames.
+            steps: Deprecated compatibility parameter. The mod now controls
+                interpolation cadence.
 
         Note:
             Geometric aim does not guarantee line of sight. Inspect
@@ -1491,26 +1493,18 @@ class MinecraftRemote:
         if seconds <= 0:
             return self.call("set_look", yaw=yaw, pitch=pitch)
 
-        state = start_state if start_state is not None else self.state()
-        start_yaw = float(state["yaw"])
-        start_pitch = float(state["pitch"])
-        yaw_delta = self._shortest_angle_delta(start_yaw, yaw)
-        pitch_delta = pitch - start_pitch
-        frame_count = steps if steps is not None else max(2, round(seconds * 20))
-        frame_count = max(1, frame_count)
-        delay = seconds / frame_count
-
-        result = state
-        for frame in range(1, frame_count + 1):
-            progress = self._smoothstep(frame / frame_count)
-            result = self.call(
-                "set_look",
-                yaw=start_yaw + yaw_delta * progress,
-                pitch=start_pitch + pitch_delta * progress,
-            )
-            if frame < frame_count:
-                time.sleep(delay)
-        return result
+        # ``steps`` and ``start_state`` remain in the private signature so
+        # public compatibility parameters do not break callers. Interpolation
+        # now happens continuously in the mod rather than through socket frames.
+        _ = steps, start_state
+        started = time.monotonic()
+        self.call("set_look", yaw=yaw, pitch=pitch, seconds=seconds)
+        # Allow one scheduler frame for the mod to apply the exact final angle
+        # before returning the state to synchronous Python callers.
+        remaining = seconds + 0.02 - (time.monotonic() - started)
+        if remaining > 0:
+            time.sleep(remaining)
+        return self.state()
 
     def _steer_toward(
         self,
@@ -1539,7 +1533,7 @@ class MinecraftRemote:
             from_pitch=start_pitch,
             to_pitch=next_pitch,
         )
-        result = self.call("set_look", yaw=next_yaw, pitch=next_pitch)
+        result = self.call("set_look", yaw=next_yaw, pitch=next_pitch, seconds=seconds)
         remaining = seconds - (time.monotonic() - started)
         if remaining > 0:
             time.sleep(remaining)
@@ -1562,10 +1556,6 @@ class MinecraftRemote:
     @staticmethod
     def _shortest_angle_delta(start: float, target: float) -> float:
         return (target - start + 180.0) % 360.0 - 180.0
-
-    @staticmethod
-    def _smoothstep(value: float) -> float:
-        return value * value * (3.0 - 2.0 * value)
 
     @staticmethod
     def _clamp_pitch(pitch: float) -> float:

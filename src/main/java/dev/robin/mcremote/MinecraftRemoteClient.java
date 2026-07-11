@@ -16,7 +16,8 @@ public final class MinecraftRemoteClient implements ClientModInitializer {
         Minecraft client = Minecraft.getInstance();
         RemoteConfig config = RemoteConfig.load();
         InputController inputController = new InputController(client);
-        RemoteCommandHandler commandHandler = new RemoteCommandHandler(client, inputController);
+        LookController lookController = new LookController(client);
+        RemoteCommandHandler commandHandler = new RemoteCommandHandler(client, inputController, lookController);
 
         if (!config.enabled()) {
             LOGGER.info("Minecraft Remote WebSocket server is disabled in config.");

@@ -473,7 +473,27 @@ class MinecraftRemoteTests(unittest.TestCase):
         ):
             client._steer_toward(90.0, 0.0, 0.1, state)
 
-        call_method.assert_called_once_with("set_look", yaw=24.0, pitch=0.0)
+        call_method.assert_called_once_with("set_look", yaw=24.0, pitch=0.0, seconds=0.1)
+        sleep.assert_called_once()
+
+    def test_animated_look_uses_one_mod_side_interpolation_request(self) -> None:
+        state = {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 90.0, "pitch": -10.0}
+        client = MinecraftRemote()
+
+        with (
+            patch.object(MinecraftRemote, "call", return_value=state) as call_method,
+            patch("minecraft_remote.client.time.sleep") as sleep,
+        ):
+            result = client.set_look(90.0, -10.0, seconds=0.4, steps=2)
+
+        self.assertIs(result, state)
+        self.assertEqual(
+            call_method.call_args_list,
+            [
+                call("set_look", yaw=90.0, pitch=-10.0, seconds=0.4),
+                call("state"),
+            ],
+        )
         sleep.assert_called_once()
 
 

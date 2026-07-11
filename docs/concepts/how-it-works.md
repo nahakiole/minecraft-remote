@@ -20,6 +20,11 @@ Minecraft Remote Fabric mod
 
 The mod starts when the Minecraft client starts. Unless disabled in its configuration, it listens on `127.0.0.1:8765`. Commands that inspect or alter Minecraft are scheduled on Minecraft's client thread so they use the game's own state and input systems.
 
+Timed camera commands are interpolated by the mod rather than by repeated
+Python requests. This keeps walking turns smooth even when socket timing is not
+perfect. Opening the pause menu, calling `release_all`, or disconnecting the
+client cancels an active camera animation together with managed input.
+
 The server does not start a world for you. Minecraft must be running with the mod loaded, and most commands require an open single-player world.
 
 ## The Python client

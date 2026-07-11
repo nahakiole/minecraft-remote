@@ -82,6 +82,6 @@ Before a release, keep these versions aligned:
 
 - `gradle.properties` → `mod_version`
 - `pyproject.toml` → `[project].version`
-- the Git tag, such as `v0.7.1`
+- the Git tag, such as `v0.7.2`
 
 Run all checks against the exact release commit before creating the tag.

@@ -27,10 +27,12 @@ import java.util.concurrent.CompletableFuture;
 public final class RemoteCommandHandler {
     private final Minecraft client;
     private final InputController inputController;
+    private final LookController lookController;
 
-    public RemoteCommandHandler(Minecraft client, InputController inputController) {
+    public RemoteCommandHandler(Minecraft client, InputController inputController, LookController lookController) {
         this.client = client;
         this.inputController = inputController;
+        this.lookController = lookController;
     }
 
     public CompletableFuture<JsonObject> handle(String method, JsonObject params) {
@@ -42,6 +44,7 @@ public final class RemoteCommandHandler {
                 }
                 if (shouldStopForPause(method) && isPauseScreenOpen()) {
                     inputController.releaseAll();
+                    lookController.cancel();
                     throw new IllegalStateException("Game is paused");
                 }
                 future.complete(handleOnClientThread(method, params));
@@ -53,7 +56,10 @@ public final class RemoteCommandHandler {
     }
 
     public void releaseAllInputs() {
-        client.execute(inputController::releaseAll);
+        client.execute(() -> {
+            inputController.releaseAll();
+            lookController.cancel();
+        });
     }
 
     private JsonObject handleOnClientThread(String method, JsonObject params) {
@@ -303,6 +309,7 @@ public final class RemoteCommandHandler {
 
     private JsonObject releaseAll() {
         inputController.releaseAll();
+        lookController.cancel();
         return ok();
     }
 
@@ -310,16 +317,24 @@ public final class RemoteCommandHandler {
         LocalPlayer player = requirePlayer();
         float yawDelta = (float) doubleValue(params, "yaw", 0.0);
         float pitchDelta = (float) doubleValue(params, "pitch", 0.0);
-        player.setYRot(player.getYRot() + yawDelta);
-        player.setXRot(clamp(player.getXRot() + pitchDelta, -90.0f, 90.0f));
+        long durationMillis = Math.max(0L, Math.round(doubleValue(params, "seconds", 0.0) * 1000.0));
+        lookController.setLook(
+            player.getYRot() + yawDelta,
+            clamp(player.getXRot() + pitchDelta, -90.0f, 90.0f),
+            durationMillis
+        );
         refreshHitResult();
         return state();
     }
 
     private JsonObject setLook(JsonObject params) {
         LocalPlayer player = requirePlayer();
-        player.setYRot((float) doubleValue(params, "yaw", player.getYRot()));
-        player.setXRot(clamp((float) doubleValue(params, "pitch", player.getXRot()), -90.0f, 90.0f));
+        long durationMillis = Math.max(0L, Math.round(doubleValue(params, "seconds", 0.0) * 1000.0));
+        lookController.setLook(
+            (float) doubleValue(params, "yaw", player.getYRot()),
+            clamp((float) doubleValue(params, "pitch", player.getXRot()), -90.0f, 90.0f),
+            durationMillis
+        );
         refreshHitResult();
         return state();
     }

@@ -64,7 +64,7 @@ Python SDK to a uv project and let it download the matching prebuilt mod:
 ```sh
 uv init --bare minecraft-python
 cd minecraft-python
-uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.7.1.zip"
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.7.2.zip"
 uv run minecraft-remote install
 ```
 
@@ -106,7 +106,7 @@ python -m pip install -e .
 Or install directly from GitHub at a release tag:
 
 ```sh
-python -m pip install "https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.7.1.zip"
+python -m pip install "https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.7.2.zip"
 ```
 
 To preview the Material for MkDocs documentation locally:
@@ -266,6 +266,9 @@ Waypoint following recognizes safely passed corners and measures progress
 toward the active waypoint instead of counting circular or sideways movement.
 After a stall it tries one short jump, then rescans and replans.
 
+Timed camera targets are interpolated inside the mod at frame-like cadence, so
+walking turns no longer depend on visibly discrete Python socket updates.
+
 Enable socket and navigation tracing when diagnosing a slow or stuck action:
 
 ```python
@@ -332,10 +335,10 @@ When creating a new git tag, keep both package versions in sync with the tag:
 - `gradle.properties`: `mod_version`
 - `pyproject.toml`: `[project].version`
 
-For example, before tagging `v0.7.1`, set both versions to `0.7.1`, commit that change, push `main`, then push the tag:
+For example, before tagging `v0.7.2`, set both versions to `0.7.2`, commit that change, push `main`, then push the tag:
 
 ```sh
-git tag v0.7.1
+git tag v0.7.2
 git push origin main
-git push origin v0.7.1
+git push origin v0.7.2
 ```

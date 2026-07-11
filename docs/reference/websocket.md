@@ -77,10 +77,13 @@ See [Data model](../concepts/data-model.md) for entry fields and examples.
 | --- | --- | --- |
 | `key` | `key`, `down = true`, `seconds = 0` | `{"ok": true}` |
 | `release_all` | none | `{"ok": true}` |
-| `look` | relative `yaw`, relative `pitch` | Updated state |
-| `set_look` | absolute `yaw`, absolute `pitch` | Updated state |
+| `look` | relative `yaw`, relative `pitch`, optional `seconds = 0` | State when accepted |
+| `set_look` | absolute `yaw`, absolute `pitch`, optional `seconds = 0` | State when accepted |
 
-The raw `look` command changes angles immediately. The Python `look()` helper reads state and sends a sequence of `set_look` commands to animate the same relative change.
+With `seconds=0`, raw look commands change angles immediately. A positive
+duration starts mod-side smooth interpolation along the shortest yaw path. The
+Python `look()`, `set_look()`, and `look_at()` helpers send one timed target and
+wait for it instead of generating many socket frames.
 
 A raw key request:
 
