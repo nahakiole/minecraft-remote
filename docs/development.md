@@ -27,11 +27,15 @@ The unit suite also validates every fenced Python example:
 PYTHONPATH=python .venv/bin/python -m unittest tests.test_docs -v
 ```
 
-Every Python block must be a complete, import-safe script. It imports
-`MinecraftRemote`, opens the client as `mc` inside `main()`, keeps reusable
-functions and classes at module level, and calls `main()` behind an
-`if __name__ == "__main__"` guard. The test also parses each block and reports
-undefined global names.
+Every Python block must be a complete script in one of two forms:
+
+- **Easy mode**, for beginner pages: it imports `mc` from
+  `minecraft_remote.easy` and then uses it in plain top-level commands.
+- **Full form**, for everything else: it imports `MinecraftRemote`, opens the
+  client as `mc` inside `main()`, keeps reusable functions and classes at
+  module level, and calls `main()` behind an `if __name__ == "__main__"` guard.
+
+The test also parses each block and reports undefined global names.
 
 ## Publishing
 

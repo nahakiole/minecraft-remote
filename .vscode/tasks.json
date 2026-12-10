@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Minecraft: check the connection (doctor)", "type": "shell", "command": "uv run minecraft-remote doctor", "problemMatcher": [] },
+    { "label": "Minecraft: run all tests", "type": "shell", "command": "uv run --locked python -m unittest discover -s tests", "group": "test", "problemMatcher": [] },
+    { "label": "Minecraft: build the mod", "type": "shell", "command": "JAVA_HOME=$HOME/.sdkman/candidates/java/25.0.3-tem ./gradlew build", "group": "build", "problemMatcher": [] },
+    { "label": "Minecraft: build and install the mod (then restart Minecraft)", "type": "shell", "command": "JAVA_HOME=$HOME/.sdkman/candidates/java/25.0.3-tem ./gradlew build && cp -f build/libs/minecraft-remote-*.jar \"$HOME/Library/Application Support/minecraft/mods/\"", "problemMatcher": [] },
+    { "label": "Docs: preview", "type": "shell", "command": "uv run --extra docs mkdocs serve", "isBackground": true, "problemMatcher": [] }
+  ]
+}

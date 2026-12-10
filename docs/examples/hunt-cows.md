@@ -44,8 +44,8 @@ known position, scans again, and aims at the new position. A timeout while
 approaching a stale position is treated as partial progress: the script scans
 for the same runtime ID and continues until the overall hunt deadline.
 
-The surface route permits ordinary one-block downhill steps with `max_drop=1`
-while cliff avoidance remains enabled. Setting `max_drop=0` would prevent all
+The surface route permits only one-block downhill steps with `max_drop=1`
+(the navigator's default is 2) while cliff avoidance remains enabled. Setting `max_drop=0` would prevent all
 downhill steps, not only dangerous drops.
 
 Before attacking, it requires:

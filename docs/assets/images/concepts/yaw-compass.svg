@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" font-family="sans-serif" role="img" aria-labelledby="yaw-title yaw-desc">
+  <title id="yaw-title">Yaw: the number for the direction you face</title>
+  <desc id="yaw-desc">A compass seen from above with north at the top. Facing south is yaw 0, west is yaw 90, north is yaw 180 or minus 180, and east is yaw minus 90. A curved arrow going clockwise says: turn right, yaw gets bigger.</desc>
+  <defs>
+    <marker id="yaw-head" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="15" refY="9" orient="auto">
+      <path d="M0,0 L18,9 L0,18 z" fill="#e65100"/>
+    </marker>
+    <marker id="yaw-face" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto">
+      <path d="M0,0 L16,8 L0,16 z" fill="#1b5e20"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="598" height="598" rx="20" ry="20" fill="#f4faf4" stroke="#a5d6a7" stroke-width="2"/>
+
+  <text x="300" y="42" text-anchor="middle" font-size="22" font-weight="bold" fill="#1b5e20">Which way are you facing? (seen from above)</text>
+
+  <!-- Compass ring and axis lines -->
+  <circle cx="300" cy="330" r="165" fill="#e8f5e9" stroke="#2e7d32" stroke-width="3"/>
+  <g stroke="#81c784" stroke-width="2" stroke-dasharray="6 6">
+    <line x1="300" y1="165" x2="300" y2="495"/>
+    <line x1="135" y1="330" x2="465" y2="330"/>
+  </g>
+
+  <!-- Big letters inside the ring -->
+  <g font-size="26" font-weight="bold" fill="#1b5e20" text-anchor="middle">
+    <text x="300" y="206">N</text>
+    <text x="300" y="474">S</text>
+    <text x="436" y="339">E</text>
+    <text x="164" y="339">W</text>
+  </g>
+
+  <!-- Player marker, facing south (yaw 0) -->
+  <line x1="300" y1="330" x2="300" y2="410" stroke="#1b5e20" stroke-width="5" stroke-linecap="round" marker-end="url(#yaw-face)"/>
+  <circle cx="300" cy="330" r="26" fill="#2e7d32" stroke="#1b5e20" stroke-width="2"/>
+  <text x="300" y="335" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">you</text>
+
+  <!-- Direction names, axis hints and yaw values outside the ring -->
+  <g fill="#1b5e20" font-size="18" font-weight="bold">
+    <text x="300" y="100" text-anchor="middle">North (−z)</text>
+    <text x="300" y="528" text-anchor="middle">South (+z)</text>
+    <text x="475" y="322" text-anchor="start">East (+x)</text>
+    <text x="125" y="322" text-anchor="end">West (−x)</text>
+  </g>
+  <g fill="#263238" font-size="16">
+    <text x="300" y="124" text-anchor="middle">yaw 180 or −180</text>
+    <text x="300" y="551" text-anchor="middle">yaw 0</text>
+    <text x="475" y="346" text-anchor="start">yaw −90</text>
+    <text x="125" y="346" text-anchor="end">yaw 90</text>
+  </g>
+
+  <!-- Turn right: clockwise arrow from west towards north -->
+  <path d="M 127.8 249.7 A 190 190 0 0 1 219.7 157.8" fill="none" stroke="#e65100" stroke-width="5" stroke-linecap="round" marker-end="url(#yaw-head)"/>
+  <g fill="#e65100" font-size="16" font-weight="bold">
+    <text x="28" y="152">turn right:</text>
+    <text x="28" y="173">yaw gets bigger</text>
+  </g>
+
+  <text x="300" y="584" text-anchor="middle" font-size="15" fill="#263238">Turning left goes the other way, so yaw gets smaller.</text>
+</svg>

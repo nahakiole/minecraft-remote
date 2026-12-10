@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450" font-family="sans-serif" role="img" aria-labelledby="xyz-title xyz-desc">
+  <title id="xyz-title">The x, y and z directions in Minecraft</title>
+  <desc id="xyz-desc">One grass-coloured block drawn in 3D. Three arrows start at its back corner: x points east, y points up, and z points south.</desc>
+  <defs>
+    <marker id="xyz-head" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="15" refY="9" orient="auto">
+      <path d="M0,0 L18,9 L0,18 z" fill="#e65100"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="598" height="448" rx="20" ry="20" fill="#f4faf4" stroke="#a5d6a7" stroke-width="2"/>
+
+  <text x="300" y="42" text-anchor="middle" font-size="22" font-weight="bold" fill="#1b5e20">Three directions: x, y and z</text>
+
+  <!-- Arrows first: the block is drawn on top, so they appear to come out of its corners. -->
+  <g stroke="#e65100" stroke-width="5" stroke-linecap="round" fill="none">
+    <line x1="300" y1="230" x2="495" y2="342.6" marker-end="url(#xyz-head)"/>
+    <line x1="300" y1="230" x2="300" y2="78" marker-end="url(#xyz-head)"/>
+    <line x1="300" y1="230" x2="105" y2="342.6" marker-end="url(#xyz-head)"/>
+  </g>
+
+  <!-- One block -->
+  <g stroke="#1b5e20" stroke-width="2.5" stroke-linejoin="round">
+    <polygon points="300,230 387,180 300,130 213,180" fill="#81c784"/>
+    <polygon points="213,180 300,230 300,330 213,280" fill="#4caf50"/>
+    <polygon points="300,230 387,180 387,280 300,330" fill="#2e7d32"/>
+  </g>
+
+  <!-- Labels -->
+  <g font-size="18" font-weight="bold" fill="#1b5e20">
+    <text x="318" y="94">+y  up</text>
+    <text x="480" y="382" text-anchor="middle">+x  east</text>
+    <text x="120" y="382" text-anchor="middle">+z  south</text>
+  </g>
+
+  <g font-size="15" fill="#263238" text-anchor="middle">
+    <text x="300" y="414">Walk east and x gets bigger. Walk south and z gets bigger.</text>
+    <text x="300" y="434">Going west, north or down makes the number smaller.</text>
+  </g>
+</svg>

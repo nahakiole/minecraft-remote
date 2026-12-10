@@ -6,7 +6,9 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
+from . import doctor
 from .installer import ModInstallError, install_mod
+from .starter import DEFAULT_FILENAME, StarterExistsError, write_starter
 
 
 def parser() -> argparse.ArgumentParser:
@@ -40,7 +42,59 @@ def parser() -> argparse.ArgumentParser:
         metavar="TAG",
         help="install an explicit release tag, for example v0.7.3",
     )
+
+    new = commands.add_parser("new", help="create a starter Python program in this folder")
+    new.add_argument(
+        "filename",
+        nargs="?",
+        default=DEFAULT_FILENAME,
+        help=f"name of the program file (default: {DEFAULT_FILENAME})",
+    )
+    new.add_argument("--force", action="store_true", help="replace the file if it already exists")
+
+    check = commands.add_parser("doctor", help="check that Minecraft, Fabric, and the mod are ready")
+    check.add_argument(
+        "--minecraft-dir",
+        type=Path,
+        help="custom Minecraft folder; defaults to the normal folder for this operating system",
+    )
+    check.add_argument(
+        "--url",
+        default=doctor.DEFAULT_URL,
+        help=f"address of the mod (default: {doctor.DEFAULT_URL})",
+    )
     return root
+
+
+def run_new(filename: str, force: bool) -> int:
+    path = Path(filename)
+    try:
+        result = write_starter(path, force=force)
+    except StarterExistsError as error:
+        print(f"{error} I did not change it.")
+        print("Pick another name, for example: uv run minecraft-remote new my_program.py")
+        print(f"Or replace it: uv run minecraft-remote new {filename} --force")
+        return 1
+    except OSError as error:
+        print(f"I could not write {path}: {error.strerror or error}")
+        return 1
+
+    action = "Replaced" if result.overwritten else "Created"
+    print(f"{action} {path}.")
+    print(f"Next: open a single-player world in Minecraft, then run: uv run {filename}")
+    print("Press Escape in Minecraft to stop the program.")
+    return 0
+
+
+def run_doctor(minecraft_dir: Path | None, url: str) -> int:
+    print("Checking your Minecraft Remote setup...")
+    results = doctor.run_checks(__version__, minecraft_dir=minecraft_dir, url=url)
+    for result in results:
+        for line in doctor.format_result(result):
+            print(line)
+    print()
+    print(doctor.summary(results))
+    return 1 if any(result.is_problem for result in results) else 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -68,6 +122,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("Next: start Minecraft with its Fabric profile and open a single-player world.")
         return 0
 
+    if arguments.command == "new":
+        return run_new(arguments.filename, arguments.force)
+    if arguments.command == "doctor":
+        return run_doctor(arguments.minecraft_dir, arguments.url)
     return 2
 
 

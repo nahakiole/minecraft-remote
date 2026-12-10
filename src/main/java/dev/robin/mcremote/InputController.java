@@ -18,6 +18,7 @@ public final class InputController {
         return thread;
     });
     private final Map<String, ScheduledFuture<?>> releaseTasks = new HashMap<>();
+    private final Map<String, Integer> tickReleases = new HashMap<>();
 
     public InputController(Minecraft client) {
         this.client = client;
@@ -28,14 +29,66 @@ public final class InputController {
         mapping.setDown(down);
         cancelRelease(key);
         if (down && holdMillis > 0) {
+            if (installTickHook()) {
+                // Count game ticks, so a timed press always moves the player
+                // the same distance, however fast the game is drawing.
+                tickReleases.put(key, (int) Math.max(1L, Math.round(holdMillis / 50.0)));
+            }
+            // Wall-clock release: the only timer without a player, and a
+            // backstop when ticks stand still (a paused game).
+            long backstop = tickReleases.containsKey(key) ? holdMillis + 1500L : holdMillis;
             releaseTasks.put(key, scheduler.schedule(
                 () -> client.execute(() -> {
                     keyMapping(key).setDown(false);
                     releaseTasks.remove(key);
+                    tickReleases.remove(key);
                 }),
-                holdMillis,
+                backstop,
                 TimeUnit.MILLISECONDS
             ));
+        }
+    }
+
+    /** Runs once per game tick, just before Minecraft reads the movement keys. */
+    private void onInputTick() {
+        if (tickReleases.isEmpty()) {
+            return;
+        }
+        java.util.Iterator<Map.Entry<String, Integer>> entries = tickReleases.entrySet().iterator();
+        while (entries.hasNext()) {
+            Map.Entry<String, Integer> entry = entries.next();
+            if (entry.getValue() <= 0) {
+                keyMapping(entry.getKey()).setDown(false);
+                ScheduledFuture<?> task = releaseTasks.remove(entry.getKey());
+                if (task != null) {
+                    task.cancel(false);
+                }
+                entries.remove();
+            } else {
+                entry.setValue(entry.getValue() - 1);
+            }
+        }
+    }
+
+    private boolean installTickHook() {
+        if (client.player == null) {
+            return false;
+        }
+        if (!(client.player.input instanceof TickCountingInput)) {
+            client.player.input = new TickCountingInput(client.options);
+        }
+        return true;
+    }
+
+    private final class TickCountingInput extends net.minecraft.client.player.KeyboardInput {
+        private TickCountingInput(net.minecraft.client.Options options) {
+            super(options);
+        }
+
+        @Override
+        public void tick() {
+            onInputTick();
+            super.tick();
         }
     }
 
@@ -44,6 +97,7 @@ public final class InputController {
             task.cancel(false);
         }
         releaseTasks.clear();
+        tickReleases.clear();
         String[] keys = {
             "forward", "back", "left", "right", "jump", "sneak", "sprint",
             "attack", "use", "drop", "inventory", "pick_item",
@@ -56,6 +110,7 @@ public final class InputController {
     }
 
     private void cancelRelease(String key) {
+        tickReleases.remove(key);
         ScheduledFuture<?> task = releaseTasks.remove(key);
         if (task != null) {
             task.cancel(false);

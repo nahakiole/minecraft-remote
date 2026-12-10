@@ -19,6 +19,8 @@ public final class RemoteWebSocketServer extends WebSocketServer {
     private final RemoteConfig config;
     private final RemoteCommandHandler commandHandler;
 
+    private volatile boolean bindFailed;
+
     public RemoteWebSocketServer(RemoteConfig config, RemoteCommandHandler commandHandler) {
         super(address(config));
         this.config = config;
@@ -98,7 +100,17 @@ public final class RemoteWebSocketServer extends WebSocketServer {
 
     @Override
     public void onError(WebSocket conn, Exception ex) {
+        if (conn == null && ex instanceof java.net.BindException) {
+            bindFailed = true;
+            MinecraftRemoteClient.LOGGER.warn("Minecraft Remote port {} is still in use; trying again shortly", config.port());
+            return;
+        }
         MinecraftRemoteClient.LOGGER.warn("Minecraft Remote WebSocket error", ex);
+    }
+
+    /** True when this server could not open its port, for example right after a restart. */
+    public boolean bindFailed() {
+        return bindFailed;
     }
 
     @Override

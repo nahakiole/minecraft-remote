@@ -4,6 +4,7 @@ import ast
 import builtins
 import re
 import symtable
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -20,6 +21,8 @@ class DocumentationExampleTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             for number, source in enumerate(PYTHON_BLOCK.findall(text), start=1):
                 label = f"{path.relative_to(ROOT)} Python block {number}"
+                # Fences inside admonitions and content tabs are indented.
+                source = textwrap.dedent(source)
                 snippet = re.fullmatch(r'\s*--8<--\s+"([^"]+)"\s*', source)
                 if snippet:
                     snippet_path = ROOT / snippet.group(1)
@@ -52,6 +55,32 @@ class DocumentationExampleTests(unittest.TestCase):
                     for child in table.get_children():
                         missing.update(missing_globals(child))
                     return missing
+
+                imports_easy = any(
+                    isinstance(node, ast.ImportFrom)
+                    and node.module == "minecraft_remote.easy"
+                    and any(alias.name == "mc" and alias.asname is None for alias in node.names)
+                    for node in tree.body
+                )
+                if imports_easy:
+                    # Easy mode: a beginner script is plain top-level commands
+                    # on the shared ``mc`` client, with no main() frame.
+                    if not any(
+                        isinstance(node, ast.Name) and node.id == "mc" and isinstance(node.ctx, ast.Load)
+                        for node in ast.walk(tree)
+                    ):
+                        failures.append(f"{label}: use the mc client")
+                    if any(
+                        isinstance(node, ast.Call)
+                        and isinstance(node.func, ast.Name)
+                        and node.func.id == "MinecraftRemote"
+                        for node in ast.walk(tree)
+                    ):
+                        failures.append(f"{label}: easy mode already provides mc; do not create MinecraftRemote()")
+                    unresolved = sorted(missing_globals(symbols))
+                    if unresolved:
+                        failures.append(f"{label}: undefined global name(s): {', '.join(unresolved)}")
+                    continue
 
                 imports_client = any(
                     isinstance(node, ast.ImportFrom)

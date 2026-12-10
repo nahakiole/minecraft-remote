@@ -97,7 +97,16 @@ if __name__ == "__main__":
 Measured helpers such as `walk_forward()` and `walk_to_block()` are different:
 in blocking mode they repeatedly inspect player state. Target navigation also
 scans blocks, plans local standing cells, and keeps forward held while steering
-through a route. Non-blocking movement can only estimate a timed direct action.
+through a route. The planner also counts breaking a leaf or an earth block and
+placing a block as possible steps, each with a time cost, so a walk can dig or
+build its way through when that is clearly shorter (see
+[Smart walking](../guides/movement-looking.md#smart-walking-break-dig-and-build-on-the-way)).
+Non-blocking movement can only estimate a timed direct action.
+
+A timed key press (`key` with `seconds`) is counted in game ticks inside the
+mod, not in milliseconds, so it moves the player the same distance however
+fast the game draws frames. That is what makes `walk_forward()` exact for
+short distances.
 
 ## Focus and the pause-menu stop signal
 
@@ -118,6 +127,8 @@ if __name__ == "__main__":
 ```
 
 `resume_game()` focuses Minecraft and closes an already-open single-player pause menu. After the automation starts, opening that pause menu acts as a stop signal. Input commands release managed keys and return a `Game is paused` error rather than silently closing the menu.
+
+Minecraft also opens the pause menu by itself when its window loses focus, for example when you click the terminal. The mod tells the two apart: a focus-loss pause is reported as `focus_paused` rather than `pause_screen`, and the next input command brings the window back and closes that menu instead of failing. Only a pause menu the player opens with Escape stops the program.
 
 Read-only commands such as `state()` remain useful for diagnosing what happened.
 

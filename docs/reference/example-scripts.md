@@ -15,6 +15,24 @@ scripts/run_example.sh commands/ping
 
 On Windows, use `scripts\run_example.ps1`.
 
+## Beginner scripts
+
+These short scripts have no command-line options. Open one, read it, change a
+value, and run it again. Each one belongs to a lesson in
+[First adventures](../tutorials/index.md).
+
+| Script | Example | Purpose |
+| --- | --- | --- |
+| `beginner/01_say_hello.py` | `uv run python examples/beginner/01_say_hello.py` | Send a chat message and print your position |
+| `beginner/02_walk_a_square.py` | `uv run python examples/beginner/02_walk_a_square.py` | Walk and turn in a loop |
+| `beginner/03_what_am_i_looking_at.py` | `uv run python examples/beginner/03_what_am_i_looking_at.py` | Name the block or creature under the crosshair |
+| `beginner/04_find_a_tree.py` | `uv run python examples/beginner/04_find_a_tree.py` | Find the nearest log and walk to it |
+| `beginner/05_chop_a_tree.py` | `uv run python examples/beginner/05_chop_a_tree.py` | Mine a few logs from the nearest tree |
+| `beginner/06_animal_spotter.py` | `uv run python examples/beginner/06_animal_spotter.py` | Count the animals around you |
+| `beginner/07_build_a_tower.py` | `uv run python examples/beginner/07_build_a_tower.py` | Stack blocks in front of you |
+| `beginner/08_build_a_wall.py` | `uv run python examples/beginner/08_build_a_wall.py` | Build a wall with two loops |
+| `beginner/09_what_do_i_have.py` | `uv run python examples/beginner/09_what_do_i_have.py` | Count items and hold a tool |
+
 ## Inspection and search
 
 | Script | Example | Purpose |
@@ -38,7 +56,11 @@ Run `--help` before the larger automations. Start in a controlled test world and
 
 ## Crafting
 
-`craft_planks.py` supports several visible recipes:
+For your own programs, `mc.craft("oak_planks")` and the other recipes in
+`mc.recipes()` are the short way; see
+[Inventory and crafting](../guides/inventory-crafting.md#craft-something).
+`craft_planks.py` shows the same work as visible, step-by-step slot clicks. It
+supports several recipes:
 
 ```sh
 uv run python examples/craft_planks.py --list

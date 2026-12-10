@@ -10,7 +10,7 @@ public final class MinecraftRemoteClient implements ClientModInitializer {
     public static final String MOD_ID = "minecraft-remote";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    private RemoteWebSocketServer server;
+    private volatile RemoteWebSocketServer server;
     private WorldVersionNotifier versionNotifier;
 
     @Override
@@ -29,6 +29,7 @@ public final class MinecraftRemoteClient implements ClientModInitializer {
 
         LOGGER.info("Minecraft Remote v{} initialized", version);
         versionNotifier = new WorldVersionNotifier(client, version);
+        versionNotifier.setWatcher(commandHandler::watchPause);
         versionNotifier.start();
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -49,8 +50,28 @@ public final class MinecraftRemoteClient implements ClientModInitializer {
             return;
         }
 
-        server = new RemoteWebSocketServer(config, commandHandler);
-        server.setDaemon(true);
-        server.start();
+        Thread starter = new Thread(() -> {
+            // The port can stay busy for a moment when Minecraft was just
+            // restarted, so keep trying for about a minute.
+            for (int attempt = 0; attempt < 30; attempt++) {
+                RemoteWebSocketServer candidate = new RemoteWebSocketServer(config, commandHandler);
+                candidate.setDaemon(true);
+                candidate.setReuseAddr(true);
+                candidate.start();
+                server = candidate;
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                if (!candidate.bindFailed()) {
+                    return;
+                }
+            }
+            LOGGER.error("Minecraft Remote could not open its port. Is another Minecraft still running?");
+        }, "minecraft-remote-start");
+        starter.setDaemon(true);
+        starter.start();
     }
 }

@@ -28,6 +28,14 @@ public final class LookController {
     }
 
     public synchronized void setLook(float targetYaw, float targetPitch, long durationMillis) {
+        setLook(targetYaw, targetPitch, durationMillis, false);
+    }
+
+    /**
+     * Turn to an absolute rotation. Linear easing keeps a constant turn rate,
+     * so back-to-back steering updates join without slowing down in between.
+     */
+    public synchronized void setLook(float targetYaw, float targetPitch, long durationMillis, boolean linear) {
         LocalPlayer player = requirePlayer();
         cancelLocked();
 
@@ -54,7 +62,8 @@ public final class LookController {
                 startYaw,
                 startPitch,
                 yawDelta,
-                pitchDelta
+                pitchDelta,
+                linear
             )),
             0,
             FRAME_MILLIS,
@@ -73,7 +82,8 @@ public final class LookController {
         float startYaw,
         float startPitch,
         float yawDelta,
-        float pitchDelta
+        float pitchDelta,
+        boolean linear
     ) {
         if (token != generation) {
             return;
@@ -90,7 +100,9 @@ public final class LookController {
         }
 
         double linearProgress = Math.min(1.0, (double) (System.nanoTime() - startedNanos) / durationNanos);
-        double smoothProgress = linearProgress * linearProgress * (3.0 - 2.0 * linearProgress);
+        double smoothProgress = linear
+            ? linearProgress
+            : linearProgress * linearProgress * (3.0 - 2.0 * linearProgress);
         player.setYRot(startYaw + yawDelta * (float) smoothProgress);
         player.setXRot(clamp(startPitch + pitchDelta * (float) smoothProgress, -90.0f, 90.0f));
 

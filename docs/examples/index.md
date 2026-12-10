@@ -2,6 +2,17 @@
 
 The repository includes one-command demonstrations and larger automation examples. Run commands from the repository root after Minecraft is open in a single-player world.
 
+## Start with the beginner scripts
+
+New to Python? The scripts under `examples/beginner/` are short, have no
+command-line options, and match the [First adventures](../tutorials/index.md)
+lessons one by one:
+
+```sh
+uv run python examples/beginner/01_say_hello.py
+uv run python examples/beginner/02_walk_a_square.py
+```
+
 ## Learn one command at a time
 
 Scripts under `examples/commands/` expose one API operation with command-line arguments:

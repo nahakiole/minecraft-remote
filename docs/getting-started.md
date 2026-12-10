@@ -169,60 +169,75 @@ now waiting for your Python program.
     Create a flat or creative test world for your first programs. Code can move
     your player, use items, and change blocks.
 
-## 6. Say hello to Minecraft
+## 6. Check that everything is connected
 
-Open the `minecraft-python` folder in a code editor. Create a file named
-`main.py`, then put this code inside it:
-
-```python
-from minecraft_remote import MinecraftRemote
-
-
-def main() -> None:
-    with MinecraftRemote() as mc:
-        print(mc.ping())
-
-
-if __name__ == "__main__":
-    main()
-```
-
-Save the file. Make sure your single-player world is still open, then run:
+Make sure your single-player world is still open. Then, in the terminal inside
+the `minecraft-python` folder, run:
 
 ```sh
-uv run main.py
+uv run minecraft-remote doctor
 ```
 
-Minecraft should answer:
+The **doctor** checks every piece, one after the other, and prints one line
+for each. When everything is ready, it looks roughly like this:
 
 ```text
-{'ok': True}
+Checking your Minecraft Remote setup...
+OK       Python SDK: version 0.7.3
+OK       Minecraft folder: /Users/alex/Library/Application Support/minecraft
+OK       Fabric: fabric-loader-0.19.3-26.2
+OK       Minecraft Remote mod: minecraft-remote-0.7.3.jar
+OK       Connection: Minecraft answered at ws://127.0.0.1:8765
+OK       World: a world is open
+OK       Game paused: yes, the pause menu is open
+         Note: Programs that move the player should call mc.resume_game() first.
+
+Everything looks good. Try: uv run main.py
 ```
 
-That answer means the Python SDK found the mod and the mod answered back. You
-have connected all four pieces.
+Your folder names and version numbers can be different. What matters is that
+every line starts with `OK`. That means Python found the mod and the mod
+answered back: you have connected all four pieces.
 
-## 7. Try your first commands
+If a line starts with `PROBLEM`, the line under it starts with `Try this:` and
+says what to do. Fix the first problem, then run the doctor again. The
+[Troubleshooting](troubleshooting.md) page explains more.
 
-Replace the code in `main.py` with this:
+## 7. Make your first program
+
+Ask Minecraft Remote to write a first program for you:
+
+```sh
+uv run minecraft-remote new
+```
+
+It answers:
+
+```text
+Created main.py.
+Next: open a single-player world in Minecraft, then run: uv run main.py
+Press Escape in Minecraft to stop the program.
+```
+
+Open the `minecraft-python` folder in a code editor and open `main.py`. It
+contains this program:
 
 ```python
-from minecraft_remote import MinecraftRemote
+from minecraft_remote.easy import mc
 
-
-def main() -> None:
-    with MinecraftRemote() as mc:
-        mc.resume_game()
-        mc.chat("Hello from Python!")
-        print(mc.state()["position"])
-        mc.walk_forward(2)
-
-
-if __name__ == "__main__":
-    main()
+mc.resume_game()
+mc.chat("Hello from Python!")
+print("You are at", mc.player_position)
+mc.walk_forward(2)
+mc.turn_right()
 ```
 
-Stand somewhere flat and clear, save the file, and run it again:
+The first line brings in `mc`, your connection to Minecraft. The lines under
+it are commands, one per line. This short style is called
+[easy mode](glossary.md#easy-mode). Larger programs use a longer
+[frame](glossary.md#frame), which you will meet later.
+
+Stand somewhere flat and clear in your world, then run:
 
 ```sh
 uv run main.py
@@ -232,8 +247,18 @@ The program asks Minecraft to:
 
 1. close the pause menu;
 2. put a hello message in chat;
-3. print your player's position; and
-4. walk forward about two blocks.
+3. print your player's position in the terminal;
+4. walk forward about two blocks; and
+5. turn a quarter turn to the right.
+
+Try changing the chat message, save the file, and run it again. Each time you
+run `uv run main.py`, Python follows your program from top to bottom.
+
+!!! info "Already have a `main.py`?"
+
+    `new` does not overwrite a file that already exists. Give it another name,
+    such as `uv run minecraft-remote new hello.py`, and run that file with
+    `uv run hello.py`.
 
 ![A hand uses the highlighted stop key while a shield protects the game world](assets/images/getting-started/safe-stop.png)
 
@@ -245,23 +270,29 @@ The program asks Minecraft to:
 
 ## If something does not work
 
-1. **`uv` is not recognized:** close the terminal, open a new one, and try
+1. **Ask the doctor first:** run `uv run minecraft-remote doctor` and follow
+   the `Try this:` line under the first `PROBLEM`.
+2. **`uv` is not recognized:** close the terminal, open a new one, and try
    `uv --version` again.
-2. **No matching release exists:** make sure the version in `uv add` has been
+3. **No matching release exists:** make sure the version in `uv add` has been
    published on the [releases page](https://github.com/nahakiole/minecraft-remote/releases).
-3. **The command cannot find Minecraft:** use `--minecraft-dir` for a custom
+4. **The command cannot find Minecraft:** use `--minecraft-dir` for a custom
    launcher location.
-4. **Python says connection refused:** start Minecraft with the Fabric profile
-   and open a single-player world.
-5. **Minecraft reports a mod error:** check that Fabric, Minecraft Remote, and
+5. **Python says "I could not find Minecraft":** start Minecraft with the
+   Fabric profile and open a single-player world.
+6. **Minecraft reports a mod error:** check that Fabric, Minecraft Remote, and
    Minecraft all target version **26.2**.
 
 You can still download a ZIP from the releases page and use its `.bat` or `.sh`
-installer as a manual fallback. See [Troubleshooting](troubleshooting.md) for
-more detailed checks.
+installer as a manual fallback. The [Troubleshooting](troubleshooting.md) page
+lists the messages you might see, what they mean, and what to try.
 
 ## What to learn next
 
+- [Start the First adventures lessons](tutorials/index.md)
+- [Take on the challenges](tutorials/challenges.md)
+- [Keep the cheat sheet next to you](cheat-sheet.md)
+- [Understand coordinates and directions](concepts/coordinates.md)
 - [See nearby blocks and creatures](guides/observing-world.md)
 - [Learn more ways to move and look](guides/movement-looking.md)
 - [Try complete example programs](examples/index.md)

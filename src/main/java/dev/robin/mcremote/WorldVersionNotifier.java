@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit;
 
 /** Announces the installed mod version whenever the client enters a world. */
 public final class WorldVersionNotifier {
-    private static final long CHECK_INTERVAL_MILLIS = 250L;
+    private static final long CHECK_INTERVAL_MILLIS = 50L;
 
     private final Minecraft client;
     private final String version;
@@ -20,6 +20,12 @@ public final class WorldVersionNotifier {
     });
 
     private boolean worldOpen;
+    private Runnable watcher = () -> { };
+
+    /** Runs {@code watcher} on the client thread at every check. */
+    public void setWatcher(Runnable watcher) {
+        this.watcher = watcher;
+    }
 
     public WorldVersionNotifier(Minecraft client, String version) {
         this.client = client;
@@ -40,6 +46,7 @@ public final class WorldVersionNotifier {
     }
 
     private void checkWorld() {
+        watcher.run();
         boolean isWorldOpen = client.player != null && client.level != null;
         if (isWorldOpen && !worldOpen) {
             String message = "Minecraft Remote v" + version + " loaded";

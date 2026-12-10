@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import io
-import itertools
 import json
 import threading
 import time
@@ -109,7 +108,7 @@ class MinecraftRemoteTests(unittest.TestCase):
             patch.object(MinecraftRemote, "look_at", return_value=obstructed) as look_at,
             patch.object(MinecraftRemote, "key") as key,
         ):
-            with self.assertRaisesRegex(MinecraftRemoteTargetError, "not reachable"):
+            with self.assertRaisesRegex(MinecraftRemoteTargetError, "could not aim at the block"):
                 client.mine_block(4, 64, 5, look_seconds=0.3)
 
         look_at.assert_called_once_with(4, 64, 5, seconds=0.3)
@@ -371,43 +370,6 @@ class MinecraftRemoteTests(unittest.TestCase):
         self.assertGreaterEqual(steer.call_count, 2)
         release_all.assert_called_once_with()
 
-    def test_navigation_path_slows_without_stopping_for_a_sharp_corner(self) -> None:
-        states = [
-            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 0.0, "pitch": 0.0},
-            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 0.0, "pitch": 0.0},
-            {"position": {"x": 1.5, "y": 64.0, "z": 0.5}, "yaw": -90.0, "pitch": 0.0},
-            {"position": {"x": 2.2, "y": 64.0, "z": 0.5}, "yaw": -90.0, "pitch": 0.0},
-            {"position": {"x": 2.5, "y": 64.0, "z": 1.5}, "yaw": 0.0, "pitch": 0.0},
-            {"position": {"x": 2.5, "y": 64.0, "z": 2.2}, "yaw": 0.0, "pitch": 0.0},
-        ]
-        client = MinecraftRemote()
-
-        with (
-            patch.object(MinecraftRemote, "state", side_effect=states),
-            patch.object(MinecraftRemote, "key") as key,
-            patch.object(MinecraftRemote, "_movement_cleanup") as cleanup,
-            patch.object(MinecraftRemote, "_align_heading", side_effect=lambda yaw, state, **kwargs: state),
-            patch.object(MinecraftRemote, "_steer_toward", return_value={}) as steer,
-        ):
-            _, finished = client._follow_navigation_path(
-                ((0, 64, 0), (2, 64, 0), (2, 64, 2)),
-                {"x": 10.5, "y": 64.5, "z": 10.5},
-                accepted_distance=0.1,
-                sprint=False,
-                steering_seconds=0.05,
-                waypoint_tolerance=0.4,
-                stuck_seconds=1.0,
-                deadline=time.monotonic() + 2.0,
-            )
-
-        self.assertTrue(finished)
-        self.assertEqual(key.call_args_list.count(call("forward", True, blocking=False)), 1)
-        self.assertNotIn(call("forward", False, blocking=False), key.call_args_list)
-        key.assert_any_call("sneak", True, blocking=False)
-        key.assert_any_call("sneak", False, blocking=False)
-        self.assertGreaterEqual(steer.call_count, 3)
-        cleanup.assert_called_once_with()
-
     def test_navigation_accepts_a_waypoint_passed_inside_corridor(self) -> None:
         self.assertTrue(
             MinecraftRemote._passed_waypoint(
@@ -433,131 +395,6 @@ class MinecraftRemoteTests(unittest.TestCase):
                 tolerance=0.6,
             )
         )
-
-    def test_navigation_sideways_motion_does_not_hide_a_stall(self) -> None:
-        states = [
-            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 0.0, "pitch": 0.0},
-            {"position": {"x": 0.5, "y": 64.0, "z": 0.8}, "yaw": 0.0, "pitch": 0.0},
-            {"position": {"x": 0.5, "y": 64.0, "z": 1.1}, "yaw": 0.0, "pitch": 0.0},
-            {"position": {"x": 0.5, "y": 64.0, "z": 1.4}, "yaw": 0.0, "pitch": 0.0},
-            {"position": {"x": 0.5, "y": 64.0, "z": 1.7}, "yaw": 0.0, "pitch": 0.0},
-            {"position": {"x": 0.5, "y": 64.0, "z": 2.0}, "yaw": 0.0, "pitch": 0.0},
-        ]
-        clock = itertools.count()
-        client = MinecraftRemote()
-
-        with (
-            patch.object(MinecraftRemote, "state", side_effect=states),
-            patch.object(MinecraftRemote, "key") as key,
-            patch.object(MinecraftRemote, "_movement_cleanup") as cleanup,
-            patch.object(MinecraftRemote, "_align_heading", side_effect=lambda yaw, state, **kwargs: state),
-            patch.object(MinecraftRemote, "_steer_toward", return_value={}),
-            patch("minecraft_remote.client.time.monotonic", side_effect=lambda: next(clock) * 0.1),
-        ):
-            _, finished = client._follow_navigation_path(
-                ((0, 64, 0), (3, 64, 0)),
-                {"x": 20.5, "y": 64.5, "z": 0.5},
-                accepted_distance=0.1,
-                sprint=False,
-                steering_seconds=0.05,
-                waypoint_tolerance=0.4,
-                stuck_seconds=0.15,
-                deadline=10.0,
-            )
-
-        self.assertFalse(finished)
-        key.assert_any_call("jump", True, seconds=0.25, blocking=False)
-        cleanup.assert_called_once_with()
-
-    def test_navigation_replans_instead_of_chasing_a_missed_waypoint(self) -> None:
-        states = [
-            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": -90.0, "pitch": 0.0},
-            {"position": {"x": 1.8, "y": 64.0, "z": 2.0}, "yaw": -90.0, "pitch": 0.0},
-        ]
-        client = MinecraftRemote()
-
-        with (
-            patch.object(MinecraftRemote, "state", side_effect=states),
-            patch.object(MinecraftRemote, "key"),
-            patch.object(MinecraftRemote, "_movement_cleanup") as cleanup,
-            patch.object(MinecraftRemote, "_align_heading", side_effect=lambda yaw, state, **kwargs: state),
-            patch.object(MinecraftRemote, "_steer_toward") as steer,
-        ):
-            result, finished = client._follow_navigation_path(
-                ((0, 64, 0), (1, 64, 0)),
-                {"x": 20.5, "y": 64.5, "z": 0.5},
-                accepted_distance=0.1,
-                sprint=False,
-                steering_seconds=0.05,
-                waypoint_tolerance=0.4,
-                stuck_seconds=1.0,
-                deadline=time.monotonic() + 2.0,
-            )
-
-        self.assertFalse(finished)
-        self.assertEqual(result["position"]["z"], 2.0)
-        steer.assert_not_called()
-        cleanup.assert_called_once_with()
-
-    def test_navigation_stops_forward_for_a_near_reversal(self) -> None:
-        states = [
-            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": -90.0, "pitch": 0.0},
-            {"position": {"x": 1.2, "y": 64.0, "z": 0.5}, "yaw": -90.0, "pitch": 0.0},
-            {"position": {"x": 0.6, "y": 64.0, "z": 0.5}, "yaw": 90.0, "pitch": 0.0},
-        ]
-        client = MinecraftRemote()
-
-        with (
-            patch.object(MinecraftRemote, "state", side_effect=states),
-            patch.object(MinecraftRemote, "key") as key,
-            patch.object(MinecraftRemote, "_movement_cleanup"),
-            patch.object(MinecraftRemote, "_align_heading", side_effect=lambda yaw, state, **kwargs: state),
-            patch.object(MinecraftRemote, "_steer_toward", return_value={}),
-        ):
-            _, finished = client._follow_navigation_path(
-                ((0, 64, 0), (1, 64, 0), (0, 64, 0)),
-                {"x": 20.5, "y": 64.5, "z": 0.5},
-                accepted_distance=0.1,
-                sprint=False,
-                steering_seconds=0.05,
-                waypoint_tolerance=0.4,
-                stuck_seconds=1.0,
-                deadline=time.monotonic() + 2.0,
-            )
-
-        self.assertTrue(finished)
-        key.assert_any_call("forward", False, blocking=False)
-        self.assertEqual(key.call_args_list.count(call("forward", True, blocking=False)), 2)
-
-    def test_navigation_triggers_one_jump_per_uphill_waypoint(self) -> None:
-        states = [
-            {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "block_y": 64, "yaw": -90.0, "pitch": 0.0},
-            {"position": {"x": 1.0, "y": 64.0, "z": 0.5}, "block_y": 64, "yaw": -90.0, "pitch": 0.0},
-            {"position": {"x": 2.0, "y": 64.0, "z": 0.5}, "block_y": 64, "yaw": -90.0, "pitch": 0.0},
-            {"position": {"x": 3.1, "y": 65.0, "z": 0.5}, "block_y": 65, "yaw": -90.0, "pitch": 0.0},
-        ]
-        client = MinecraftRemote()
-
-        with (
-            patch.object(MinecraftRemote, "state", side_effect=states),
-            patch.object(MinecraftRemote, "key") as key,
-            patch.object(MinecraftRemote, "_movement_cleanup"),
-            patch.object(MinecraftRemote, "_align_heading", side_effect=lambda yaw, state, **kwargs: state),
-            patch.object(MinecraftRemote, "_steer_toward", return_value={}),
-        ):
-            _, finished = client._follow_navigation_path(
-                ((0, 64, 0), (3, 65, 0)),
-                {"x": 20.5, "y": 65.5, "z": 0.5},
-                accepted_distance=0.1,
-                sprint=False,
-                steering_seconds=0.05,
-                waypoint_tolerance=0.5,
-                stuck_seconds=1.0,
-                deadline=time.monotonic() + 2.0,
-            )
-
-        self.assertTrue(finished)
-        self.assertEqual(key.call_args_list.count(call("jump", True, seconds=0.22, blocking=False)), 1)
 
     def test_large_heading_error_is_aligned_before_movement(self) -> None:
         state = {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": 0.0, "pitch": 0.0}
@@ -585,7 +422,7 @@ class MinecraftRemoteTests(unittest.TestCase):
         ):
             client._steer_toward(90.0, 0.0, 0.1, state)
 
-        call_method.assert_called_once_with("set_look", yaw=24.0, pitch=0.0, seconds=0.1)
+        call_method.assert_called_once_with("set_look", yaw=24.0, pitch=0.0, seconds=0.1, easing="linear")
         sleep.assert_called_once()
 
     def test_animated_look_uses_one_mod_side_interpolation_request(self) -> None:

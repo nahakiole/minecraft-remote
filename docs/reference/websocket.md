@@ -57,8 +57,27 @@ Application-level failures still arrive as valid WebSocket messages. Transport f
 | `focus` | none | `ok`, window `focused`, client `paused`, `pause_screen`, and optional screen fields |
 | `state` | none | Full player, screen, and crosshair state |
 | `chat` | `message: string` | `{"ok": true}` after showing a local system message |
+| `chat_log` | `since: integer = -1` | `messages` array of `{"id", "text"}` newer than `since`, oldest first, and `last_id` |
+| `advancements` | none | `advancements` array, plus `done` and `total` counts |
+| `respawn` | none | `{"ok": true, "respawned": boolean}`; `respawned` is `false` when the player was alive |
 
-`focus` can run before a world is open. `state` and `chat` require a player in an open world.
+`focus` can run before a world is open. `state`, `chat`, and `chat_log` require a player in an open world.
+
+`state` includes, besides position, camera, health, and screen fields, `sneaking`, `sprinting`, `time_of_day` (`0..23999`), `day`, `raining`, `thundering`, `dimension`, `biome`, `light`, `alive`, `in_water`, `in_lava`, `on_fire`, `air`, `sleeping`, `riding`, `game_mode`, `experience_level`, `pause_screen` (a pause menu the player opened), `focus_paused` (a pause menu Minecraft opened because its window lost focus), and `window_focused`. See [Data model](../concepts/data-model.md#player-state) for every field.
+
+`advancements` lists the advancements the client knows about, which are the ones the Advancements screen shows; entries without a display (recipe unlocks) are skipped. Each entry has `id`, `title`, `description`, `kind`, an optional `parent`, `done`, `percent`, `remaining`, and `completed`; see [Advancement entries](../concepts/data-model.md#advancement-entries). The command fails with `This Minecraft version does not let the mod read advancements` if the client's progress map cannot be read.
+
+`respawn` calls the client's respawn request and closes the death screen when the player is dead. It returns at once; the Python `respawn()` helper then polls `state` until `alive` is true.
+
+`chat_log` reads the lines held by the chat HUD: what players typed (`<Name> text`), command answers, and local `chat` messages. Each line gets an increasing `id` the first time it is seen. Send the previous `last_id` as `since` to receive only newer lines. A very large `since` returns no messages and only the current `last_id`, which is how `read_chat()` starts listening:
+
+```json
+{"id": 7, "method": "chat_log", "params": {"since": 41}}
+```
+
+```json
+{"id": 7, "result": {"messages": [{"id": 42, "text": "<Alex> tower"}], "last_id": 42}}
+```
 
 ### Observation
 
@@ -66,10 +85,54 @@ Application-level failures still arrive as valid WebSocket messages. Transport f
 | --- | --- | --- |
 | `scan_blocks` | `radius: integer = 4` | `blocks` array; radius clamped to `1..16` |
 | `scan_entities` | `radius: number = 8` | `entities` array; radius clamped to `1..64` |
+| `block_at` | integer `x`, `y`, `z` | One block: `id`, display `name`, coordinates, `air`, `loaded`, and its state `properties` as strings |
+| `nav_scan` | `radius: integer = 8` | Compact terrain map with collision shapes for the navigator; radius clamped to `1..16` (see below) |
 | `inventory` | none | Player `slots` and `selected_hotbar` |
-| `container` | none | Current menu `container_id` and `slots` |
+| `container` | none | Current menu `container_id`, `kind`, and `slots`, plus `offers` (villager), `lit` / `cook_progress` / `fuel_left` (furnaces), or `enchant_costs` (enchanting table) |
 
 See [Data model](../concepts/data-model.md) for entry fields and examples.
+
+#### `nav_scan`
+
+`nav_scan` covers the same cube as `scan_blocks`, centred on the block the
+player stands in, but sends one small number per block instead of one object.
+The Python navigator (`navigate_to_block()`) uses it; with an older mod that
+answers `Unknown method: nav_scan`, the navigator falls back to `scan_blocks`.
+
+```json
+{
+  "origin": {"x": -8, "y": 56, "z": -12},
+  "size": 17,
+  "palette": [
+    {"id": "minecraft:air", "top": 0.0, "collides": false, "fluid": "", "boxes": []},
+    {"id": "minecraft:grass_block", "top": 1.0, "collides": true, "fluid": "", "boxes": [[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]]},
+    {"id": "minecraft:water", "top": 0.0, "collides": false, "fluid": "water", "boxes": []}
+  ],
+  "cells": [0, 0, 1, 2]
+}
+```
+
+- `origin` is the lowest corner of the cube: the player's block position minus
+  `radius` on every axis.
+- `size` is `2 * radius + 1`, the edge length of the cube.
+- `cells` holds `size * size * size` palette indices, x fastest, then z, then
+  y. The block at `(x, y, z)` is
+  `cells[((y - oy) * size + (z - oz)) * size + (x - ox)]`, where `ox`, `oy`,
+  `oz` come from `origin`.
+- `palette` has one entry per distinct block state in the cube. Index `0` is
+  always air (air with no fluid). Each entry has:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Block ID, such as `minecraft:oak_door` |
+| `top` | Highest point of the collision shape, in blocks (`0.0` when nothing collides; can be above `1.0` for fences and walls) |
+| `collides` | `true` when the block has a collision shape |
+| `fluid` | `"water"`, `"lava"`, or `""` |
+| `boxes` | Collision boxes as `[minX, minY, minZ, maxX, maxY, maxZ]`, relative to the block corner, rounded to 4 decimals |
+
+Entries are per block state, because the shape of a door, gate, slab or snow
+layer depends on its state. An open door therefore has different `boxes` from
+a closed one, which is how the navigator knows it can walk through.
 
 ### Input and movement
 
@@ -78,12 +141,24 @@ See [Data model](../concepts/data-model.md) for entry fields and examples.
 | `key` | `key`, `down = true`, `seconds = 0` | `{"ok": true}` |
 | `release_all` | none | `{"ok": true}` |
 | `look` | relative `yaw`, relative `pitch`, optional `seconds = 0` | State when accepted |
-| `set_look` | absolute `yaw`, absolute `pitch`, optional `seconds = 0` | State when accepted |
+| `set_look` | absolute `yaw`, absolute `pitch`, optional `seconds = 0`, optional `easing = "smooth"` | State when accepted |
 
 With `seconds=0`, raw look commands change angles immediately. A positive
-duration starts mod-side smooth interpolation along the shortest yaw path. The
-Python `look()`, `set_look()`, and `look_at()` helpers send one timed target and
-wait for it instead of generating many socket frames.
+duration starts mod-side interpolation along the shortest yaw path. For
+`set_look`, `easing` picks the curve: `"smooth"` (the default) starts and ends
+slowly, and `"linear"` turns at a steady rate. `look` always uses the smooth
+curve. The Python `look()`, `set_look()`, and `look_at()` helpers send one
+timed target and wait for it instead of generating many socket frames. The
+navigator sends `easing: "linear"` for its steering steps, so consecutive
+targets join into one steady turn; older mods ignore the parameter.
+
+A `key` request with `down = true` and a positive `seconds` is released
+after `round(seconds * 20)` game ticks (at least one), counted just before
+Minecraft reads the movement keys. A timed press therefore moves the player
+the same distance at any frame rate. A wall-clock timer of `seconds` plus 1.5
+seconds stays as a backstop, so the key is still let go when ticks stand
+still, for example in a paused game. The Python `walk_forward()` helper uses
+these tick-counted presses for its exact short walks.
 
 A raw key request:
 
@@ -122,8 +197,15 @@ Use the action names rather than keyboard-letter aliases when possible. Minecraf
 | `attack` | none | Updated state after attacking the crosshair target |
 | `use` | none | Updated state after using the selected item |
 | `interact_block` | integer `x`, `y`, `z` | Updated state |
+| `place_block` | integer `x`, `y`, `z` | `placed` boolean, plus the new block `id` or a failure `reason` |
 | `interact_entity` | integer `id` | Updated state |
 | `select_hotbar` | integer `slot` | Inventory; slot clamped to `0..8` |
+| `close_screen` | none | State after closing an open container or inventory screen; the pause menu is left open |
+| `command` | string `command`, with or without a leading `/` | `{ "ok": true }` after sending the command to the game as the player; the game answers in chat, and the world must allow commands |
+
+`command` does not wait for the game's answer. The Python `command()` helper reads new `chat_log` lines for a short time afterwards and returns them as `result["answer"]`, including Minecraft's error text for a command it rejects.
+
+`place_block` places the held block item at an empty position by clicking the touching face of a neighboring block, preferring the block below, then the sides, then the block above. If the block does not appear after one click, the next touching neighbor is tried, so blocks that only attach to some faces work: a ladder attaches to a wall, and a torch becomes a `wall_torch` against a wall or a standing `torch` on a floor. Neighbors that would open a screen, such as chests, are skipped. It does not raise for ordinary failures; instead `placed` is `false` and `reason` is one of `not_holding_block`, `occupied` (with the existing block `id`), `too_far`, `no_support` (no solid neighbor at all), or `blocked` (every neighbor was tried and nothing was placed, for example because an entity is in the way). The Python `place_block()` helper turns those reasons into `MinecraftRemoteTargetError`.
 
 `attack` fails when no block or entity is under the crosshair. `interact_entity` fails when the runtime entity ID is no longer present.
 
@@ -133,6 +215,10 @@ Use the action names rather than keyboard-letter aliases when possible. Minecraf
 | --- | --- | --- |
 | `click_slot` | `slot`, `button = 0`, `click_type = "pickup"` | Updated container |
 | `drag_slots` | `source`, `target`, `over = []`, `button = 0` | Updated container |
+| `menu_button` | `button: integer = 0` | Updated container after pressing a menu button, such as enchanting option `0`, `1`, or `2` |
+| `select_trade` | `index: integer = 0` | Updated container after choosing a villager trade |
+
+`menu_button` sends Minecraft's menu-button click for the open menu; the enchanting table uses buttons `0` to `2` for its three options. `select_trade` needs an open villager trading screen (otherwise it fails with `No villager trading screen is open`) and a valid index (otherwise `This villager has no trade number N`). It selects the trade, moves the payment from the inventory into the payment slots as the game's own trade list does, and tells the server, so the result appears in slot `2`. The Python `trade()` helper then clicks the result into the inventory. See [Container menus](../concepts/data-model.md#container-menus) for `kind` and the extra fields.
 
 Accepted click types:
 
@@ -179,7 +265,10 @@ When the single-player pause screen is open, these input-related methods release
 - `attack`
 - `use`
 - `interact_block`
+- `place_block`
 - `interact_entity`
 - `select_hotbar`
+
+A pause menu that Minecraft opened by itself because its window lost focus is not a stop signal. Before running `chat`, `click_slot`, `drag_slots`, or any of the methods above, the mod brings its window to the front, closes such a focus-loss pause menu, and waits briefly for focus to return. Only a pause menu the player opened (reported as `pause_screen: true`) makes these methods fail.
 
 Observation methods remain available. `focus` explicitly closes an already-open pause screen and is what `resume_game()` uses at startup.

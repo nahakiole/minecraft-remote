@@ -12,6 +12,7 @@ from .client import (
     MinecraftRemoteTimeoutError,
     PlayerPosition,
 )
+from .models import Block, Entity
 
 try:
     __version__ = version("minecraft-remote")
@@ -19,6 +20,8 @@ except PackageNotFoundError:  # pragma: no cover - only possible from an unpacka
     __version__ = "0.0.0"
 
 __all__ = [
+    "Block",
+    "Entity",
     "MinecraftRemote",
     "MinecraftRemoteCommandError",
     "MinecraftRemoteConnectionError",
