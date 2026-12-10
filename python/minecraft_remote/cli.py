@@ -40,7 +40,7 @@ def parser() -> argparse.ArgumentParser:
     release.add_argument(
         "--release",
         metavar="TAG",
-        help="install an explicit release tag, for example v0.7.3",
+        help="install an explicit release tag, for example v0.8.0",
     )
 
     new = commands.add_parser("new", help="create a starter Python program in this folder")

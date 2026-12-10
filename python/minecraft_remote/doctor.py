@@ -86,7 +86,7 @@ def check_fabric(minecraft_dir: Path | None) -> CheckResult:
 
 
 def jar_version(filename: str) -> str | None:
-    """Read the version from a jar name like ``minecraft-remote-0.7.3.jar``."""
+    """Read the version from a jar name like ``minecraft-remote-0.8.0.jar``."""
 
     match = _JAR_VERSION.match(filename)
     return match.group(1) if match else None

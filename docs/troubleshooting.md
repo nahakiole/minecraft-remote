@@ -31,10 +31,10 @@ Here is what it can look like when Minecraft is not running yet:
 
 ```text
 Checking your Minecraft Remote setup...
-OK       Python SDK: version 0.7.3
+OK       Python SDK: version 0.8.0
 OK       Minecraft folder: /Users/alex/Library/Application Support/minecraft
 OK       Fabric: fabric-loader-0.19.3-26.2
-OK       Minecraft Remote mod: minecraft-remote-0.7.3.jar
+OK       Minecraft Remote mod: minecraft-remote-0.8.0.jar
 PROBLEM  Connection: Minecraft did not answer at ws://127.0.0.1:8765
          Try this: Start Minecraft with the Fabric profile and open a single-player world.
 SKIPPED  World: no connection
@@ -188,7 +188,7 @@ When you open a world, the chat shows a message like this, but with a
 different number than you expected:
 
 ```text
-Minecraft Remote v0.7.3 loaded
+Minecraft Remote v0.8.0 loaded
 ```
 
 If there is no such message at all, the mod did not load.
