@@ -15,6 +15,40 @@
   var LEVEL_NAMES = { 1: "Warm-up", 2: "Normal", 3: "Tricky" };
   var CHEERS = ["Nice!", "Yes!", "Correct!", "Boom!", "Got it!", "Sharp!"];
 
+  /* Syntax reminders for the "No idea" button. Each one is shown when the
+     answer of the task uses it. They show the shape of the code, never the answer. */
+  var SYNTAX = [
+    { when: /^\s*for \w+ in range/m, title: "Repeat a number of times", code: "for name in range(number):\n    what_to_repeat" },
+    { when: /^\s*for \w+ in (?!range)/m, title: "Go through a list", code: "for thing in my_list:\n    do_something(thing)" },
+    { when: /^\s*while /m, title: "Repeat as long as something is true", code: "while question:\n    what_to_repeat" },
+    { when: /^\s*if [\s\S]*^\s*else:/m, title: "Decide: if and else", code: "if question:\n    do_this\nelse:\n    do_that" },
+    { when: /^\s*if (?![\s\S]*^\s*else:)/m, title: "Decide with if", code: "if question:\n    do_this" },
+    { when: /^def /m, title: "Make your own command", code: "def name(input):\n    return result\n\nname(value)      # use it" },
+    { when: /(<=|>=|==|!=|<|>)/, title: "Compare two things", code: "a > b    a < b    a == b    a != b\na >= b   a <= b" },
+    { when: /%/, title: "The rest after dividing", code: "number % 2 == 0     # True for even numbers" },
+    { when: /^\s*(\w+) = \1 [+*-]|[+*-]=/m, title: "Change a variable using itself", code: "name = name + 1" },
+    { when: /^\s*\w+ = (?!\[)/m, title: "Make a variable", code: "name = value" },
+    { when: /= \[/, title: "Make a list", code: "my_list = [thing, thing, thing]" },
+    { when: /\w\[\d+\]/, title: "Take one thing out of a list", code: "my_list[0]     # the first thing: lists count from 0" },
+    { when: /"/, title: "Text needs quotes", code: "\"some text\"" },
+    { when: /print\(/, title: "Show something in the terminal", code: "print(thing)" },
+    { when: /int\(/, title: "Turn a text into a number", code: "number = int(text)" },
+    { when: /mc\.chat\(/, title: "Say something in the game chat", code: "mc.chat(\"text\")\nmc.chat(\"text\", variable)" },
+    { when: /mc\.ask\(/, title: "Ask in the chat and wait", code: "answer = mc.ask(\"question\")" },
+    { when: /mc\.walk_forward\(/, title: "Walk", code: "mc.walk_forward(blocks)" },
+    { when: /mc\.turn_/, title: "Turn", code: "mc.turn_left()\nmc.turn_right()" },
+    { when: /mc\.jump\(/, title: "Jump", code: "mc.jump()" },
+    { when: /mc\.count\(/, title: "How many do I carry?", code: "mc.count(\"item_name\")     # gives a number" },
+    { when: /mc\.has\(/, title: "Do I have it?", code: "mc.has(\"item_name\")       # gives True or False" },
+    { when: /mc\.eat\(/, title: "Eat", code: "mc.eat()\nmc.eat(\"item_name\")" },
+    { when: /mc\.position_ahead\(/, title: "A position near you", code: "mc.position_ahead(forward, up=number, right=number)" },
+    { when: /mc\.place_block\(/, title: "Place a block by hand", code: "mc.place_block(position, block=\"block_name\")" },
+    { when: /mc\.nearest_block\(/, title: "Find a block", code: "mc.nearest_block(\"block_name\")" },
+    { when: /mc\.mine_block\(/, title: "Mine a block", code: "mc.mine_block(block)" },
+    { when: /mc\.is_day/, title: "Is it day?", code: "mc.is_day     # True or False" },
+    { when: /^ {4}/m, title: "Lines inside", code: "# Lines inside a loop, an if or a def\n# are moved in by 4 spaces." }
+  ];
+
   function element(tag, className, text) {
     var node = document.createElement(tag);
     if (className) { node.className = className; }
@@ -490,6 +524,30 @@ if (game.missed[question.id]) {
       var alarmTimer = null;
       var check = button("✔ CHECK MY CODE", "pq-go pq-go--small", checkCode);
       stage.appendChild(check);
+      var helped = false;
+      var syntax = element("div", "pq-syntax");
+      syntax.hidden = true;
+      var idea = button("🤷 No idea? Show me the syntax", "pq-chip pq-idea", function () {
+        helped = true;
+        syntax.hidden = !syntax.hidden;
+        idea.textContent = syntax.hidden ? "🤷 No idea? Show me the syntax" : "Hide the syntax";
+        idea.setAttribute("aria-expanded", String(!syntax.hidden));
+        if (!syntax.hidden) { sounds.tick(); }
+        box.focus({ preventScroll: true });
+      });
+      idea.setAttribute("aria-expanded", "false");
+      stage.appendChild(idea);
+      syntax.appendChild(element("p", "pq-explain-title", "You need these pieces"));
+      SYNTAX.filter(function (piece) { return piece.when.test(question.answers[0]); }).forEach(function (piece) {
+        var card = element("div", "pq-syntax-card");
+        card.appendChild(element("p", "pq-syntax-title", piece.title));
+        var shape = element("pre", "pq-code");
+        shape.innerHTML = colour(piece.code);
+        card.appendChild(shape);
+        syntax.appendChild(card);
+      });
+      syntax.appendChild(element("p", "pq-keys", "These show the shape. Put in the names and numbers from the task."));
+      stage.appendChild(syntax);
       stage.appendChild(element("p", "pq-keys", "Enter makes a new line. Ctrl + Enter checks your code."));
       var note = element("div", "pq-note");
       note.setAttribute("role", "status");
@@ -571,10 +629,10 @@ if (game.missed[question.id]) {
           var repeat = Boolean(game.missed[question.id]);
           game.streak += 1;
           game.bestStreak = Math.max(game.bestStreak, game.streak);
-          var points = repeat ? 50 : tries ? 100 : 200;
+          var points = repeat ? 50 : (tries || helped) ? 100 : 200;
           game.score += points;
           game.solved += 1;
-          if (!repeat && !tries) { game.firstTry += 1; }
+          if (!repeat && !tries && !helped) { game.firstTry += 1; }
           game.queue.shift();
           if (game.streak % 5 === 0) { sounds.streak(); } else { sounds.right(game.streak); }
           stage.classList.add("pq-flash-right");
