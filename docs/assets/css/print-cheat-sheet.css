@@ -1,0 +1,56 @@
+/* The printable cheat sheet: two dense pages. */
+.pcs-page { margin: 1.5rem 0 2.5rem; }
+.pcs-heading {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  margin: 0 0 0.6rem; padding: 0.35rem 0.7rem; border-radius: 0.3rem;
+  background: #2e7d32; color: #fff; font-size: 1.05rem; font-weight: 700;
+}
+.pcs-heading span { font-size: 0.65rem; font-weight: 400; opacity: 0.9; }
+.pcs-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 0.6rem; align-items: start; }
+@media screen and (max-width: 60em) { .pcs-columns { grid-template-columns: minmax(0, 1fr); } }
+.pcs-card {
+  break-inside: avoid; margin: 0 0 0.6rem; padding: 0.45rem 0.55rem 0.5rem;
+  border: 1px solid var(--md-default-fg-color--lighter, #999); border-radius: 0.3rem;
+}
+.md-typeset .pcs-card h3 { margin: 0 0 0.3rem; font-size: 0.72rem; font-weight: 700; color: #2e7d32; }
+[data-md-color-scheme="slate"] .md-typeset .pcs-card h3 { color: #81c784; }
+.md-typeset .pcs-card pre {
+  margin: 0; padding: 0.35rem 0.45rem; border-radius: 0.2rem; overflow-x: auto;
+  background: var(--md-code-bg-color); font-size: 0.56rem; line-height: 1.45;
+  font-family: var(--md-code-font-family, monospace); white-space: pre;
+}
+.md-typeset .pcs-card p { margin: 0.3rem 0 0; font-size: 0.58rem; line-height: 1.35; }
+.md-typeset .pcs-card code, .md-typeset .pcs-card kbd { font-size: 0.56rem; }
+.md-typeset .pcs-card table { display: table; width: 100%; margin: 0; border: 0; border-collapse: collapse; font-size: 0.58rem; line-height: 1.35; }
+.md-typeset .pcs-card td { padding: 0.15rem 0.4rem 0.15rem 0; border: 0; vertical-align: top; }
+.md-typeset .pcs-card td:first-child { width: 27%; font-weight: 700; }
+.md-typeset .pcs-stacked td { display: block; width: auto !important; padding: 0; }
+.md-typeset .pcs-stacked td + td { padding-bottom: 0.25rem; }
+
+@page { size: A4 landscape; margin: 7mm; }
+@media print {
+  .pcs-noprint, .md-header, .md-tabs, .md-sidebar, .md-footer, .md-source-file, .md-content__button,
+  .md-top, .md-announce, .md-dialog { display: none !important; }
+  .md-main__inner, .md-content, .md-content__inner, .md-grid { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .md-content__inner > h1, .md-content__inner > p { display: none; }
+  .md-content__inner::before { display: none !important; }
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  .md-container, .md-main, .md-main__inner, .md-content, .md-content__inner, .md-typeset {
+    display: block !important; width: auto !important; min-width: 0 !important; overflow: visible !important;
+  }
+  .pcs-page { margin: 0; break-after: page; page-break-after: always; }
+  .pcs-page:last-of-type { break-after: auto; page-break-after: auto; }
+  .pcs-heading { font-size: 15pt; margin-bottom: 2.5mm; padding: 1.2mm 3mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pcs-heading span { font-size: 7.8pt; }
+  .pcs-columns { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0 3mm; }
+  .pcs-card { margin-bottom: 2.4mm; padding: 1.5mm 2mm; border-color: #999; }
+  .md-typeset .pcs-card h3 { font-size: 10pt; margin-bottom: 1.2mm; color: #1b5e20 !important; }
+  .md-typeset .pcs-card pre {
+    font-size: 7.3pt; line-height: 1.38; padding: 1.1mm 1.6mm; overflow: hidden;
+    background: #f3f3f3 !important; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .md-typeset .pcs-card p, .md-typeset .pcs-card table { font-size: 8.2pt; line-height: 1.35; margin-top: 1.2mm; }
+  .md-typeset .pcs-card code, .md-typeset .pcs-card kbd { font-size: 7.8pt; }
+  .md-typeset .pcs-card td { padding: 0.5mm 2mm 0.5mm 0; }
+  .md-typeset a { color: inherit; }
+}

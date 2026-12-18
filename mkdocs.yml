@@ -82,9 +82,11 @@ nav:
       - 8. Build a wall: tutorials/08-build-a-wall.md
       - 9. What do I have?: tutorials/09-what-do-i-have.md
       - 10. Your own ideas: tutorials/10-your-own-ideas.md
+      - "Practice: predict the blocks": tutorials/practice.md
       - Challenges: tutorials/challenges.md
       - Project ideas: tutorials/project-ideas.md
       - Cheat sheet: cheat-sheet.md
+      - Cheat sheet to print: print-cheat-sheet.md
       - Words to know: glossary.md
   - Concepts:
       - Coordinates and directions: concepts/coordinates.md
@@ -117,6 +119,14 @@ nav:
   - Development:
       - Contributing: contributing.md
       - Documentation: development.md
+
+extra_css:
+  - assets/css/block-practice.css
+  - assets/css/print-cheat-sheet.css
+
+extra_javascript:
+  - assets/practice/exercises.js
+  - assets/js/block-practice.js
 
 watch:
   - python/minecraft_remote
