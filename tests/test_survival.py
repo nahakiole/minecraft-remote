@@ -322,6 +322,12 @@ class FakeGame:
             return self.state()
         if method == "scan_blocks":
             return {"blocks": [dict(block) for block in self.blocks]}
+        if method == "find_blocks":
+            from fnmatch import fnmatchcase
+
+            return {"blocks": [
+                dict(block) for block in self.blocks if any(fnmatchcase(block["id"], wanted) for wanted in params["ids"])
+            ]}
         if method == "scan_entities":
             return {"entities": [dict(entity) for entity in self.entities]}
         if method == "interact_block":

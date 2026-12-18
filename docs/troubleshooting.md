@@ -559,7 +559,7 @@ A search such as `mc.nearest_block("oak_log")` found nothing, and gave you
 
 1. Add a check before you walk: `if log is None:` then say so in the chat,
    `else:` walk to it.
-2. Search further, for example `radius=16`.
+2. Search further, for example `radius=64`. The biggest is 256.
 3. Check the spelling of the name, such as `"oak_log"`.
 4. Move somewhere with more of what you are looking for.
 

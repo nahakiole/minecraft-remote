@@ -32,6 +32,9 @@ ENTITIES = [
 
 
 def fake_call(method: str, **params):
+    if method == "find_blocks":
+        # A mod from before find_blocks existed.
+        raise MinecraftRemote._command_error({"code": "unknown_method", "message": "Unknown method: find_blocks"})
     if method == "scan_blocks":
         return {"blocks": [dict(block) for block in BLOCKS]}
     if method == "scan_entities":
@@ -118,6 +121,40 @@ class FriendlyClientTests(unittest.TestCase):
         self.assertEqual(nearest_log.position, (3, 64, -2))
         self.assertEqual(nearest_any.name, "stone")
         self.assertIsNone(missing)
+
+    def test_find_blocks_asks_the_mod_to_search_far(self) -> None:
+        calls = []
+
+        def new_mod(method: str, **params):
+            calls.append((method, params))
+            return {"blocks": [
+                {"id": "minecraft:oak_log", "x": 40, "y": 64, "z": 0, "distance": 40.0},
+                {"id": "minecraft:birch_log", "x": 3, "y": 64, "z": 0, "distance": 3.0},
+            ]}
+
+        client = MinecraftRemote()
+        with patch.object(MinecraftRemote, "call", side_effect=new_mod):
+            logs = client.find_nearby_blocks(["oak_log", "minecraft:birch_log"], radius=48)
+
+        self.assertEqual(calls, [("find_blocks", {"ids": ["minecraft:oak_log", "minecraft:birch_log"], "radius": 48})])
+        self.assertEqual([block.name for block in logs], ["birch_log", "oak_log"])
+
+    def test_find_blocks_falls_back_on_an_older_mod(self) -> None:
+        calls = []
+
+        def old_mod(method: str, **params):
+            calls.append((method, params.get("radius")))
+            return fake_call(method, **params)
+
+        client = MinecraftRemote()
+        with patch.object(MinecraftRemote, "call", side_effect=old_mod):
+            first = client.find_nearby_blocks("oak_log", radius=40)
+            second = client.nearest_block("oak_log", radius=40)
+
+        # The old mod is asked once; after that only the plain scan, at its biggest size.
+        self.assertEqual(calls, [("find_blocks", 40), ("scan_blocks", 16), ("scan_blocks", 16)])
+        self.assertEqual(len(first), 2)
+        self.assertEqual(second.position, (3, 64, -2))
 
     def test_nearest_entity_filters_and_sorts(self) -> None:
         client = MinecraftRemote()

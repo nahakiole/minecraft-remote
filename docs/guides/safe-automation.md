@@ -330,7 +330,9 @@ wrong item. See [Inventory and crafting](inventory-crafting.md).
 ### Keep scans small
 
 `scan_blocks()` checks every block in a cube around you. The mod limits the
-radius to at most 16. Use the smallest radius that works, then keep only the
+radius to at most 16. To look for one kind of block, use
+`mc.find_nearby_blocks()` instead: it reaches 256 blocks and only sends back
+the matches. Use the smallest radius that works, then keep only the
 blocks you want by their full ID (the namespaced ID, such as
 `"minecraft:iron_ore"`):
 

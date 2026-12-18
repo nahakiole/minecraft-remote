@@ -113,10 +113,13 @@ is `90`. See [Coordinates and directions](concepts/coordinates.md).
 
 ## Find things
 
+Need a name? Look it up in [Block names](block-names.md),
+[Item names](item-names.md) or [Mob names](mob-names.md).
+
 | I want to... | Command | Note |
 | --- | --- | --- |
 | Find the nearest block of a kind | `mc.nearest_block("oak_log")` | Gives a block, or `None` if there is none. Looks 8 blocks around you. |
-| Search further | `mc.nearest_block("oak_log", radius=16)` | 16 is the most. |
+| Search further | `mc.nearest_block("oak_log", radius=64)` | 256 is the most. It only sees as far as your render distance. |
 | Find any kind of log | `mc.nearest_block("*_log")` | `*` means "any letters". |
 | Find all blocks of a kind | `mc.find_nearby_blocks("coal_ore")` | A list, nearest first. |
 | Find the nearest animal | `mc.nearest_animal()` | Gives an animal, or `None`. Looks 16 blocks around you. Only animals: no monsters, villagers, or dropped items. |

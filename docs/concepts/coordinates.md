@@ -224,7 +224,8 @@ A scan for blocks looks inside a cube with you in the middle. The **radius**
 is how many blocks the cube reaches in each direction: up, down, north, south,
 east, and west.
 
-- The normal radius for blocks is 8. The biggest is 16.
+- The normal radius for blocks is 8. The biggest is 256, but the game only
+  knows the world as far as your render distance.
 - Animals can be found further away. The normal radius is 16 and the biggest
   is 64.
 - Bigger scans take longer, so only ask for what you need.

@@ -556,6 +556,20 @@ class Sim:
                 for p, block in self.scan_cube(min(16, max(1, int(params.get("radius", 4)))))
                 if block is not None
             ]}
+        if method == "find_blocks":
+            from fnmatch import fnmatchcase
+
+            self.advance(self.scan_cost)
+            radius = min(256, max(1, int(params.get("radius", 8))))
+            found = [
+                {"id": parse(block)[0], "x": p[0], "y": p[1], "z": p[2],
+                 "distance": math.dist(p, (math.floor(self.x), math.floor(self.y + 1e-6), math.floor(self.z)))}
+                for p, block in self.world.items()
+                if block is not None and all(abs(a - b) <= radius for a, b in zip(
+                    p, (math.floor(self.x), math.floor(self.y + 1e-6), math.floor(self.z))))
+                and any(fnmatchcase(parse(block)[0], wanted) for wanted in params["ids"])
+            ]
+            return {"blocks": sorted(found, key=lambda block: block["distance"])}
         if method == "nav_scan" and self.nav_scan:
             self.advance(self.scan_cost)
             return self.nav_scan_payload(min(16, max(1, int(params.get("radius", 8)))))

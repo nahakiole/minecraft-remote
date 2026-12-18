@@ -84,6 +84,7 @@ Application-level failures still arrive as valid WebSocket messages. Transport f
 | Method | Parameters | Result |
 | --- | --- | --- |
 | `scan_blocks` | `radius: integer = 4` | `blocks` array; radius clamped to `1..16` |
+| `find_blocks` | `ids: string[]`, `radius: integer = 8`, `limit: integer = 4096` | Only the blocks whose ID matches one of `ids` (`*` and `?` are wildcards), nearest first, with `matches` and `truncated`; radius clamped to `1..256`, limit to `1..20000`. Chunks not loaded on the client are skipped |
 | `scan_entities` | `radius: number = 8` | `entities` array; radius clamped to `1..64` |
 | `block_at` | integer `x`, `y`, `z` | One block: `id`, display `name`, coordinates, `air`, `loaded`, and its state `properties` as strings |
 | `nav_scan` | `radius: integer = 8` | Compact terrain map with collision shapes for the navigator; radius clamped to `1..16` (see below) |

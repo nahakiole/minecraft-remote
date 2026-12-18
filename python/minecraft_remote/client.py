@@ -157,6 +157,8 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
     _debug_started: float = field(init=False, repr=False)
     _connection_failed: bool = field(init=False, default=False, repr=False)
     _chat_seen: int | None = field(init=False, default=None, repr=False)
+    # False once the mod turned out to be too old for find_blocks.
+    _mod_finds_blocks: bool = field(init=False, default=True, repr=False)
 
     def __post_init__(self) -> None:
         if self.timeout <= 0:
@@ -640,8 +642,10 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
     def scan_blocks(self, radius: int = 4) -> list[Block]:
         """Return non-air blocks in a cube around the player.
 
-        The server clamps ``radius`` to the range 1 through 16. Results include
-        blocks behind walls; this is not a visibility query.
+        The server clamps ``radius`` to the range 1 through 16, because this
+        sends every block in the cube. To look for certain blocks further
+        away, use :meth:`find_nearby_blocks`, which reaches 256 blocks. Results
+        include blocks behind walls; this is not a visibility query.
 
         Args:
             radius: Half-size of the scan cube around the player's block.
@@ -3993,11 +3997,33 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
             block_id: Block name such as ``"oak_log"`` or
                 ``"minecraft:oak_log"``. Use ``*`` as a wildcard (``"*_log"``
                 finds the log of every tree), or pass several names.
-            radius: Block scan radius, clamped by the server to ``1..16``.
+            radius: How far to look in every direction, from ``1`` to ``256``
+                blocks. A bigger number counts as 256. Only the part of the
+                world that your game has loaded is searched: that reaches
+                about as far as your render distance (12 chunks are 192
+                blocks). An older mod that lacks this search looks at
+                most 16 blocks far.
+
+        Returns:
+            :class:`Block` values, nearest first. When a huge number of blocks
+            match (all the stone around you), only the nearest 4096 come back.
         """
 
         matches = name_matcher(block_id)
-        found = [block for block in self.scan_blocks(radius=radius) if matches(block.get("id"))]
+        names = [block_id] if isinstance(block_id, str) else list(block_id)
+        found: list[Block] | None = None
+        if self._mod_finds_blocks:
+            try:
+                reply = self.call("find_blocks", ids=[full_id(name) for name in names], radius=int(radius))
+                found = [Block(block) for block in reply["blocks"]]
+            except MinecraftRemoteCommandError as error:
+                if error.code != "mod_too_old":
+                    raise
+                # An older mod: it sends every block nearby and Python picks.
+                self._mod_finds_blocks = False
+        if found is None:
+            found = self.scan_blocks(radius=min(int(radius), 16))
+        found = [block for block in found if matches(block.get("id"))]
         found.sort(key=lambda block: block.distance)
         return found
 
@@ -4016,7 +4042,8 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
         Args:
             block_id: Block name such as ``"oak_log"``. Wildcards and several
                 names work as in :meth:`find_nearby_blocks`.
-            radius: Block scan radius, clamped by the server to ``1..16``.
+            radius: How far to look in every direction, from ``1`` to ``256``
+                blocks (16 with an older mod). See :meth:`find_nearby_blocks`.
         """
 
         found = self.find_nearby_blocks(block_id, radius=radius)

@@ -601,7 +601,13 @@ dictionary fields.
 The helpers above are built on `scan_blocks(radius)`. It returns every
 non-air block in a cube centred on the block you stand in. Minecraft keeps
 the radius between `1` and `16` (it **clamps** it): a bigger number counts as
-`16`.
+`16`. That limit is there because every single block is sent to Python.
+
+`find_nearby_blocks()` and `nearest_block()` look for certain blocks only, so
+they reach much further: up to `radius=256`. They only see the part of the
+world your game has loaded, which is about your render distance (12 chunks
+are 192 blocks). An older mod that cannot do this
+search still stops at 16; update it with `uv run minecraft-remote install`.
 
 This example uses the lower-level **dictionary style**, `block["id"]`, which
 works on every result:

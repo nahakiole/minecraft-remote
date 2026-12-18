@@ -28,10 +28,16 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Pattern;
 
 public final class RemoteCommandHandler {
     private final Minecraft client;
@@ -71,6 +77,7 @@ public final class RemoteCommandHandler {
             case "chat" -> chat(params);
             case "state" -> state();
             case "scan_blocks" -> scanBlocks(params);
+            case "find_blocks" -> findBlocks(params);
             case "nav_scan" -> navScan(params);
             case "block_at" -> blockAt(params);
             case "close_screen" -> closeScreen();
@@ -431,6 +438,135 @@ public final class RemoteCommandHandler {
         JsonObject result = new JsonObject();
         result.add("blocks", blocks);
         return result;
+    }
+
+    /** One block that {@code find_blocks} found. */
+    private record FoundBlock(int x, int y, int z, double distanceSquared, String id) {
+    }
+
+    /**
+     * Search a cube around the player for blocks with given IDs.
+     *
+     * <p>Unlike {@code scan_blocks} this filters in the game and sends back
+     * only the matches, nearest first, so the cube can be much bigger. Chunks
+     * that are not loaded on this client are skipped. An ID
+     * may contain {@code *} (any letters) and {@code ?} (one letter).
+     */
+    private JsonObject findBlocks(JsonObject params) {
+        LocalPlayer player = requirePlayer();
+        int radius = clamp(intValue(params, "radius", 8), 1, 256);
+        int limit = clamp(intValue(params, "limit", 4096), 1, 20000);
+        if (!params.has("ids") || !params.get("ids").isJsonArray() || params.getAsJsonArray("ids").isEmpty()) {
+            throw new IllegalArgumentException("ids must be a list with at least one block ID");
+        }
+        List<Pattern> patterns = new ArrayList<>();
+        for (var element : params.getAsJsonArray("ids")) {
+            String id = element.getAsString().trim().toLowerCase(Locale.ROOT);
+            if (id.isEmpty()) {
+                throw new IllegalArgumentException("a block ID cannot be empty");
+            }
+            patterns.add(globPattern(id.contains(":") ? id : "minecraft:" + id));
+        }
+
+        var level = player.level();
+        BlockPos center = player.blockPosition();
+        // Nothing exists below or above the world, so do not look there.
+        int minY = Math.max(center.getY() - radius, level.getMinY());
+        int maxY = Math.min(center.getY() + radius, level.getMaxY());
+        int minX = center.getX() - radius, maxX = center.getX() + radius;
+        int minZ = center.getZ() - radius, maxZ = center.getZ() + radius;
+        // Each kind of block is matched against the names once.
+        Map<net.minecraft.world.level.block.Block, String> wanted = new IdentityHashMap<>();
+        java.util.function.Function<BlockState, String> wantedId = state -> wanted.computeIfAbsent(state.getBlock(), block -> {
+            String name = BuiltInRegistries.BLOCK.getKey(block).toString();
+            return patterns.stream().anyMatch(pattern -> pattern.matcher(name).matches()) ? name : "";
+        });
+        // Keeps the nearest matches: the farthest one sits on top, ready to be dropped.
+        PriorityQueue<FoundBlock> nearest = new PriorityQueue<>(Comparator.comparingDouble(FoundBlock::distanceSquared).reversed());
+        int matches = 0;
+        // The world is stored in 16x16x16 sections. A section knows which kinds
+        // of block it holds, so most of them are skipped without looking inside.
+        for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++) {
+            for (int chunkZ = minZ >> 4; chunkZ <= maxZ >> 4; chunkZ++) {
+                var chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (chunk == null) {
+                    continue;                    // not loaded: too far away to know
+                }
+                var sections = chunk.getSections();
+                for (int index = 0; index < sections.length; index++) {
+                    var section = sections[index];
+                    int baseY = chunk.getSectionYFromSectionIndex(index) << 4;
+                    if (section == null || baseY > maxY || baseY + 15 < minY || section.hasOnlyAir()
+                        || !section.maybeHas(state -> !wantedId.apply(state).isEmpty())) {
+                        continue;
+                    }
+                    int baseX = chunkX << 4, baseZ = chunkZ << 4;
+                    for (int dy = Math.max(0, minY - baseY); dy <= Math.min(15, maxY - baseY); dy++) {
+                        for (int dz = Math.max(0, minZ - baseZ); dz <= Math.min(15, maxZ - baseZ); dz++) {
+                            for (int dx = Math.max(0, minX - baseX); dx <= Math.min(15, maxX - baseX); dx++) {
+                                BlockState state = section.getBlockState(dx, dy, dz);
+                                if (state.isAir()) {
+                                    continue;
+                                }
+                                String id = wantedId.apply(state);
+                                if (id.isEmpty()) {
+                                    continue;
+                                }
+                                matches++;
+                                int x = baseX + dx, y = baseY + dy, z = baseZ + dz;
+                                double distanceSquared = center.distSqr(new net.minecraft.core.Vec3i(x, y, z));
+                                if (nearest.size() < limit) {
+                                    nearest.add(new FoundBlock(x, y, z, distanceSquared, id));
+                                } else if (distanceSquared < nearest.peek().distanceSquared()) {
+                                    nearest.poll();
+                                    nearest.add(new FoundBlock(x, y, z, distanceSquared, id));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        List<FoundBlock> sorted = new ArrayList<>(nearest);
+        sorted.sort(Comparator.comparingDouble(FoundBlock::distanceSquared));
+        JsonArray blocks = new JsonArray();
+        for (FoundBlock found : sorted) {
+            JsonObject block = new JsonObject();
+            block.addProperty("id", found.id());
+            block.addProperty("x", found.x());
+            block.addProperty("y", found.y());
+            block.addProperty("z", found.z());
+            block.addProperty("distance", Math.sqrt(found.distanceSquared()));
+            blocks.add(block);
+        }
+        JsonObject result = new JsonObject();
+        result.add("blocks", blocks);
+        result.addProperty("radius", radius);
+        result.addProperty("matches", matches);
+        result.addProperty("truncated", matches > blocks.size());
+        return result;
+    }
+
+    /** Turn a name with {@code *} and {@code ?} into a pattern for whole IDs. */
+    private static Pattern globPattern(String glob) {
+        StringBuilder regex = new StringBuilder();
+        StringBuilder literal = new StringBuilder();
+        for (char character : glob.toCharArray()) {
+            if (character == '*' || character == '?') {
+                if (literal.length() > 0) {
+                    regex.append(Pattern.quote(literal.toString()));
+                    literal.setLength(0);
+                }
+                regex.append(character == '*' ? ".*" : ".");
+            } else {
+                literal.append(character);
+            }
+        }
+        if (literal.length() > 0) {
+            regex.append(Pattern.quote(literal.toString()));
+        }
+        return Pattern.compile(regex.toString());
     }
 
     /**
