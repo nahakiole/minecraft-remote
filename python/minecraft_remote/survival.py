@@ -272,6 +272,56 @@ def _target(message: str) -> Exception:
     return _client.MinecraftRemoteTargetError(message)
 
 
+def similar_items_hint(wanted: str | Iterable[str], owned: Mapping[str, int]) -> str:
+    """A sentence naming things you do have that look like the item you asked for.
+
+    Starts with a space so it can be added to the end of an error message.
+    Returns ``""`` when there is nothing useful to say.
+    """
+
+    counts: dict[str, int] = {}
+    for item, count in owned.items():
+        counts[short_name(str(item))] = counts.get(short_name(str(item)), 0) + int(count)
+    if not counts:
+        return " Your inventory is empty."
+    names = [wanted] if isinstance(wanted, str) else list(wanted)
+    scores: dict[str, float] = {}
+    typos: set[str] = set()
+    for raw in names:
+        asked = short_name(str(raw)).casefold().strip()
+        words = {word for word in re.split(r"[^a-z0-9]+", asked) if len(word) > 2}
+        for have in counts:
+            score = difflib.SequenceMatcher(None, asked.replace("*", ""), have).ratio()
+            if score >= 0.85:
+                typos.add(have)
+            have_words = set(have.split("_"))
+            shared = sum(
+                1 for word in words
+                if any(word == other or word.rstrip("s") == other.rstrip("s") for other in have_words)
+            )
+            if shared:
+                score = max(score, 0.6) + 0.1 * shared
+            scores[have] = max(scores.get(have, 0.0), score)
+    ranked = sorted(scores, key=lambda have: (-scores[have], have))
+    best = [have for have in ranked if scores[have] >= 0.6][:5]
+    text = ""
+    if best:
+        listed = ", ".join(f"{have} ({counts[have]})" for have in best)
+        text = f" Similar things you have: {listed}."
+        if best[0] in typos:
+            text = f' Did you mean "{best[0]}"?' + text
+    if len(best) < 3:
+        # Always offer a few choices: add the biggest stacks of other things.
+        others = sorted((have for have in counts if have not in best), key=lambda have: (-counts[have], have))
+        shown = others[: 6 - len(best)]
+        if shown:
+            listed = ", ".join(f"{have} ({counts[have]})" for have in shown)
+            more = len(others) - len(shown)
+            text += (" You also have: " if best else " You have: ") + listed
+            text += f" and {more} other kinds of items." if more > 0 else "."
+    return text
+
+
 def _normal(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", str(text).casefold())
 
@@ -749,7 +799,7 @@ class SurvivalHelpers:
         else:
             item_id = self._pick_owned(item, owned)
             if item_id is None:
-                raise _target(f"You have no {item} in your inventory.")
+                raise _target(f"You have no {item} in your inventory." + similar_items_hint(item, owned if isinstance(owned, Mapping) else self._owned()))
         name = short_name(item_id)
         if self._creative(state) and name in FOODS:
             raise _target("In creative mode you never get hungry, so you do not need to eat.")
@@ -833,7 +883,7 @@ class SurvivalHelpers:
         ]
         wanted_name = item if isinstance(item, str) else " or ".join(item)
         if not slots:
-            raise _target(f"You have no {wanted_name} in your inventory.")
+            raise _target(f"You have no {wanted_name} in your inventory." + similar_items_hint(item, self._owned()))
         total = sum(int(slot.get("count", 0)) for slot in slots)
         wanted = total if everything else int(count)
         if wanted > total:
@@ -887,7 +937,7 @@ class SurvivalHelpers:
             )
             if worn is not None:
                 return {"item": short_name(str(worn["item"])), "slot": SLOT_NAMES[int(worn["slot"])]}
-            raise _target(f"You have no {item} in your inventory.")
+            raise _target(f"You have no {item} in your inventory." + similar_items_hint(item, owned if isinstance(owned, Mapping) else self._owned()))
         owned.sort(key=lambda slot: (tool_rank(str(slot["item"])), int(slot["slot"])))
         chosen = owned[0]
         item_id = str(chosen["item"])
@@ -1008,7 +1058,7 @@ class SurvivalHelpers:
         if fuel is not None:
             fuel_id = SurvivalHelpers._pick_owned(fuel, owned)
             if fuel_id is None:
-                raise _target(f"You have no {fuel} to use as fuel.")
+                raise _target(f"You have no {fuel} to use as fuel." + similar_items_hint(fuel, owned))
             value = FUEL_VALUES.get(short_name(fuel_id))
             if not value:
                 raise _target(f"{short_name(fuel_id)} does not burn in a furnace. Coal, charcoal, planks, logs and sticks do.")
@@ -1069,7 +1119,7 @@ class SurvivalHelpers:
         owned = self._owned()
         item_id = self._pick_owned(item, owned)
         if item_id is None:
-            raise _target(f"You have no {item} to smelt.")
+            raise _target(f"You have no {item} to smelt." + similar_items_hint(item, owned))
         name = short_name(item_id)
         if owned[item_id] < count:
             raise _target(f"To smelt {count} {name} you need {count} of them. You have {owned[item_id]}.")
@@ -1522,7 +1572,7 @@ class SurvivalHelpers:
         else:
             item_id = self._pick_owned(item, owned)
             if item_id is None:
-                raise _target(f"You have no {item} in your inventory.")
+                raise _target(f"You have no {item} in your inventory." + similar_items_hint(item, owned if isinstance(owned, Mapping) else self._owned()))
         name = short_name(item_id)
         level = int(state.get("experience_level", 0))
         lapis = owned.get("minecraft:lapis_lazuli", 0)

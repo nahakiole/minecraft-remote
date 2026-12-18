@@ -291,6 +291,11 @@ class BuildingAndInventoryTests(unittest.TestCase):
         with patch.object(MinecraftRemote, "inventory", return_value=self.INVENTORY):
             with self.assertRaisesRegex(MinecraftRemoteTargetError, "You have no diamond"):
                 client.hold("diamond")
+            with self.assertRaisesRegex(
+                MinecraftRemoteTargetError,
+                r'You have no oak_plank in your inventory\. Did you mean "oak_planks"\? Similar things you have: oak_planks',
+            ):
+                client.hold("oak_plank")
             with self.assertRaisesRegex(MinecraftRemoteTargetError, "armor or off-hand"):
                 client.hold("shield")
             with patch.object(MinecraftRemote, "state", return_value={"screen": "ChestScreen"}):
@@ -317,7 +322,7 @@ class BuildingAndInventoryTests(unittest.TestCase):
             self.assertEqual(client.position_ahead(1, up=2, right=3), (7, 66, 21))
 
     def test_place_block_accepts_a_position_and_holds_the_block(self) -> None:
-        client = MinecraftRemote()
+        client = MinecraftRemote(place_seconds=0)
         with (
             patch.object(MinecraftRemote, "hold") as hold,
             patch.object(MinecraftRemote, "call", return_value={"placed": True, "id": "minecraft:oak_planks"}) as call,
@@ -345,7 +350,7 @@ class BuildingAndInventoryTests(unittest.TestCase):
                 client.mine_block((0, 65, 5))
 
     def test_place_block_explains_failures(self) -> None:
-        client = MinecraftRemote()
+        client = MinecraftRemote(place_seconds=0)
         cases = {
             "not_holding_block": "not holding a block",
             "occupied": "already a block",
@@ -368,7 +373,7 @@ class BuildingAndInventoryTests(unittest.TestCase):
                 return {"position": {"x": 0.5, "y": 64.0, "z": 0.8}, "yaw": 0.0}
             return {"placed": calls.count("place_block") > 1, "reason": "blocked"}
 
-        client = MinecraftRemote()
+        client = MinecraftRemote(place_seconds=0)
         with (
             patch.object(MinecraftRemote, "call", side_effect=call),
             patch.object(MinecraftRemote, "walk_back", return_value={}) as walk_back,
@@ -457,7 +462,7 @@ class GapHelperTests(unittest.TestCase):
             placed.append(position)
             return {"placed": True, "id": "minecraft:oak_planks"}
 
-        client = MinecraftRemote()
+        client = MinecraftRemote(place_seconds=0)
         with patch.object(MinecraftRemote, "call", side_effect=call):
             # Listed top first: build() must work out the bottom-up order.
             count = client.build([(0, 66, 0), (0, 65, 0), (0, 64, 0), (0, 63, 0)])
@@ -465,7 +470,7 @@ class GapHelperTests(unittest.TestCase):
         self.assertEqual(placed, [(0, 64, 0), (0, 65, 0), (0, 66, 0)])
 
     def test_build_reports_what_could_not_be_placed(self) -> None:
-        client = MinecraftRemote()
+        client = MinecraftRemote(place_seconds=0)
         with patch.object(MinecraftRemote, "call", return_value={"placed": False, "reason": "no_support"}):
             with self.assertRaisesRegex(MinecraftRemoteTargetError, r"placed 0 blocks, but 2 could not.*would float"):
                 client.build([(0, 70, 0), (0, 71, 0)])
@@ -485,7 +490,7 @@ class GapHelperTests(unittest.TestCase):
                 return {"placed": True}
             raise AssertionError(method)
 
-        client = MinecraftRemote()
+        client = MinecraftRemote(place_seconds=0)
         with patch.object(MinecraftRemote, "call", side_effect=call):
             spot = client.place_nearby()
         self.assertEqual(placed, [spot])

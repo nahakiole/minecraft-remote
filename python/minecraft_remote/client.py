@@ -13,7 +13,8 @@ from typing import Any, Iterable, Iterator, Mapping, TextIO
 from websocket import WebSocketTimeoutException, create_connection
 
 from .models import Block, Entity, block_coordinates, full_id, name_matcher, short_name, tool_rank
-from .survival import SurvivalHelpers
+from .creative import CreativeHelpers
+from .survival import SurvivalHelpers, similar_items_hint
 from .navigation import (
     DEFAULT_SCAFFOLD_BLOCKS,
     EARTH_IDS,
@@ -106,7 +107,7 @@ def _blocks(count: int) -> str:
 
 
 @dataclass(slots=True)
-class MinecraftRemote(SurvivalHelpers):
+class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
     """Synchronous client for the Minecraft Remote WebSocket API.
 
     Use the client as a context manager so the socket is always closed. This
@@ -131,6 +132,10 @@ class MinecraftRemote(SurvivalHelpers):
 
     Args:
         url: WebSocket URL exposed by the Fabric mod.
+        place_seconds: How long placing one block takes. The player turns
+            to look at the spot first. ``0`` places instantly without turning.
+        step_aside: Before creative building puts blocks where the player
+            stands, the player walks out of the way. ``False`` switches that off.
         timeout: Socket connection and receive timeout in seconds.
         debug: Write socket and movement trace records as JSON lines. The
             ``MINECRAFT_REMOTE_DEBUG=1`` environment variable also enables it.
@@ -144,6 +149,8 @@ class MinecraftRemote(SurvivalHelpers):
     debug: bool = False
     debug_stream: TextIO | None = field(default=None, repr=False)
     debug_max_length: int = 10_000
+    place_seconds: float = 0.25
+    step_aside: bool = True
     _ids: Iterator[int] = field(init=False, repr=False)
     _ws: Any | None = field(init=False, default=None, repr=False)
     _call_lock: threading.RLock = field(init=False, repr=False)
@@ -3237,6 +3244,7 @@ class MinecraftRemote(SurvivalHelpers):
         z: int | None = None,
         *,
         block: str | None = None,
+        replace: bool = False,
     ) -> dict[str, Any]:
         """Place a block from your hand at a position.
 
@@ -3254,6 +3262,9 @@ class MinecraftRemote(SurvivalHelpers):
             z: Z coordinate when ``x`` is a number.
             block: Name of the block to hold first, such as ``"oak_planks"``.
                 Leave it out to place the block already in your hand.
+            replace: When there is already a different block at the position,
+                mine it first and then place yours. Without this, a taken
+                position is an error.
 
         Returns:
             A dictionary with ``placed`` (always true here) and the ``id`` of
@@ -3265,15 +3276,67 @@ class MinecraftRemote(SurvivalHelpers):
         """
 
         x, y, z = block_coordinates(x, y, z)
+        if replace and block is not None:
+            there = self._filled_with(int(x), int(y), int(z))
+            if there == full_id(block):
+                # Already the right block: nothing to do, even with none left to hold.
+                return {"placed": True, "id": there, "already_there": True}
         if block is not None:
             self.hold(block)
-        result = self.call("place_block", x=int(x), y=int(y), z=int(z))
+        result = self._place_looking(int(x), int(y), int(z))
+        if replace and result.get("reason") == "occupied":
+            if block is not None and full_id(block) == str(result.get("id")):
+                return {"placed": True, "id": result.get("id"), "already_there": True}
+            self._mine_for_replace(int(x), int(y), int(z), block)
+            result = self._place_looking(int(x), int(y), int(z))
         if result.get("reason") == "blocked" and self._step_back_from(int(x), int(y), int(z)):
             # The player was standing partly inside that spot.
-            result = self.call("place_block", x=int(x), y=int(y), z=int(z))
+            result = self._place_looking(int(x), int(y), int(z))
         if result.get("placed"):
             return result
         raise MinecraftRemoteTargetError(self._place_failure(result, (x, y, z)))
+
+    def _place_looking(self, x: int, y: int, z: int) -> dict[str, Any]:
+        """Turn to the spot, place the block, and wait a moment, like a player would.
+
+        ``place_seconds`` is how long one block takes. Set it to ``0`` to place
+        instantly without turning.
+        """
+
+        seconds = max(0.0, float(self.place_seconds))
+        if seconds > 0:
+            self.look_at(x, y, z, seconds=seconds * 0.7)
+        result = dict(self.call("place_block", x=x, y=y, z=z))
+        if seconds > 0 and result.get("placed"):
+            time.sleep(seconds * 0.3)
+        return result
+
+    def _mine_for_replace(self, x: int, y: int, z: int, block: str | None) -> None:
+        """Mine the block that is in the way, then hold the building block again."""
+
+        held = None
+        if block is None:
+            hand = self.state().get("held_item")
+            held = hand.get("item") if isinstance(hand, Mapping) else None
+        self.mine_block(x, y, z)
+        if block is not None:
+            self.hold(block)
+        elif isinstance(held, str):
+            self.hold(held)
+
+    def _filled_with(self, x: int, y: int, z: int) -> str | None:
+        """The id of the real block at a position, or None for air, water or grass you can build into."""
+
+        try:
+            found = self.call("block_at", x=x, y=y, z=z)
+        except MinecraftRemoteCommandError:
+            return None
+        name = short_name(str(found.get("id", "air")))
+        soft = {
+            "air", "cave_air", "void_air", "water", "lava", "short_grass", "tall_grass", "fern", "large_fern",
+            "snow", "dead_bush", "vine", "seagrass", "tall_seagrass", "fire", "light",
+        }
+        return None if (found.get("air") or name in soft) else str(found.get("id"))
 
     def _step_back_from(self, x: int, y: int, z: int) -> bool:
         """Step back when the player's body pokes into the block in front."""
@@ -3353,7 +3416,7 @@ class MinecraftRemote(SurvivalHelpers):
         ]
         spots.sort(key=lambda spot: (abs(spot[1] - py), (spot[0] - px) ** 2 + (spot[2] - pz) ** 2))
         for x, y, z in spots:
-            result = self.call("place_block", x=x, y=y, z=z)
+            result = self._place_looking(x, y, z)
             if result.get("placed"):
                 return (x, y, z)
             if result.get("reason") == "not_holding_block":
@@ -3367,6 +3430,7 @@ class MinecraftRemote(SurvivalHelpers):
         positions: Iterable[Any],
         *,
         block: str | None = None,
+        replace: bool = False,
     ) -> int:
         """Place blocks at many positions, working out a possible order.
 
@@ -3386,6 +3450,8 @@ class MinecraftRemote(SurvivalHelpers):
                 ``(x, y, z)`` tuples, or blocks.
             block: Name of the block to hold first. Leave it out to use the
                 block already in your hand.
+            replace: Mine blocks that are in the way and put yours there.
+                Give ``block`` too, so blocks that are already right stay.
 
         Returns:
             How many blocks were placed.
@@ -3406,7 +3472,13 @@ class MinecraftRemote(SurvivalHelpers):
             waiting = []
             for position in pending:
                 x, y, z = position
-                result = self.call("place_block", x=int(x), y=int(y), z=int(z))
+                there = self._filled_with(int(x), int(y), int(z)) if (replace or self.place_seconds > 0) else None
+                if there is not None and replace and (block is None or there != full_id(block)):
+                    self._mine_for_replace(int(x), int(y), int(z), block)
+                elif there is not None:
+                    progress = True  # Already built: no need to turn and look.
+                    continue
+                result = self._place_looking(int(x), int(y), int(z))
                 reason = result.get("reason")
                 if result.get("placed"):
                     placed += 1
@@ -3596,8 +3668,12 @@ class MinecraftRemote(SurvivalHelpers):
         wanted = item_id if isinstance(item_id, str) else " or ".join(item_id)
         if not slots:
             if "*" in wanted:
-                raise MinecraftRemoteTargetError(f"You have nothing matching {wanted} in your inventory.")
-            raise MinecraftRemoteTargetError(f"You have no {wanted} in your inventory.")
+                raise MinecraftRemoteTargetError(
+                    f"You have nothing matching {wanted} in your inventory." + similar_items_hint(item_id, self._owned())
+                )
+            raise MinecraftRemoteTargetError(
+                f"You have no {wanted} in your inventory." + similar_items_hint(item_id, self._owned())
+            )
         # With several matches, such as "*_pickaxe", prefer the best material,
         # then an item that is already on the hotbar.
         slots.sort(key=lambda slot: (tool_rank(str(slot.get("item", ""))), int(slot["slot"]) > 8))

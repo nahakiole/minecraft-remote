@@ -95,6 +95,7 @@ nav:
       - Observe the world: guides/observing-world.md
       - Movement and looking: guides/movement-looking.md
       - Mine blocks: guides/mining.md
+      - "Build: by hand and like in creative mode": guides/building.md
       - Inventory and crafting: guides/inventory-crafting.md
       - "Survive: eat, sleep, smelt, fight, trade": guides/survival.md
       - Advancements with Python: guides/advancements.md

@@ -162,6 +162,13 @@ Ask `mc.block_at(block)` to get them.
 | Get a spot ahead, higher, or to the side | `mc.position_ahead(forward, up, right)` | `mc.position_ahead(1, 2, 0)` is one ahead and two up. Negative `right` is left. |
 | Place many blocks at once | `mc.build(spots, block="cobblestone")` | `spots` is a list of positions in any order. Works out the order, skips full spots, and gives back how many it placed. |
 | Check a spot is empty first | `if mc.block_at(spot).is_air:` | `True` when nothing is there. |
+| Replace a block that is in the way | `mc.place_block(spot, block="cobblestone", replace=True)` | Mines the old block first. Also works with `mc.build(...)`. |
+| Place slower, faster, or instantly | `mc.place_seconds = 0.6` | The player turns to each spot. `0` is instant and does not turn. |
+| Make a block appear (creative) | `mc.create_block(spot, block="glowstone")` | Needs cheats. Costs nothing, can float. See [Build](guides/building.md). |
+| Fill a whole area (creative) | `mc.fill(corner, other_corner, "stone", hollow=True)` | Needs cheats. `hollow=True` leaves air inside. |
+| Build a shape (creative) | `mc.create_blocks(mc.sphere(center, 6), "glass")` | Shapes: `box`, `line`, `sphere`, `dome`, `circle`, `cylinder`, `pyramid`. |
+| Clear a whole area (creative) | `mc.clear_area(corner, other_corner)` | Everything in the box becomes air. |
+| Swap one kind of block (creative) | `mc.replace_blocks(corner, other_corner, "grass_block", "sand")` | Other blocks stay. |
 
 Building rules:
 

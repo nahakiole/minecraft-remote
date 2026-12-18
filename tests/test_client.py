@@ -80,6 +80,7 @@ class MinecraftRemoteTests(unittest.TestCase):
             patch.object(MinecraftRemote, "state", side_effect=[initial, gone]) as get_state,
             patch.object(MinecraftRemote, "key") as key,
             patch.object(MinecraftRemote, "attack", return_value=initial) as attack,
+            patch.object(MinecraftRemote, "_block_still_there", return_value=False),
             patch.object(MinecraftRemote, "_movement_cleanup") as cleanup,
             patch("minecraft_remote.client.time.sleep") as sleep,
         ):

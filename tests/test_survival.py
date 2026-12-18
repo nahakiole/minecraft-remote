@@ -756,5 +756,43 @@ class UseOnTests(SurvivalTestCase):
         self.assertIn("too far", str(caught.exception))
 
 
+
+
+class SimilarItemsHintTests(unittest.TestCase):
+    OWNED = {
+        "minecraft:oak_planks": 12, "minecraft:oak_log": 3, "minecraft:dirt": 40,
+        "minecraft:stone_pickaxe": 1, "minecraft:iron_pickaxe": 1,
+    }
+
+    def hint(self, wanted, owned=None) -> str:
+        from minecraft_remote.survival import similar_items_hint
+
+        return similar_items_hint(wanted, self.OWNED if owned is None else owned)
+
+    def test_close_spelling_gets_a_did_you_mean_and_more_choices(self) -> None:
+        self.assertTrue(self.hint("oak_plank").startswith(
+            ' Did you mean "oak_planks"? Similar things you have: oak_planks (12), oak_log (3)'
+        ))
+
+    def test_same_kind_of_item_is_listed_with_counts(self) -> None:
+        self.assertEqual(
+            self.hint("diamond_pickaxe"),
+            " Similar things you have: iron_pickaxe (1), stone_pickaxe (1)."
+            " You also have: dirt (40), oak_planks (12), oak_log (3).",
+        )
+
+    def test_always_offers_several_choices(self) -> None:
+        for wanted in ("oak_plank", "planks", "diamond_pickaxe", "coal", "*_axe", ["bread", "apple"]):
+            self.assertGreaterEqual(self.hint(wanted).count("("), 3, wanted)
+
+    def test_nothing_similar_lists_what_you_have(self) -> None:
+        self.assertEqual(
+            self.hint("zzz", {"minecraft:dirt": 40, "minecraft:egg": 2}), " You have: dirt (40), egg (2)."
+        )
+
+    def test_empty_inventory(self) -> None:
+        self.assertEqual(self.hint(["bread", "apple"], {}), " Your inventory is empty.")
+
+
 if __name__ == "__main__":
     unittest.main()

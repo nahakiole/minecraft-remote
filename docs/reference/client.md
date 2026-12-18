@@ -1,6 +1,6 @@
 # Python API reference
 
-This page is generated from the public type signatures and docstrings in `python/minecraft_remote/client.py`, `models.py`, and `survival.py`. Updating the implementation updates this reference the next time MkDocs builds.
+This page is generated from the public type signatures and docstrings in `python/minecraft_remote/client.py`, `models.py`, `survival.py`, and `creative.py`. Updating the implementation updates this reference the next time MkDocs builds.
 
 Use the task guides for behavior and examples:
 
@@ -73,3 +73,14 @@ on `mc` like every other method: `mc.eat()`, `mc.smelt("raw_iron")`.
       show_root_toc_entry: false
       show_symbol_type_heading: true
       show_symbol_type_toc: true
+
+## Creative building helpers
+
+`MinecraftRemote` includes these methods from `CreativeHelpers`:
+`mc.fill(...)`, `mc.create_blocks(mc.sphere(center, 6), "glass")`. See
+[Build: by hand and like in creative mode](../guides/building.md).
+
+::: minecraft_remote.creative
+    options:
+      members:
+        - CreativeHelpers
