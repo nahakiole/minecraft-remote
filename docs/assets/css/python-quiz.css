@@ -118,7 +118,7 @@
 /* Typing questions */
 .pq { scroll-margin-top: 6.5rem; }
 .pq-timer--off { height: auto; padding: 0.15rem 0.5rem; font-size: 0.65rem; color: #9fe89a; background: transparent; border-style: dashed; border-color: #4a4a55; }
-.pq-task { font-family: var(--md-text-font-family, sans-serif); font-size: 0.85rem; line-height: 1.45; color: #fff; }
+.pq-task { white-space: pre-line; font-family: var(--md-text-font-family, sans-serif); font-size: 0.85rem; line-height: 1.45; color: #fff; }
 .pq-editor {
   display: block; width: 100%; box-sizing: border-box; margin: 0.5rem 0 0; padding: 0.6rem 0.8rem; resize: vertical;
   font-family: var(--md-code-font-family, monospace); font-size: 0.8rem; line-height: 1.5; tab-size: 4;
@@ -128,3 +128,9 @@
 .pq-editor::placeholder { color: #6f6f7c; }
 .pq-go--small { font-size: 0.85rem; padding: 0.5rem; margin-top: 0.6rem; }
 .pq-go:disabled { opacity: 0.5; cursor: default; }
+
+/* Code that already exists: locked, joined to the top of the typing box */
+.pq-given-label { margin: 0.5rem 0 0 !important; font-size: 0.65rem; color: #b9b9c6; }
+.md-typeset .pq-given { margin: 0.2rem 0 0; color: #b9b9c6; background: #22222b; border: 3px dashed #55556a; border-bottom: 0; border-radius: 4px 4px 0 0; user-select: none; cursor: not-allowed; }
+.pq-editor--joined { margin-top: 0; border-radius: 0 0 4px 4px; }
+.pq-dim { opacity: 0.6; }

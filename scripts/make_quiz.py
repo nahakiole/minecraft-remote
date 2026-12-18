@@ -15,6 +15,7 @@ import ast
 import contextlib
 import io
 import json
+import re
 import sys
 import textwrap
 from pathlib import Path
@@ -398,7 +399,7 @@ LEVELS = {
     "functions": "111222321132",
     "errors": "111223222323",
     "minecraft": "1122112122222221",
-    "write": "11111122222233331122233",
+    "write": "111111222222333311222332233332332",
 }
 
 #: Shown after a wrong answer. For "errors" it is the repaired program (the
@@ -513,10 +514,23 @@ def trace(code: str) -> list[dict[str, Any]]:
         steps = steps[:8] + [{"skip": len(steps) - 13}] + steps[-5:]
     return steps
 
-def w(task: str, answers: list[str], why: str, hint: str, params: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    """A "write the code" question: a task in plain words and every answer that counts as right."""
+def w(
+    task: str, answers: list[str], why: str, hint: str, params: list[dict[str, Any]] | None = None, given: str = ""
+) -> dict[str, Any]:
+    """A "write the code" question: a task in plain words and every answer that counts as right.
 
-    return {"topic": "write", "task": task, "answers": answers, "why": why, "hint": hint, "params": params or [{}]}
+    ``given`` is code that is already there. The quiz shows it above the
+    typing box, locked, so nobody has to guess what a variable holds.
+    """
+
+    return {"topic": "write", "task": task, "answers": answers, "why": why, "hint": hint,
+            "params": params or [{}], "given": given}
+
+
+def g(given: str, task: str, answers: list[str], why: str, hint: str, params: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Like :func:`w`, with the code that already exists written first."""
+
+    return w(task, answers, why, hint, params, given)
 
 
 WRITE_QUESTIONS: list[dict[str, Any]] = [
@@ -526,7 +540,7 @@ WRITE_QUESTIONS: list[dict[str, Any]] = [
     w("Print the text {t}.", ['print("{t}")'],
       "print shows something in the terminal. A text needs quotes around it.", 'Use print( ) and put the text in quotes "like this".',
       P("t", ("Hello",), ("Done",), ("Ready",))),
-    w("The variable logs already exists. Add {b} to it.", ["logs = logs + {b}", "logs += {b}", "logs = {b} + logs"],
+    g("logs = 4", "Add {b} to the variable logs.", ["logs = logs + {b}", "logs += {b}", "logs = {b} + logs"],
       "Take the old value, add {b}, and put the result back into logs.", "Start with: logs = logs ...",
       P("b", (1,), (3,), (5,))),
     w("Make your player walk {n} blocks forward.", ["mc.walk_forward({n})"],
@@ -543,13 +557,13 @@ WRITE_QUESTIONS: list[dict[str, Any]] = [
       "for ... in range({n}): repeats {n} times. The line inside is moved in by 4 spaces.",
       "First line: for step in range( ): with a colon at the end. Second line: 4 spaces, then mc.jump()",
       P("n", (4,), (3,), (6,))),
-    w("If logs is bigger than {a}, print the text enough.", ['if logs > {a}:\n    print("enough")', 'if {a} < logs:\n    print("enough")'],
+    g('logs = mc.count("oak_log")', "If logs is bigger than {a}, print the text enough.", ['if logs > {a}:\n    print("enough")', 'if {a} < logs:\n    print("enough")'],
       "An if line ends with a colon. What should happen is moved in by 4 spaces.", "First line: if logs > ... : Second line: 4 spaces, then print( )",
       P("a", (3,), (5,), (10,))),
     w("Make a list called tools with the two texts {x} and {y}.", ['tools = ["{x}", "{y}"]'],
       "A list has square brackets [ ] and commas between the things.", "tools = [ ... , ... ] with each text in quotes.",
       P("x y", ("axe", "hoe"), ("bow", "sword"), ("torch", "bread"))),
-    w("The list tools already exists. Print its {word} thing.", ["print(tools[{i}])"],
+    g('tools = ["axe", "pickaxe", "shovel"]', "Print the {word} thing of the list tools.", ["print(tools[{i}])"],
       "Lists count from 0, so the {word} thing is tools[{i}].", "Use print( ) and tools[ ] with a number. Remember: lists count from 0.",
       P("word i", ("first", 0), ("second", 1), ("third", 2))),
     w("Walk a square. Repeat 4 times (loop variable side): walk forward {n} blocks, then turn right.",
@@ -557,7 +571,7 @@ WRITE_QUESTIONS: list[dict[str, Any]] = [
        "for side in range(4):\n    mc.walk_forward({n})\n    mc.turn_right(90)"],
       "Both commands are inside the loop, so both are moved in by 4 spaces.", "Three lines: the for line with a colon, then two lines moved in: mc.walk_forward( ) and mc.turn_right()",
       P("n", (3,), (5,), (4,))),
-    w("The variable x already exists. As long as x is smaller than {a}, add 1 to x.",
+    g("x = 0", "As long as x is smaller than {a}, add 1 to x.",
       ["while x < {a}:\n    x = x + 1", "while x < {a}:\n    x += 1", "while x < {a}:\n    x = 1 + x", "while {a} > x:\n    x = x + 1", "while {a} > x:\n    x += 1"],
       "while repeats as long as the question is True. Inside, x must change, or the loop never ends.", "First line: while x < ... : Second line: 4 spaces, then x = x + 1",
       P("a", (10,), (5,), (20,))),
@@ -565,7 +579,7 @@ WRITE_QUESTIONS: list[dict[str, Any]] = [
       ["def {f}(number):\n    return number * {k}", "def {f}(number):\n    return {k} * number"],
       "def makes a new command. return gives the answer back to whoever called it.", "First line: def {f}(number): Second line: 4 spaces, then return ...",
       P("f k", ("double", 2), ("triple", 3), ("times_ten", 10))),
-    w("If food is smaller than {a}, call mc.eat(). Otherwise say Full in the game chat.",
+    g("food = mc.food", "If food is smaller than {a}, call mc.eat(). Otherwise say Full in the game chat.",
       ['if food < {a}:\n    mc.eat()\nelse:\n    mc.chat("Full")', 'if {a} > food:\n    mc.eat()\nelse:\n    mc.chat("Full")'],
       "else: stands at the same level as if, with its own colon. It runs when the if question is False.", "Four lines: if food < ... : then mc.eat() moved in, then else: then mc.chat( ) moved in.",
       P("a", (6,), (10,), (4,))),
@@ -583,15 +597,15 @@ WRITE_QUESTIONS: list[dict[str, Any]] = [
     w("Make a variable called total that holds {a} plus {b}. Let Python do the sum.", ["total = {a} + {b}", "total = {b} + {a}"],
       "Python works out the right side first and puts the result into total.", "total = ... + ...",
       P("a b", (4, 7), (12, 5), (8, 6))),
-    w("The variable name already exists. Say {t} and then the name in the game chat. Give mc.chat two things with a comma between them.",
+    g('name = "Alex"', "Say {t} and then the name in the game chat. Give mc.chat two things with a comma between them.",
       ['mc.chat("{t}", name)'],
       "The text has quotes. The variable name has none, so Python uses what is inside it.", 'mc.chat("...", name)',
       P("t", ("Hi",), ("Hello",), ("Bye",))),
-    w("The list {l} already exists. Write a loop over it. Call the loop variable {v}. Inside the loop, print {v}.",
+    g("{l} = {lit(things[l])}", "Write a loop over the list {l}. Call the loop variable {v}. Inside the loop, print {v}.",
       ["for {v} in {l}:\n    print({v})"],
       "for ... in a list takes one thing after the other out of the list.", "First line: for {v} in {l}: Second line: 4 spaces, then print( )",
       P("l v", ("tools", "tool"), ("blocks", "block"), ("animals", "animal"))),
-    w("The position spot already exists. Place a {b} block there by hand.", ['mc.place_block(spot, block="{b}")'],
+    g("spot = mc.position_ahead(2)", "Place a {b} block at the position spot, by hand.", ['mc.place_block(spot, block="{b}")'],
       "place_block needs the position first, then block= with the name in quotes.", 'mc.place_block(spot, block="...")',
       P("b", ("stone",), ("oak_planks",), ("cobblestone",))),
     w("If you have {f} (ask with mc.has), eat it with mc.eat.", ['if mc.has("{f}"):\n    mc.eat("{f}")'],
@@ -600,6 +614,58 @@ WRITE_QUESTIONS: list[dict[str, Any]] = [
     w("Write a function called square with one input called number. It gives back number times number.",
       ["def square(number):\n    return number * number", "def square(number):\n    return number ** 2"],
       "def makes a new command. return gives the answer back.", "First line: def square(number): Second line: 4 spaces, then return ..."),
+
+    # --- Longer programs: several lines, written step by step -----------------
+    w("Write 3 lines:\n1. Make a variable called logs with the value {a}.\n2. Add {b} to logs.\n3. Print logs.",
+      ["logs = {a}\nlogs = logs + {b}\nprint(logs)"],
+      "Each line does one small thing, from top to bottom. At the end logs is {a + b}.",
+      "Line 1: logs = ... Line 2: logs = logs + ... Line 3: print(logs)",
+      P("a b", (3, 2), (10, 5), (7, 1))),
+    w("Add up numbers. Write 3 lines:\n1. Make a variable called total with the value 0.\n2. A loop that repeats {n} times, with the loop variable i.\n3. Inside the loop: add i to total.",
+      ["total = 0\nfor i in range({n}):\n    total = total + i"],
+      "total is made before the loop, so it is not set back to 0 in every round. Only line 3 is inside the loop.",
+      "Line 1: total = 0 Line 2: for i in range( ): Line 3: 4 spaces, then total = total + i",
+      P("n", (5,), (10,), (4,))),
+    w("Count the even numbers. Write 4 lines:\n1. Make a variable called count with the value 0.\n2. A loop that repeats {n} times, with the loop variable i.\n3. Inside the loop: if i % 2 == 0 ...\n4. ... add 1 to count.",
+      ["count = 0\nfor i in range({n}):\n    if i % 2 == 0:\n        count = count + 1"],
+      "The if is inside the loop (4 spaces). The line that counts is inside the if (8 spaces).",
+      "Each of lines 2, 3 and 4 is moved in 4 spaces more than the line before. Lines 2 and 3 end with a colon.",
+      P("n", (10,), (6,), (20,))),
+    w("Build a tower. Write 3 lines:\n1. A loop that repeats {n} times, with the loop variable height.\n2. Inside the loop: make a variable called spot from mc.position_ahead(2, up=height).\n3. Inside the loop: place a {b} block at spot with mc.place_block.",
+      ['for height in range({n}):\n    spot = mc.position_ahead(2, up=height)\n    mc.place_block(spot, block="{b}")'],
+      "height counts 0, 1, 2... so every round the spot is one block higher.",
+      'Line 1: for height in range( ): Lines 2 and 3 are moved in: spot = mc.position_ahead(2, up=height) and mc.place_block(spot, block="{b}")',
+      P("n b", (4, "cobblestone"), (5, "stone"), (3, "oak_planks"))),
+    w('Chop wood until you have enough. Write 3 lines:\n1. As long as mc.count("oak_log") is smaller than {n} ...\n2. ... make a variable called log from mc.nearest_block("oak_log")\n3. ... and mine it with mc.mine_block(log).',
+      ['while mc.count("oak_log") < {n}:\n    log = mc.nearest_block("oak_log")\n    mc.mine_block(log)'],
+      "while asks its question again before every round. As soon as you carry {n} logs, the loop stops.",
+      'Line 1: while mc.count("oak_log") < {n}: Lines 2 and 3 are moved in by 4 spaces.',
+      P("n", (5,), (3,), (8,))),
+    w("Write a function and use it. 5 lines:\n1. A function called walk_square with one input called size.\n2. Inside: a loop that repeats 4 times, with the loop variable side.\n3. Inside the loop: walk forward size blocks.\n4. Inside the loop: turn right.\n5. Not moved in at all: call walk_square({n}).",
+      ["def walk_square(size):\n    for side in range(4):\n        mc.walk_forward(size)\n        mc.turn_right()\nwalk_square({n})"],
+      "The def part only makes the command. Line 5 is outside the function and really runs it, with size = {n}.",
+      "Line 1: def walk_square(size): Line 2 has 4 spaces, lines 3 and 4 have 8 spaces, line 5 has none.",
+      P("n", (3,), (5,), (4,))),
+    w("Day or night? Write 4 lines:\n1. If mc.is_day ...\n2. ... say {x} in the game chat.\n3. Otherwise ...\n4. ... say {y} in the game chat.",
+      ['if mc.is_day:\n    mc.chat("{x}")\nelse:\n    mc.chat("{y}")', 'if mc.is_day == True:\n    mc.chat("{x}")\nelse:\n    mc.chat("{y}")'],
+      "mc.is_day is already True or False, so it can stand right behind if. else: is at the same level as if.",
+      'Line 1: if mc.is_day: Line 2: 4 spaces, mc.chat("{x}") Line 3: else: Line 4: 4 spaces, mc.chat("{y}")',
+      P("x y", ("Good morning", "Good night"), ("Day", "Night"), ("Sun", "Moon"))),
+    w("Write 4 lines:\n1. Make a list called blocks with the two texts {x} and {y}.\n2. A loop over blocks, with the loop variable block.\n3. Inside the loop: say block in the game chat.\n4. After the loop, not inside it: print the text done.",
+      ['blocks = ["{x}", "{y}"]\nfor block in blocks:\n    mc.chat(block)\nprint("done")'],
+      "Line 3 is moved in, so it runs for every block. Line 4 is not moved in, so it runs once at the end.",
+      'Line 2: for block in blocks: Line 3 has 4 spaces. Line 4 has none: print("done")',
+      P("x y", ("stone", "dirt"), ("sand", "glass"), ("oak_log", "torch"))),
+    w("Build a wall. Write 4 lines:\n1. A loop that repeats {a} times, with the loop variable row.\n2. Inside: a loop that repeats {b} times, with the loop variable column.\n3. Inside both loops: make a variable called spot from mc.position_ahead(3, up=row, right=column).\n4. Inside both loops: place a stone block at spot with mc.place_block.",
+      ['for row in range({a}):\n    for column in range({b}):\n        spot = mc.position_ahead(3, up=row, right=column)\n        mc.place_block(spot, block="stone")'],
+      "For each of the {a} rows the inner loop places {b} blocks: {a * b} blocks in all.",
+      "Line 1 has no spaces, line 2 has 4, lines 3 and 4 have 8. Lines 1 and 2 end with a colon.",
+      P("a b", (3, 5), (2, 4), (4, 3))),
+    w("Ask and walk. Write 3 lines:\n1. Ask {t} in the chat with mc.ask and keep the reply in a variable called answer.\n2. Turn answer into a number with int and keep it in a variable called number.\n3. Walk forward number blocks.",
+      ['answer = mc.ask("{t}")\nnumber = int(answer)\nmc.walk_forward(number)'],
+      "What you type in chat is a text. int turns it into a number that walk_forward can use.",
+      'Line 1: answer = mc.ask("{t}") Line 2: number = int(answer) Line 3: mc.walk_forward(number)',
+      P("t", ("How many?",), ("How far?",), ("Steps?",))),
 ]
 
 
@@ -609,6 +675,7 @@ HELPERS = {
     "lines": lambda numbers: "\n".join(str(number) for number in numbers),
     "cat": lambda numbers: "".join(str(number) for number in numbers),        # 012
     "lit": lambda value: show(value),                                         # ["axe", "hoe"]
+    "things": {"tools": ["axe", "hoe", "bow"], "blocks": ["stone", "dirt", "sand"], "animals": ["cow", "pig", "sheep"]},
 }
 
 
@@ -668,12 +735,18 @@ def solve_writing(number: int, place: int, question: dict[str, Any]) -> dict[str
     versions = []
     for values in question["params"]:
         answers = [fill(answer, values) for answer in question["answers"]]
+        # "x = x + 1" may always be written as "x += 1" too.
+        for answer in list(answers):
+            short = re.sub(r"^(\s*)(\w+) = \2 \+ (.+)$", r"\1\2 += \3", answer, flags=re.MULTILINE)
+            if short not in answers:
+                answers.append(short)
+        given = fill(question["given"], values)
         for answer in answers:
-            ast.parse(answer)                       # every accepted answer must be real Python
+            ast.parse(given + "\n" + answer)        # every accepted answer must be real Python
         if len(set(answers)) != len(answers):
             raise ValueError(f"Write question {number}: the same answer twice")
         versions.append({
-            "task": fill(question["task"], values), "answers": answers,
+            "task": fill(question["task"], values), "given": given, "answers": answers,
             "why": fill(question["why"], values), "hint": fill(question["hint"], values),
         })
     if len({version["task"] for version in versions}) != len(versions):

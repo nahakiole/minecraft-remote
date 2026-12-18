@@ -178,7 +178,8 @@
         return topic === "all" ? question.kind !== "write" : question.topic === topic;
       });
       // Start simple: mostly warm-up and normal questions, a few tricky ones, easiest first.
-      var share = { 1: 4, 2: 4, 3: 2 };
+      // Typing rounds get more of the longer, several-line programs.
+      var share = topic === "write" ? { 1: 3, 2: 3, 3: 4 } : { 1: 4, 2: 4, 3: 2 };
       var picked = [];
       var spare = [];
       [1, 2, 3].forEach(function (level) {
@@ -396,7 +397,14 @@ if (game.missed[question.id]) {
       timer.className = "pq-timer pq-timer--off";
       timer.textContent = "✍ No time limit. Take your time.";
       stage.appendChild(element("p", "pq-task", question.task));
-      var box = element("textarea", "pq-editor");
+      if (question.given) {
+        // Code that is already there: shown, but not editable.
+        stage.appendChild(element("p", "pq-given-label", "🔒 Already there. You cannot change it. Write your code below."));
+        var given = element("pre", "pq-code pq-given");
+        given.innerHTML = colour(question.given);
+        stage.appendChild(given);
+      }
+      var box = element("textarea", "pq-editor" + (question.given ? " pq-editor--joined" : ""));
       box.rows = Math.max(3, question.answers[0].split("\n").length + 1);
       box.spellcheck = false;
       box.setAttribute("autocapitalize", "off");
@@ -439,6 +447,10 @@ if (game.missed[question.id]) {
       function checkCode() {
         if (game.waiting) { return; }
         var mine = tidy(box.value);
+        var there = tidy(question.given || "");
+        if (there.length && mine.length > there.length && sameCode(mine.slice(0, there.length), there)) {
+          mine = mine.slice(there.length);          // typed the locked lines again: that is fine
+        }
         var right = question.answers.some(function (answer) { return sameCode(tidy(answer), mine); });
         note.textContent = "";
         if (right) {
@@ -486,7 +498,7 @@ if (game.missed[question.id]) {
             note.textContent = "";
             note.appendChild(element("strong", "", "This is one way to write it:"));
             var answer = element("pre", "pq-code");
-            answer.innerHTML = colour(question.answers[0]);
+            answer.innerHTML = (question.given ? '<span class="pq-dim">' + colour(question.given) + "</span>\n" : "") + colour(question.answers[0]);
             note.appendChild(answer);
             note.appendChild(element("p", "pq-why", question.why));
             note.appendChild(element("p", "pq-back", "This task will come back, with other values."));
@@ -574,7 +586,7 @@ if (game.missed[question.id]) {
           var card = element("div", "pq-review");
           var write = question.kind === "write";
           card.appendChild(element("p", "pq-review-ask", write ? question.task : question.ask));
-          var shown = write ? question.answers[0] : question.code;
+          var shown = write ? (question.given ? question.given + "\n" : "") + question.answers[0] : question.code;
           if (shown) { var code = element("pre", "pq-code"); code.innerHTML = colour(shown); card.appendChild(code); }
           var line = element("p", "pq-why");
           if (!write) { line.appendChild(element("code", "pq-inline", question.answer.replace(/\n/g, " ↵ "))); }
