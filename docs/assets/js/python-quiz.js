@@ -93,6 +93,32 @@
     this.streak = function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.06, 0.1, "triangle", 0.14); }); };
     this.wrong = function () { tone(196, 0, 0.16, "sawtooth", 0.1); tone(147, 0.14, 0.26, "sawtooth", 0.1); };
     this.tick = function () { tone(880, 0, 0.04, "square", 0.05); };
+    /* The colon alarm: a siren, and a voice that shouts "Colon!" where the browser can speak. */
+    this.scream = function () {
+      if (self.muted) { return; }
+      if (context) {
+        var oscillator = context.createOscillator();
+        var gain = context.createGain();
+        var now = context.currentTime;
+        oscillator.type = "sawtooth";
+        oscillator.frequency.setValueAtTime(500, now);
+        oscillator.frequency.exponentialRampToValueAtTime(1400, now + 0.18);
+        oscillator.frequency.exponentialRampToValueAtTime(700, now + 0.45);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+        oscillator.connect(gain); gain.connect(context.destination);
+        oscillator.start(now); oscillator.stop(now + 0.55);
+      }
+      try {
+        if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+          var shout = new window.SpeechSynthesisUtterance("Colon!");
+          shout.lang = "en-US"; shout.pitch = 1.8; shout.rate = 1.2; shout.volume = 1;
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(shout);
+        }
+      } catch (error) { /* no voice here: the siren is enough */ }
+    };
     this.start = function () { [392, 523, 659].forEach(function (f, i) { tone(f, i * 0.09, 0.1); }); };
     this.win = function () {
       [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.11, 0.18, "triangle", 0.15); });
@@ -452,7 +478,16 @@ if (game.missed[question.id]) {
       box.setAttribute("autocorrect", "off");
       box.setAttribute("aria-label", "Your code");
       box.placeholder = "Type your Python code here";
-      stage.appendChild(box);
+      var wrap = element("div", "pq-editor-wrap");
+      wrap.appendChild(box);
+      var alarm = element("div", "pq-colon");
+      alarm.setAttribute("aria-hidden", "true");
+      alarm.appendChild(element("span", "pq-colon-sign", ":"));
+      alarm.appendChild(element("span", "pq-colon-word", "COLON!"));
+      wrap.appendChild(alarm);
+      stage.appendChild(wrap);
+      var warnedLine = null;
+      var alarmTimer = null;
       var check = button("✔ CHECK MY CODE", "pq-go pq-go--small", checkCode);
       stage.appendChild(check);
       stage.appendChild(element("p", "pq-keys", "Enter makes a new line. Ctrl + Enter checks your code."));
@@ -474,9 +509,47 @@ if (game.missed[question.id]) {
           event.preventDefault();
           var before = box.value.slice(0, box.selectionStart);
           var line = before.slice(before.lastIndexOf("\n") + 1);
+          var restOfLine = box.value.slice(box.selectionEnd).split("\n")[0];
+          var bare = line.replace(/#.*$/, "").trim();
+          var needsColon = /^(if|elif|else|while|for|def)\b/.test(bare) && !/:$/.test(bare) && !restOfLine.trim();
+          var lineNumber = before.split("\n").length;
+          if (needsColon && warnedLine !== lineNumber + "|" + bare) {
+            // Shout once, and stay on the line so the colon can be added. A second Enter goes through.
+            warnedLine = lineNumber + "|" + bare;
+            colonAlarm(lineNumber, bare.split(/\b/)[0]);
+            return;
+          }
+          hideAlarm();
           var indent = line.match(/^ */)[0] + (/:\s*$/.test(line) ? "    " : "");
           insert("\n" + indent);
         }
+      });
+
+      function hideAlarm() {
+        alarm.classList.remove("pq-colon--on");
+        wrap.classList.remove("pq-editor-wrap--alarm");
+        if (alarmTimer) { window.clearTimeout(alarmTimer); alarmTimer = null; }
+      }
+
+      function colonAlarm(lineNumber, word) {
+        var style = window.getComputedStyle(box);
+        var lineHeight = parseFloat(style.lineHeight) || 20;
+        var top = parseFloat(style.paddingTop) + (lineNumber - 1) * lineHeight - box.scrollTop + box.offsetTop;
+        alarm.style.top = Math.max(0, top - lineHeight * 0.6) + "px";
+        hideAlarm();
+        void wrap.offsetWidth;                       // restart the animation
+        alarm.classList.add("pq-colon--on");
+        wrap.classList.add("pq-editor-wrap--alarm");
+        sounds.scream();
+        note.textContent = "";
+        note.className = "pq-note pq-note--wrong";
+        note.appendChild(element("strong", "", "COLON! "));
+        note.appendChild(element("span", "", "A line that starts with " + word + " must end with a colon :  Add it, then press Enter."));
+        alarmTimer = window.setTimeout(hideAlarm, 2200);
+      }
+
+      box.addEventListener("input", function () {
+        if (alarm.classList.contains("pq-colon--on")) { hideAlarm(); note.textContent = ""; note.className = "pq-note"; }
       });
 
       function requeue() {

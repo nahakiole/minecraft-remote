@@ -134,3 +134,20 @@
 .md-typeset .pq-given { margin: 0.2rem 0 0; color: #b9b9c6; background: #22222b; border: 3px dashed #55556a; border-bottom: 0; border-radius: 4px 4px 0 0; user-select: none; cursor: not-allowed; }
 .pq-editor--joined { margin-top: 0; border-radius: 0 0 4px 4px; }
 .pq-dim { opacity: 0.6; }
+
+/* The colon alarm */
+.pq-editor-wrap { position: relative; }
+.pq-editor-wrap--alarm .pq-editor { border-color: #ef5350; animation: pq-shake 0.35s; }
+.pq-colon {
+  position: absolute; right: 0.6rem; display: none; align-items: center; gap: 0.4rem; pointer-events: none;
+  padding: 0.1rem 0.6rem 0.1rem 0.4rem; color: #fff; background: #ef5350; border: 3px solid #1b1b1b; border-radius: 6px;
+  box-shadow: 0 4px 0 #111; font-weight: 800; z-index: 2; transform-origin: right center;
+}
+.pq-colon--on { display: flex; animation: pq-scream 0.5s cubic-bezier(.2, 1.6, .4, 1) both, pq-wobble 0.25s 0.5s 5 alternate; }
+.pq-colon-sign { font-size: 2.2rem; line-height: 1; color: #ffe066; text-shadow: 3px 3px 0 #000; }
+.pq-colon-word { font-size: 0.95rem; letter-spacing: 0.08em; }
+@keyframes pq-scream { from { transform: scale(0.2) rotate(-25deg); opacity: 0; } to { transform: scale(1) rotate(-4deg); opacity: 1; } }
+@keyframes pq-wobble { from { transform: rotate(-4deg) scale(1); } to { transform: rotate(4deg) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) {
+  .pq-colon--on, .pq-editor-wrap--alarm .pq-editor { animation: none; }
+}
