@@ -1,0 +1,28 @@
+/* Searchable block and mob name lists */
+.name-list { margin: 1rem 0 2rem; }
+.nl-search {
+  width: 100%; max-width: 26rem; padding: 0.5rem 0.7rem; font-size: 0.8rem; border-radius: 0.3rem;
+  color: var(--md-default-fg-color); background: var(--md-code-bg-color); border: 2px solid var(--md-default-fg-color--lighter);
+}
+.nl-search:focus { outline: none; border-color: var(--md-accent-fg-color); }
+.nl-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.5rem; }
+.nl-chip {
+  padding: 0.15rem 0.6rem; border-radius: 1rem; cursor: pointer; font-size: 0.65rem; color: var(--md-default-fg-color);
+  border: 1px solid var(--md-default-fg-color--lighter); background: transparent;
+}
+.nl-chip:hover { border-color: var(--md-accent-fg-color); }
+.nl-chip--on { color: #fff; background: var(--md-primary-fg-color); border-color: var(--md-primary-fg-color); }
+.md-typeset .nl-count, .md-typeset .nl-version { margin: 0.5rem 0; font-size: 0.65rem; color: var(--md-default-fg-color--light); }
+.nl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.25rem 0.6rem; }
+.nl-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.25rem 0.5rem; text-align: left;
+  cursor: pointer; border-radius: 0.25rem; color: var(--md-default-fg-color); font-size: 0.7rem;
+  border: 1px solid transparent; background: var(--md-default-fg-color--lightest);
+}
+.nl-row[hidden] { display: none; }
+.nl-row:hover, .nl-row:focus-visible { border-color: var(--md-accent-fg-color); outline: none; }
+.nl-name { min-width: 0; }
+.md-typeset .nl-id { flex: none; font-size: 0.65rem; background: transparent; padding: 0; color: var(--md-code-hl-string-color, #1c7d4d); }
+.nl-row--copied { background: #43a047; color: #fff; }
+.nl-row--copied .nl-name::after { content: "  copied"; font-weight: 700; }
+.md-typeset .nl-row--copied .nl-id { color: #fff; }

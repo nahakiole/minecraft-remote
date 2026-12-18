@@ -89,6 +89,9 @@ nav:
       - Project ideas: tutorials/project-ideas.md
       - Cheat sheet: cheat-sheet.md
       - Cheat sheet to print: print-cheat-sheet.md
+      - Block names: block-names.md
+      - Item names: item-names.md
+      - Mob names: mob-names.md
       - Words to know: glossary.md
   - Concepts:
       - Coordinates and directions: concepts/coordinates.md
@@ -126,12 +129,14 @@ extra_css:
   - assets/css/block-practice.css
   - assets/css/print-cheat-sheet.css
   - assets/css/python-quiz.css
+  - assets/css/name-lists.css
 
 extra_javascript:
   - assets/practice/exercises.js
   - assets/js/block-practice.js
   - assets/quiz/questions.js
   - assets/js/python-quiz.js
+  - assets/js/name-lists.js
 
 watch:
   - python/minecraft_remote
