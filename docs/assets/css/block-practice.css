@@ -109,11 +109,16 @@
   /* A wide board leaves no room beside it: there the picture goes below, kept low. */
   .bp-stage--wide { flex-wrap: wrap; }
   .bp-stage--wide .bp-picture { flex: 0 1 13rem; }
-  .bp-stage--wide .bp-scene svg { max-height: 15vh; }
+  .bp-stage--wide .bp-scene svg { max-height: 12vh; }
 }
 .bp-picture-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.65rem; font-weight: 700; color: var(--md-default-fg-color--light); }
 .bp-turn { padding: 0.1rem 0.5rem; border-radius: 0.25rem; cursor: pointer; font-size: 0.62rem; color: inherit; border: 1px solid var(--md-default-fg-color--lighter); background: transparent; }
 .bp-turn:hover { border-color: var(--md-accent-fg-color); }
-.bp-scene svg { display: block; width: 100%; height: auto; max-height: 30vh; margin-top: 0.2rem; }
+.bp-scene svg { display: block; width: 100%; height: auto; max-height: 27vh; margin-top: 0.2rem; }
+.bp-scene { cursor: ns-resize; }
 .md-typeset .bp-picture-note { margin: 0.1rem 0 0; font-size: 0.58rem; color: var(--md-default-fg-color--light); }
 @media print { .bp-buttons, .bp-list, .bp-turn { display: none; } }
+
+/* Pictures on the buttons. */
+.bp-buttons .md-button { display: inline-flex; align-items: center; gap: .35em; }
+.bp-icon { width: 1.15em; height: 1.15em; flex: none; fill: currentColor; }

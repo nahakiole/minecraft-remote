@@ -21,6 +21,7 @@ from minecraft_remote import (
     MinecraftRemote,
     MinecraftRemoteNavigationError,
     MinecraftRemotePauseError,
+    MinecraftRemoteTargetError,
     MinecraftRemoteTimeoutError,
 )
 from minecraft_remote.navigation import (
@@ -688,6 +689,66 @@ class BuildingTests(unittest.TestCase):
 
         self.assertIsInstance(result.error, MinecraftRemoteNavigationError)
         self.assertEqual(result.sim.placed, [])
+
+    def test_placing_in_a_loop_keeps_the_same_ahead(self) -> None:
+        def wall(mc):
+            mc.place_seconds = 0.1
+            spots = []
+            for side in (-2, 2, -1, 1, 0):
+                spot = mc.position_ahead(2, right=side)
+                mc.place_block(spot, block="dirt")
+                spots.append(spot)
+            return spots, mc.state()["yaw"]
+
+        result = S.run(S.flat(), S.START, wall, yaw=-90, slots=SWORD_AND_DIRT)
+
+        self.assertIsNone(result.error)
+        spots, yaw = result.value
+        # Facing east: ahead is +x, right is +z. Every block is in the same row.
+        self.assertEqual(sorted(spots), [(2, 64, z) for z in (-2, -1, 0, 1, 2)])
+        self.assertEqual(sorted(result.sim.placed), sorted(spots))
+        self.assertAlmostEqual(yaw, -90.0, places=3)
+
+    def test_pillar_up_builds_a_tower_under_the_player(self) -> None:
+        result = S.run(S.flat(), S.START, lambda mc: mc.pillar_up(3), slots=SWORD_AND_DIRT)
+
+        self.assertIsNone(result.error)
+        self.assertEqual(result.value, 3)
+        self.assertEqual(result.sim.placed, [(0, 64, 0), (0, 65, 0), (0, 66, 0)])
+        self.assertEqual(result.sim.y, 67.0)
+        self.assertEqual(result.sim.count("dirt"), 13)
+        self.assertEqual(result.sim.selected, 0)  # the sword is in the hand again
+
+    def test_pillar_up_uses_the_block_you_name(self) -> None:
+        slots = {0: ("dirt", 8), 3: ("cobblestone", 8)}
+        result = S.run(S.flat(), S.START, lambda mc: mc.pillar_up(2, block="cobblestone"), slots=slots)
+
+        self.assertIsNone(result.error)
+        self.assertEqual((result.sim.count("cobblestone"), result.sim.count("dirt")), (6, 8))
+
+    def test_pillar_up_stops_under_a_ceiling(self) -> None:
+        world = S.flat()
+        world[(0, 67, 0)] = "minecraft:stone"      # room for one jump, not for two
+        result = S.run(world, S.START, lambda mc: mc.pillar_up(4), slots=SWORD_AND_DIRT)
+
+        self.assertIsInstance(result.error, MinecraftRemoteTargetError)
+        self.assertIn("I placed 1 of 4 blocks", str(result.error))
+        self.assertIn("above your head", str(result.error))
+        self.assertEqual(result.sim.placed, [(0, 64, 0)])
+        self.assertEqual(result.sim.selected, 0)
+
+    def test_pillar_up_needs_blocks(self) -> None:
+        nothing = S.run(S.flat(), S.START, lambda mc: mc.pillar_up(2), slots={0: ("wooden_sword", 1)})
+        self.assertIsInstance(nothing.error, MinecraftRemoteTargetError)
+        self.assertIn("You carry no block", str(nothing.error))
+        self.assertEqual(nothing.sim.placed, [])
+
+        too_few = S.run(S.flat(), S.START, lambda mc: mc.pillar_up(3), slots={0: ("dirt", 2)})
+        self.assertIsInstance(too_few.error, MinecraftRemoteTargetError)
+        self.assertIn("I placed 2 of 3 blocks. You have no blocks left", str(too_few.error))
+
+        sand = S.run(S.flat(), S.START, lambda mc: mc.pillar_up(1, block="sand"), slots={0: ("sand", 8)})
+        self.assertIsInstance(sand.error, MinecraftRemoteTargetError)   # sand would fall
 
     def test_bridge_over_a_deep_gap(self) -> None:
         result = S.run(S.gap(S.flat(), 4, 2), S.START, lambda mc: mc.walk_to_block(9, 64, 0), yaw=-90, slots=SWORD_AND_DIRT)

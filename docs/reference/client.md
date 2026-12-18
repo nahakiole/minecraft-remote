@@ -6,7 +6,7 @@ Use the task guides for behavior and examples:
 
 - [Observe the world](../guides/observing-world.md): state, blocks, entities, selection patterns, time and weather (`time_of_day`, `clock`, `is_day`, `is_raining`, `is_thundering`, `is_sneaking`), and chat (`read_chat()`, `ask()`)
 - [Movement and looking](../guides/movement-looking.md): blocking semantics, keys, angles, verification, exact short walks, and smart walking (`break_leaves`, `dig_earth`, `place_blocks`, `can_break`, `scaffold_blocks`, and the `blocks_placed` / `blocks_broken` result keys)
-- [Mine blocks](../guides/mining.md): `mine_block()`, `pick_up_items()`, `place_block()` (including ladders and torches), `place_nearby()`, and `build()`
+- [Mine blocks](../guides/mining.md): `mine_block()`, `pick_up_items()`, `place_block()` (including ladders and torches), `place_nearby()`, `pillar_up()`, and `build()`
 - [Inventory and crafting](../guides/inventory-crafting.md): `craft()`, `recipes()`, chests (`open_chest()`, `chest_items()`, `put_in_chest()`, `take_from_chest()`), `close_screen()`, slots, and click types
 - [Survive: eat, sleep, smelt, fight, trade](../guides/survival.md): `eat()`, `drop()`, `equip()`, `smelt()`, `open_furnace()`, `furnace_state()`, `sleep_in_bed()`, `wait_until()`, `fight()`, `attack_entity()`, `open_trades()`, `trade()`, `enchant()`, `use_on()`, `respawn()`, and the properties `health`, `food`, `is_hungry`, `is_alive`, `xp_level`, `dimension`, `biome`, `light`, `is_in_water`, `is_in_lava`, `is_on_fire`
 - [Advancements with Python](../guides/advancements.md): `advancements()`, `advancement()`, `has_advancement()`, `advancements_left()`
@@ -30,6 +30,7 @@ to move to the full form.
 ::: minecraft_remote.models
     options:
       members:
+        - Position
         - Block
         - Entity
       show_source: true

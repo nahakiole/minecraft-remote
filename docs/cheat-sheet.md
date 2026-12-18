@@ -161,8 +161,13 @@ Ask `mc.block_at(block)` to get them.
 | Place a block in front of me | `mc.place_block(mc.position_ahead(2), block="oak_planks")` | Holds the planks, then places one. |
 | Place the block in my hand | `mc.place_block(10, 64, -3)` | Give x, y, and z. |
 | Place a block on any free spot near me | `mc.place_nearby("crafting_table")` | Good on bumpy ground. Gives back the position. |
+| Build a pillar under myself | `mc.pillar_up(5, block="cobblestone")` | Jumps and places a block under your feet, 5 times. Needs free air above you. |
 | Get the spot in front of me | `mc.position_ahead(2)` | Two blocks ahead, at your feet. Gives `(x, y, z)`. |
 | Get a spot ahead, higher, or to the side | `mc.position_ahead(forward, up, right)` | `mc.position_ahead(1, 2, 0)` is one ahead and two up. Negative `right` is left. |
+| Move a spot up, down or along the compass | `spot.up(2)`, `spot.north(1)` | Also `down`, `south`, `east`, `west`. Gives a new spot. |
+| Move a spot the way I face | `mc.offset(spot, forward=2, right=1)` | Like `position_ahead`, but starting from `spot`. |
+| Add or subtract spots | `spot + (1, 0, 2)`, `other - spot` | The difference says how far apart they are in x, y and z. |
+| Measure between two spots | `spot.distance_to(other)` | Blocks, in a straight line. |
 | Place many blocks at once | `mc.build(spots, block="cobblestone")` | `spots` is a list of positions in any order. Works out the order, skips full spots, and gives back how many it placed. |
 | Check a spot is empty first | `if mc.block_at(spot).is_air:` | `True` when nothing is there. |
 | Replace a block that is in the way | `mc.place_block(spot, block="cobblestone", replace=True)` | Mines the old block first. Also works with `mc.build(...)`. |

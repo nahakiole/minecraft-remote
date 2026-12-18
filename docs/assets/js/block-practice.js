@@ -24,6 +24,15 @@
     oak_planks: ["#d0aa6c", "#8f6c3b", "#ad8850"], glass: ["rgba(200,236,250,.62)", "rgba(120,180,205,.55)", "rgba(160,210,230,.55)"],
     gold_block: ["#f9da55", "#c0940f", "#dcb022"], player: ["#42a5f5", "#0d47a1", "#1565c0"]
   };
+  /* Button pictures (24 by 24 paths). */
+  var ICONS = {
+    check: "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+    play: "M8 5v14l11-7z",
+    hint: "M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z",
+    again: "M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z",
+    dice: "M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM7.5 18a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0-9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.5 4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.5 4.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0-9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z",
+    next: "M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"
+  };
   var KEYWORDS = /\b(for|in|while|if|elif|else|and|or|not|from|import|True|False|None)\b/g;
   var STORE = "minecraft-remote-block-practice";
 
@@ -40,6 +49,14 @@
 
   function saveDone(done) {
     try { window.localStorage.setItem(STORE, JSON.stringify(done)); } catch (error) { /* private mode */ }
+  }
+
+  function loadLast() {
+    try { return JSON.parse(window.localStorage.getItem(STORE + "-numbers") || "{}"); } catch (error) { return {}; }
+  }
+
+  function saveLast(last) {
+    try { window.localStorage.setItem(STORE + "-numbers", JSON.stringify(last)); } catch (error) { /* private mode */ }
   }
 
   function escapeHtml(text) {
@@ -72,6 +89,9 @@
     var marks = null;         // what the last check said about each block
     var layerMarks = null;    // what the last check said about each height
     var locked = false;       // true while the replay runs
+    var tilt = 0;             // how far the 3D picture leans: -1 (flat) to 1 (from above)
+    var live = null;          // the exercise on screen, with the numbers picked for this round
+    var lastVersion = loadLast(); // exercise id -> the numbers shown last, so the next round differs
 
     var list = element("div", "bp-list");
     list.setAttribute("role", "tablist");
@@ -93,25 +113,48 @@
     pictureHead.appendChild(turnButton);
     var scene = element("div", "bp-scene");
     picture.appendChild(pictureHead); picture.appendChild(scene);
-    picture.appendChild(element("p", "bp-picture-note", "Blue is you. The arrow shows forward."));
+    picture.appendChild(element("p", "bp-picture-note", "Blue is you. The arrow shows forward. Hover to tilt."));
+    /* Hover over the 3D picture: it leans slowly forward and back, so the layers are easier to tell apart. */
+    var tiltFrame = null, tiltStart = 0, hovering = false;
+    function tiltStep(now) {
+      if (hovering) {
+        tilt = Math.sin((now - tiltStart) / 700);
+      } else {
+        tilt *= 0.85;                              // glide back to the normal view
+        if (Math.abs(tilt) < 0.01) { tilt = 0; }
+      }
+      drawPicture();
+      tiltFrame = hovering || tilt !== 0 ? window.requestAnimationFrame(tiltStep) : null;
+    }
+    picture.addEventListener("mouseenter", function () {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { return; }
+      hovering = true;
+      tiltStart = window.performance.now() - Math.asin(Math.max(-1, Math.min(1, tilt))) * 700;
+      if (!tiltFrame) { tiltFrame = window.requestAnimationFrame(tiltStep); }
+    });
+    picture.addEventListener("mouseleave", function () { hovering = false; });
     var message = element("p", "bp-message");
     message.setAttribute("role", "status");
     var hint = element("p", "bp-hint");
     var buttons = element("div", "bp-buttons");
 
-    function button(label, className, action) {
-      var node = element("button", "md-button " + (className || ""), label);
+    function button(icon, label, className, action) {
+      var node = element("button", "md-button " + (className || ""));
+      node.innerHTML = '<svg class="bp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[icon] + '"/></svg>';
+      node.appendChild(element("span", "", label));
       node.type = "button";
       node.addEventListener("click", action);
       buttons.appendChild(node);
       return node;
     }
 
-    var checkButton = button("Check my blocks", "md-button--primary", check);
-    button("Show me step by step", "", replay);
-    button("Give me a hint", "", function () { hint.hidden = false; });
-button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; clearMarks(); message.textContent = ""; drawBoard(); });
-    var nextButton = button("Next exercise", "bp-next", function () { choose((current + 1) % exercises.length); });
+    var checkButton = button("check", "Check my blocks", "md-button--primary", check);
+    button("play", "Show me step by step", "", replay);
+    button("hint", "Give me a hint", "", function () { hint.hidden = false; });
+    button("again", "Start again", "", function () { stopReplay(); placed = {}; layer = 0; clearMarks(); message.textContent = ""; drawBoard(); });
+    var numbersButton = button("dice", "New numbers", "", function () { choose(current); });
+    numbersButton.title = "The same exercise with other numbers";
+    var nextButton = button("next", "Next exercise", "bp-next", function () { choose((current + 1) % exercises.length); });
 
     var left = element("div", "bp-left");
     var right = element("div", "bp-right");
@@ -155,7 +198,8 @@ button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; cl
     }
 
     function drawCode(activeLine) {
-      var exercise = exercises[current];
+      var exercise = live;
+      if (!exercise) { return; }          // nothing chosen yet
       code.innerHTML = exercise.code.split("\n").map(function (line, index) {
         var active = activeLine !== undefined && index + 1 === activeLine + exercise.code_offset;
         return '<span class="bp-line' + (active ? " bp-line--active" : "") + '">' + (colourLine(line) || " ") + "</span>";
@@ -163,7 +207,7 @@ button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; cl
     }
 
     function drawPalette() {
-      var exercise = exercises[current];
+      var exercise = live;
       palette.textContent = "";
       if (exercise.blocks.indexOf(brush) === -1) { brush = exercise.blocks[0]; }
       palette.appendChild(element("span", "bp-palette-label", exercise.blocks.length > 1 ? "Pick a block:" : "Your block:"));
@@ -194,7 +238,7 @@ button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; cl
     }
 
     function drawLayers() {
-      var exercise = exercises[current];
+      var exercise = live;
       layers.textContent = "";
       layers.hidden = exercise.view !== "3d";
       if (layers.hidden) { return; }
@@ -215,7 +259,7 @@ button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; cl
     }
 
     function drawBoard() {
-      var exercise = exercises[current];
+      var exercise = live;
       var text = VIEW_TEXT[exercise.view];
       var x0 = exercise.across[0], x1 = exercise.across[1], y0 = exercise.upward[0], y1 = exercise.upward[1];
       drawLayers();
@@ -276,8 +320,9 @@ button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; cl
 
     /* The 3D picture: every placed block as a cube, seen from behind your left shoulder. */
     function drawPicture() {
-      var exercise = exercises[current];
-      var HW = 20, HH = 10, CH = 21;
+      var exercise = live;
+      // tilt leans the picture forward and back a little (see the hover motion below).
+      var HW = 20, HH = 10 + 4.5 * tilt, CH = 21 - 3.5 * tilt;
       var threeD = exercise.view === "3d";
       var range;                                   // the part of the world to show
       if (threeD || exercise.view === "top") {
@@ -347,6 +392,14 @@ button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; cl
         svg += shape([point(r0, f0, layer), point(r1, f0, layer), point(r1, f1, layer), point(r0, f1, layer)],
                      "rgba(255,193,7,.10)", "#ffb300", 'stroke-width="1.4" stroke-dasharray="4 3"');
       }
+      // Keep the frame the same for every tilt, so the picture does not jump while it moves.
+      [-1, 1].forEach(function (lean) {
+        var hh = 10 + 4.5 * lean, ch = 21 - 3.5 * lean;
+        [r0, r1].forEach(function (cr) { [f0, f1].forEach(function (cf) { [0, Math.max(range.h, 2)].forEach(function (cu) {
+          var p = spin(cr, cf), x = (p[0] - p[1]) * HW, y = -(p[0] + p[1]) * hh - cu * ch;
+          minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+        }); }); });
+      });
       var pad = 4;
       scene.innerHTML = '<svg viewBox="' + [minX - pad, minY - pad, maxX - minX + 2 * pad, maxY - minY + 2 * pad].map(function (n) { return n.toFixed(1); }).join(" ") +
         '" role="img" aria-label="3D picture of the ' + Object.keys(placed).length + ' blocks you placed">' + svg + "</svg>";
@@ -354,7 +407,7 @@ button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; cl
 
     function check() {
       stopReplay();
-      var exercise = exercises[current];
+      var exercise = live;
       var answer = exercise.answer;
       var right = 0, wrongKind = 0, extra = 0;
       marks = {};
@@ -407,7 +460,7 @@ button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; cl
     /* Run the program slowly: one block per step, with the line and the variables shown. */
     function replay() {
       stopReplay();
-      var exercise = exercises[current];
+      var exercise = live;
       var index = 0;
       placed = {};
       clearMarks();
@@ -443,7 +496,15 @@ button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; cl
       current = index;
       placed = {};
       clearMarks();
-      var exercise = exercises[current];
+      // Other numbers than last time, so you have to read the program again.
+      var base = exercises[current];
+      var pick = Math.floor(Math.random() * base.versions.length);
+      if (base.versions.length > 1 && pick === lastVersion[base.id]) { pick = (pick + 1) % base.versions.length; }
+      lastVersion[base.id] = pick;
+      saveLast(lastVersion);
+      live = Object.assign({}, base, base.versions[pick]);
+      root.dataset.version = String(pick);
+      var exercise = live;
       layer = exercise.layers[0];
       turn = 0;
       title.textContent = (current + 1) + ". " + exercise.title;

@@ -12,7 +12,7 @@ from typing import Any, Iterable, Iterator, Mapping, TextIO
 
 from websocket import WebSocketTimeoutException, create_connection
 
-from .models import Block, Entity, block_coordinates, full_id, name_matcher, short_name, tool_rank
+from .models import Block, Entity, Position, block_coordinates, full_id, name_matcher, short_name, tool_rank
 from .creative import CreativeHelpers
 from .survival import SurvivalHelpers, similar_items_hint
 from .navigation import (
@@ -82,24 +82,14 @@ class MinecraftRemoteTargetError(MinecraftRemoteError):
     """Raised when a requested block or entity is not the actionable target."""
 
 
-@dataclass(frozen=True, slots=True)
-class PlayerPosition:
-    """Immutable player coordinates returned by :attr:`MinecraftRemote.player_position`.
+class PlayerPosition(Position):
+    """Player coordinates returned by :attr:`MinecraftRemote.player_position`.
 
-    Named fields support clear attribute access, and the value can also be
-    unpacked with ``x, y, z = mc.player_position``.
+    A :class:`Position` with decimals: read ``.x``, ``.y`` and ``.z``, unpack
+    it with ``x, y, z = mc.player_position``, or calculate with it.
     """
 
-    x: float
-    y: float
-    z: float
-
-    def __iter__(self) -> Iterator[float]:
-        """Yield X, Y, and Z in coordinate order."""
-
-        yield self.x
-        yield self.y
-        yield self.z
+    __slots__ = ()
 
 
 def _blocks(count: int) -> str:
@@ -3211,7 +3201,43 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
 
         return self.call("use")
 
-    def position_ahead(self, forward: int = 1, up: int = 0, right: int = 0) -> tuple[int, int, int]:
+    def offset(
+        self,
+        position: Any,
+        forward: int = 0,
+        up: int = 0,
+        right: int = 0,
+    ) -> Position:
+        """Move a position, counted the way you face: forward, up and to the right.
+
+        Like :meth:`position_ahead`, but starting from any position instead of
+        from your feet::
+
+            door = mc.position_ahead(3)
+            window = mc.offset(door, up=1, right=2)
+
+        The direction is snapped to north, east, south, or west, whichever you
+        face most. To move along the compass instead, use ``door.north(2)``,
+        ``door.east(1)`` or ``door + (1, 0, 0)``.
+
+        Args:
+            position: A position, a block, or an entity.
+            forward: Blocks further away from you. Negative is toward you.
+            up: Blocks higher. Negative is lower.
+            right: Blocks to your right. Negative is to the left.
+        """
+
+        steps = ((0, 1), (-1, 0), (0, -1), (1, 0))  # south, west, north, east
+        facing = round(float(self.state()["yaw"]) / 90.0) % 4
+        forward_x, forward_z = steps[facing]
+        right_x, right_z = steps[(facing + 1) % 4]
+        return Position(position) + (
+            forward_x * int(forward) + right_x * int(right),
+            int(up),
+            forward_z * int(forward) + right_z * int(right),
+        )
+
+    def position_ahead(self, forward: int = 1, up: int = 0, right: int = 0) -> Position:
         """Return the block position a few steps in front of the player.
 
         The direction is snapped to north, east, south, or west, whichever the
@@ -3226,7 +3252,8 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
             right: Blocks to the player's right. Negative is to the left.
 
         Returns:
-            Block coordinates ``(x, y, z)``.
+            Block coordinates ``(x, y, z)`` as a :class:`Position`, which you
+            can calculate with: ``spot.up(2)``, ``spot + (1, 0, 0)``.
         """
 
         state = self.state()
@@ -3235,7 +3262,7 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
         facing = round(float(state["yaw"]) / 90.0) % 4
         forward_x, forward_z = steps[facing]
         right_x, right_z = steps[(facing + 1) % 4]
-        return (
+        return Position(
             x + forward_x * int(forward) + right_x * int(right),
             y + int(up),
             z + forward_z * int(forward) + right_z * int(right),
@@ -3287,33 +3314,61 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
                 return {"placed": True, "id": there, "already_there": True}
         if block is not None:
             self.hold(block)
-        result = self._place_looking(int(x), int(y), int(z))
-        if replace and result.get("reason") == "occupied":
-            if block is not None and full_id(block) == str(result.get("id")):
-                return {"placed": True, "id": result.get("id"), "already_there": True}
-            self._mine_for_replace(int(x), int(y), int(z), block)
-            result = self._place_looking(int(x), int(y), int(z))
-        if result.get("reason") == "blocked" and self._step_back_from(int(x), int(y), int(z)):
-            # The player was standing partly inside that spot.
-            result = self._place_looking(int(x), int(y), int(z))
+        facing = self._facing_now()
+        try:
+            result = self._place_looking(int(x), int(y), int(z), pause=False)
+            if replace and result.get("reason") == "occupied":
+                if block is not None and full_id(block) == str(result.get("id")):
+                    return {"placed": True, "id": result.get("id"), "already_there": True}
+                self._mine_for_replace(int(x), int(y), int(z), block)
+                result = self._place_looking(int(x), int(y), int(z), pause=False)
+            if result.get("reason") == "blocked" and self._step_back_from(int(x), int(y), int(z)):
+                # The player was standing partly inside that spot.
+                result = self._place_looking(int(x), int(y), int(z), pause=False)
+        finally:
+            self._face_again(facing)
         if result.get("placed"):
             return result
         raise MinecraftRemoteTargetError(self._place_failure(result, (x, y, z)))
 
-    def _place_looking(self, x: int, y: int, z: int) -> dict[str, Any]:
+    def _place_looking(self, x: int, y: int, z: int, pause: bool = True) -> dict[str, Any]:
         """Turn to the spot, place the block, and wait a moment, like a player would.
 
         ``place_seconds`` is how long one block takes. Set it to ``0`` to place
-        instantly without turning.
+        instantly without turning. Callers turn the player back afterwards
+        with :meth:`_face_again`; ``pause=False`` leaves the waiting to that.
         """
 
         seconds = max(0.0, float(self.place_seconds))
         if seconds > 0:
             self.look_at(x, y, z, seconds=seconds * 0.7)
         result = dict(self.call("place_block", x=x, y=y, z=z))
-        if seconds > 0 and result.get("placed"):
+        if pause and seconds > 0 and result.get("placed"):
             time.sleep(seconds * 0.3)
         return result
+
+    def _facing_now(self) -> tuple[float, float] | None:
+        """Where the player looks, to turn back to later. None when placing does not turn the player."""
+
+        if float(self.place_seconds) <= 0:
+            return None
+        state = self.state()
+        return float(state["yaw"]), float(state["pitch"])
+
+    def _face_again(self, facing: tuple[float, float] | None) -> None:
+        """Turn back to where the player looked before building.
+
+        Building turns the player toward each block. Without turning back,
+        the next ``position_ahead()`` in a loop would count from a new
+        direction and the blocks would end up in the wrong places.
+        """
+
+        if facing is None:
+            return
+        try:
+            self.set_look(facing[0], facing[1], seconds=max(0.0, float(self.place_seconds)) * 0.3)
+        except MinecraftRemoteError:
+            pass  # The real error, if any, is already on its way to the user.
 
     def _mine_for_replace(self, x: int, y: int, z: int, block: str | None) -> None:
         """Mine the block that is in the way, then hold the building block again."""
@@ -3382,7 +3437,88 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
         reason = str(result.get("reason", "blocked"))
         return reasons.get(reason, f"The block could not be placed at {where} ({reason}).")
 
-    def place_nearby(self, block: str | None = None, *, radius: int = 2) -> tuple[int, int, int]:
+    def pillar_up(
+        self,
+        height: int = 1,
+        block: str | Iterable[str] | None = None,
+        *,
+        timeout: float | None = None,
+    ) -> int:
+        """Jump and place a block under your feet, again and again, to go straight up.
+
+        This is how players build a quick tower to stand on::
+
+            mc.pillar_up(5, block="cobblestone")
+            mc.pillar_up(3)          # uses dirt, cobblestone, stone or planks
+
+        In survival mode each step uses up one block. You need free air above
+        your head, and you end up standing on top of the pillar.
+
+        Args:
+            height: How many blocks to go up.
+            block: Name of the block to build with, or several names. Leave it
+                out to use a common building block from your inventory. Sand
+                and gravel are never used, because they fall.
+            timeout: Stop after this many seconds. The normal limit grows with
+                the height.
+
+        Returns:
+            How many blocks were placed. This is ``height`` when all went well.
+
+        Raises:
+            MinecraftRemoteTargetError: If you carry no fitting block, run out
+                of blocks, or something is in the way above you. The message
+                says how far the pillar got.
+        """
+
+        height = int(height)
+        if height < 1:
+            raise ValueError("height must be 1 or more")
+        if block is None:
+            names = tuple(DEFAULT_SCAFFOLD_BLOCKS)
+        else:
+            names = (block,) if isinstance(block, str) else tuple(block)
+        deadline = time.monotonic() + (float(timeout) if timeout is not None else 5.0 + 3.0 * height)
+        state = self.state()
+        self._raise_if_paused(state)
+        selected = state.get("selected_hotbar")
+        work = {"placed": 0}
+
+        def stopped(why: str) -> MinecraftRemoteTargetError:
+            done = work["placed"]
+            so_far = f"I placed {done} of {height} blocks. " if done else ""
+            return MinecraftRemoteTargetError(so_far + why)
+
+        try:
+            for _ in range(height):
+                if time.monotonic() >= deadline:
+                    raise MinecraftRemoteTimeoutError(
+                        f"Building the pillar took too long. I placed {work['placed']} of {height} blocks."
+                    )
+                if not self._hold_scaffold(names, selected):
+                    wanted = ", ".join(short_name(str(name)) for name in names[:4])
+                    raise stopped(
+                        "You have no blocks left to build with." if work["placed"]
+                        else f"You carry no block to build the pillar with. I looked for: {wanted}."
+                    )
+                state = self._wait_until_still(deadline=min(deadline, time.monotonic() + 1.0))
+                cell = self._state_block_node(state)
+                above = self._filled_with(cell[0], cell[1] + 2, cell[2])
+                if above is not None:
+                    raise stopped(f"There is {short_name(above)} above your head, so you cannot jump here.")
+                self._center_on(cell, 0.2, deadline)
+                before = work["placed"]
+                try:
+                    self._pillar_once(cell, names, selected, work, deadline)
+                except _NavigationActionFailed as error:
+                    raise stopped(str(error)) from None
+                if work["placed"] == before:
+                    raise stopped("Minecraft did not let me place a block under you.")
+        finally:
+            self._restore_hotbar(selected)
+        return work["placed"]
+
+    def place_nearby(self, block: str | None = None, *, radius: int = 2) -> Position:
         """Place a block on a free spot of ground close to you, and say where.
 
         Handy when the ground is bumpy and the spot right in front of you
@@ -3419,12 +3555,16 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
             if spot not in filled and (spot[0], spot[1] - 1, spot[2]) in filled
         ]
         spots.sort(key=lambda spot: (abs(spot[1] - py), (spot[0] - px) ** 2 + (spot[2] - pz) ** 2))
-        for x, y, z in spots:
-            result = self._place_looking(x, y, z)
-            if result.get("placed"):
-                return (x, y, z)
-            if result.get("reason") == "not_holding_block":
-                raise MinecraftRemoteTargetError(self._place_failure(result, (x, y, z)))
+        facing = self._facing_now()
+        try:
+            for x, y, z in spots:
+                result = self._place_looking(x, y, z)
+                if result.get("placed"):
+                    return Position(x, y, z)
+                if result.get("reason") == "not_holding_block":
+                    raise MinecraftRemoteTargetError(self._place_failure(result, (x, y, z)))
+        finally:
+            self._face_again(facing)
         raise MinecraftRemoteTargetError(
             "I could not find a free spot on the ground near you. Walk to a more open place and try again."
         )
@@ -3471,38 +3611,42 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
         placed = 0
         failures: dict[tuple[int, int, int], Mapping[str, Any]] = {}
         progress = True
-        while pending and progress:
-            progress = False
-            waiting = []
-            for position in pending:
-                x, y, z = position
-                there = self._filled_with(int(x), int(y), int(z)) if (replace or self.place_seconds > 0) else None
-                if there is not None and replace and (block is None or there != full_id(block)):
-                    self._mine_for_replace(int(x), int(y), int(z), block)
-                elif there is not None:
-                    progress = True  # Already built: no need to turn and look.
-                    continue
-                result = self._place_looking(int(x), int(y), int(z))
-                reason = result.get("reason")
-                if result.get("placed"):
-                    placed += 1
-                    progress = True
-                elif reason == "occupied":
-                    progress = True
-                elif reason == "not_holding_block" and block is not None and self.has(block):
-                    # The stack in your hand ran out; pick up the next one.
-                    self.hold(block)
-                    waiting.append(position)
-                    progress = True
-                elif reason == "not_holding_block":
-                    raise MinecraftRemoteTargetError(
-                        f"I placed {_blocks(placed)} and then ran out. "
-                        + self._place_failure(result, position)
-                    )
-                else:
-                    failures[position] = result
-                    waiting.append(position)
-            pending = waiting
+        facing = self._facing_now()
+        try:
+            while pending and progress:
+                progress = False
+                waiting = []
+                for position in pending:
+                    x, y, z = position
+                    there = self._filled_with(int(x), int(y), int(z)) if (replace or self.place_seconds > 0) else None
+                    if there is not None and replace and (block is None or there != full_id(block)):
+                        self._mine_for_replace(int(x), int(y), int(z), block)
+                    elif there is not None:
+                        progress = True  # Already built: no need to turn and look.
+                        continue
+                    result = self._place_looking(int(x), int(y), int(z))
+                    reason = result.get("reason")
+                    if result.get("placed"):
+                        placed += 1
+                        progress = True
+                    elif reason == "occupied":
+                        progress = True
+                    elif reason == "not_holding_block" and block is not None and self.has(block):
+                        # The stack in your hand ran out; pick up the next one.
+                        self.hold(block)
+                        waiting.append(position)
+                        progress = True
+                    elif reason == "not_holding_block":
+                        raise MinecraftRemoteTargetError(
+                            f"I placed {_blocks(placed)} and then ran out. "
+                            + self._place_failure(result, position)
+                        )
+                    else:
+                        failures[position] = result
+                        waiting.append(position)
+                pending = waiting
+        finally:
+            self._face_again(facing)
         if pending:
             first = pending[0]
             raise MinecraftRemoteTargetError(

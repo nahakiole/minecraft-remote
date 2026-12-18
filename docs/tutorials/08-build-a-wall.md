@@ -110,7 +110,8 @@ last line says why.
 4. **The wall is in a different place than you expected:**
    `position_ahead` uses the direction you face most: north, east, south, or
    west. If you look diagonally, it picks the closest one. Face straight ahead
-   before you run the program.
+   before you run the program. After each block the player turns back to the
+   way it faced, so the wall stays in one line.
 
 ## Next
 

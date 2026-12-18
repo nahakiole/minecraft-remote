@@ -162,6 +162,57 @@ yourself, write `x, y, z = mc.position_ahead(2)`.
     block right next to you, so it works for a tower beside you, but a wall is
     easier two blocks ahead: `mc.position_ahead(2)`.
 
+## Calculate with positions
+
+A position you get from Minecraft Remote is three numbers, and it also knows
+how to do sums. You never change a position: every calculation gives you a
+new one.
+
+| I want... | Write | Gives, for `spot = (10, 64, -3)` |
+| --- | --- | --- |
+| One number | `spot.x`, `spot.y`, `spot.z` | `10`, `64`, `-3` |
+| Higher or lower | `spot.up(3)`, `spot.down()` | `(10, 67, -3)`, `(10, 63, -3)` |
+| Along the compass | `spot.north(2)`, `spot.east()` | `(10, 64, -5)`, `(11, 64, -3)` |
+| The way I face | `mc.offset(spot, forward=2, right=1)` | depends on where you look |
+| Add two positions | `spot + (1, 0, 2)` | `(11, 64, -1)` |
+| The difference | `other - spot` | how far apart in x, y and z |
+| Stretch it | `spot * 2` | `(20, 128, -6)` |
+| The distance | `spot.distance_to(other)` | a number of blocks, in a straight line |
+| The block I stand in | `mc.player_position.block` | whole numbers, rounded down |
+
+`up`, `down`, `north`, `south`, `east` and `west` move 1 block when you leave
+the number out. They can be chained: `spot.up(2).east(1)`.
+
+This example builds a small arch from one starting spot:
+
+```python
+from minecraft_remote.easy import mc
+
+left = mc.position_ahead(2, right=-1)
+right = mc.offset(left, right=2)
+
+for height in range(3):
+    mc.place_block(left.up(height), block="cobblestone")
+    mc.place_block(right.up(height), block="cobblestone")
+
+top = left.up(2)
+mc.place_block(mc.offset(top, right=1), block="cobblestone")
+
+gap = right - left
+mc.chat("The arch is", int(gap.length) + 1, "blocks wide")
+```
+
+Blocks and animals you found have a position too: `block.position.up()` is
+the spot on top of a block, and `mc.player_position.distance_to(cow.position)`
+is how far away a cow is. To make a position from three numbers of your own,
+write `Position(10, 64, -3)` after `from minecraft_remote import Position`.
+
+!!! tip "Work out the spots first"
+
+    Ask `mc.position_ahead(...)` once, before your loop, and calculate the
+    other spots from that answer. Then nothing changes if you walk or turn
+    while the program builds.
+
 ## Block names
 
 Every kind of block has an **ID**, a name that Minecraft uses inside the game.

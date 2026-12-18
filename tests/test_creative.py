@@ -199,15 +199,34 @@ class StepAsideTests(unittest.TestCase):
 
 
 class PlacingLooksTests(unittest.TestCase):
-    def test_place_block_looks_at_the_spot_first(self) -> None:
+    def test_place_block_looks_at_the_spot_and_turns_back(self) -> None:
         client = MinecraftRemote(place_seconds=0.01)
         order = []
+
+        def call(method, **params):
+            order.append((method, None))
+            return {"yaw": 90.0, "pitch": 5.0} if method == "state" else {"placed": True}
+
         with (
             patch.object(MinecraftRemote, "look_at", side_effect=lambda *a, **k: order.append(("look", a[:3]))),
-            patch.object(MinecraftRemote, "call", side_effect=lambda m, **k: order.append((m, None)) or {"placed": True}),
+            patch.object(MinecraftRemote, "set_look", side_effect=lambda yaw, pitch, **k: order.append(("back", (yaw, pitch)))),
+            patch.object(MinecraftRemote, "call", side_effect=call),
         ):
             client.place_block(3, 64, -2)
-        self.assertEqual(order, [("look", (3, 64, -2)), ("place_block", None)])
+        # Facing the old way again keeps position_ahead() in a loop pointing the same way.
+        self.assertEqual(order, [("state", None), ("look", (3, 64, -2)), ("place_block", None), ("back", (90.0, 5.0))])
+
+    def test_instant_placing_does_not_turn_at_all(self) -> None:
+        client = MinecraftRemote(place_seconds=0)
+        with (
+            patch.object(MinecraftRemote, "look_at") as look,
+            patch.object(MinecraftRemote, "set_look") as back,
+            patch.object(MinecraftRemote, "call", return_value={"placed": True}) as call,
+        ):
+            client.place_block(3, 64, -2)
+        look.assert_not_called()
+        back.assert_not_called()
+        self.assertEqual(call.call_count, 1)
 
     def test_replace_mines_the_block_in_the_way(self) -> None:
         client = MinecraftRemote(place_seconds=0)

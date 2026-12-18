@@ -97,6 +97,148 @@ def tool_rank(item_id: str) -> int:
     return len(TOOL_MATERIALS)
 
 
+class Position(tuple):
+    """A place in the world: three numbers ``x``, ``y`` and ``z``.
+
+    A ``Position`` is still a tuple, so ``x, y, z = spot`` and every command
+    that takes ``(x, y, z)`` keep working. On top of that you can calculate
+    with it::
+
+        spot = mc.position_ahead(2)
+        spot.x, spot.y, spot.z       # the three numbers
+        spot.up(3)                   # 3 blocks higher; also down, north, south, east, west
+        spot + (1, 0, 0)             # add another position or three numbers
+        other - spot                 # the difference: how far, in x, y and z
+        spot * 2                     # every number times 2
+        spot.distance_to(other)      # straight-line distance in blocks
+
+    Nothing changes the position itself: every calculation gives a new one.
+    """
+
+    __slots__ = ()
+
+    def __new__(cls, x: Any = 0, y: Any = None, z: Any = None) -> "Position":
+        if y is None and z is None:
+            x, y, z = cls._three(x)
+        elif y is None or z is None:
+            raise TypeError("a position needs three numbers: x, y, z")
+        return super().__new__(cls, (x, y, z))
+
+    @staticmethod
+    def _three(value: Any) -> tuple[Any, Any, Any]:
+        """Read x, y, z from a position, a tuple, a block, an entity or the player position."""
+
+        if isinstance(value, Mapping):
+            source = value.get("position") if isinstance(value.get("position"), Mapping) and "x" not in value else value
+            try:
+                return source["x"], source["y"], source["z"]
+            except (KeyError, TypeError):
+                raise TypeError("this value has no x, y, z coordinates") from None
+        if all(hasattr(value, name) for name in ("x", "y", "z")):
+            return value.x, value.y, value.z
+        try:
+            x, y, z = value
+        except (TypeError, ValueError):
+            raise TypeError("a position needs three numbers: x, y, z") from None
+        return x, y, z
+
+    @property
+    def x(self) -> float:
+        """East (bigger) and west (smaller)."""
+
+        return self[0]
+
+    @property
+    def y(self) -> float:
+        """Height: up (bigger) and down (smaller)."""
+
+        return self[1]
+
+    @property
+    def z(self) -> float:
+        """South (bigger) and north (smaller)."""
+
+        return self[2]
+
+    # -- calculating -------------------------------------------------------
+    def __add__(self, other: Any) -> "Position":
+        ox, oy, oz = self._three(other)
+        return Position(self[0] + ox, self[1] + oy, self[2] + oz)
+
+    __radd__ = __add__
+
+    def __sub__(self, other: Any) -> "Position":
+        ox, oy, oz = self._three(other)
+        return Position(self[0] - ox, self[1] - oy, self[2] - oz)
+
+    def __rsub__(self, other: Any) -> "Position":
+        ox, oy, oz = self._three(other)
+        return Position(ox - self[0], oy - self[1], oz - self[2])
+
+    def __mul__(self, number: float) -> "Position":
+        if isinstance(number, bool) or not isinstance(number, (int, float)):
+            return NotImplemented
+        return Position(self[0] * number, self[1] * number, self[2] * number)
+
+    __rmul__ = __mul__
+
+    def __neg__(self) -> "Position":
+        return Position(-self[0], -self[1], -self[2])
+
+    def offset(self, x: float = 0, y: float = 0, z: float = 0) -> "Position":
+        """Move by some blocks along x, y and z: ``spot.offset(x=2, y=1)``."""
+
+        return Position(self[0] + x, self[1] + y, self[2] + z)
+
+    def up(self, blocks: float = 1) -> "Position":
+        """The position this many blocks higher."""
+
+        return self.offset(y=blocks)
+
+    def down(self, blocks: float = 1) -> "Position":
+        """The position this many blocks lower."""
+
+        return self.offset(y=-blocks)
+
+    def north(self, blocks: float = 1) -> "Position":
+        """The position this many blocks to the north (smaller z)."""
+
+        return self.offset(z=-blocks)
+
+    def south(self, blocks: float = 1) -> "Position":
+        """The position this many blocks to the south (bigger z)."""
+
+        return self.offset(z=blocks)
+
+    def east(self, blocks: float = 1) -> "Position":
+        """The position this many blocks to the east (bigger x)."""
+
+        return self.offset(x=blocks)
+
+    def west(self, blocks: float = 1) -> "Position":
+        """The position this many blocks to the west (smaller x)."""
+
+        return self.offset(x=-blocks)
+
+    # -- measuring ---------------------------------------------------------
+    def distance_to(self, other: Any) -> float:
+        """Straight-line distance to another position, in blocks."""
+
+        return (Position(other) - self).length
+
+    @property
+    def length(self) -> float:
+        """How long this is as an arrow from ``(0, 0, 0)``. Useful for a difference."""
+
+        return math.sqrt(self[0] ** 2 + self[1] ** 2 + self[2] ** 2)
+
+    @property
+    def block(self) -> "Position":
+        """The block this position is in: whole numbers, rounded down."""
+
+        return Position(math.floor(self[0]), math.floor(self[1]), math.floor(self[2]))
+
+
 class Block(dict):
     """One block found in the world.
 
@@ -145,10 +287,10 @@ class Block(dict):
         return int(self["z"])
 
     @property
-    def position(self) -> tuple[int, int, int]:
-        """The ``(x, y, z)`` coordinates as one value."""
+    def position(self) -> Position:
+        """The ``(x, y, z)`` coordinates as one :class:`Position`."""
 
-        return (self.x, self.y, self.z)
+        return Position(self.x, self.y, self.z)
 
     @property
     def distance(self) -> float:
@@ -300,10 +442,10 @@ class Entity(dict):
         return float(self["position"]["z"])
 
     @property
-    def position(self) -> tuple[float, float, float]:
-        """The ``(x, y, z)`` coordinates as one value."""
+    def position(self) -> Position:
+        """The ``(x, y, z)`` coordinates as one :class:`Position`."""
 
-        return (self.x, self.y, self.z)
+        return Position(self.x, self.y, self.z)
 
     @property
     def distance(self) -> float:

@@ -12,7 +12,7 @@ from .client import (
     MinecraftRemoteTimeoutError,
     PlayerPosition,
 )
-from .models import Block, Entity
+from .models import Block, Entity, Position
 
 try:
     __version__ = version("minecraft-remote")
@@ -32,5 +32,6 @@ __all__ = [
     "MinecraftRemoteTargetError",
     "MinecraftRemoteTimeoutError",
     "PlayerPosition",
+    "Position",
     "__version__",
 ]

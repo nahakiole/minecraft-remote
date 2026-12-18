@@ -11,7 +11,7 @@ from minecraft_remote import (
     MinecraftRemoteTargetError,
     MinecraftRemoteTimeoutError,
 )
-from minecraft_remote.models import block_coordinates, full_id, name_matcher
+from minecraft_remote.models import Position, block_coordinates, full_id, name_matcher
 
 
 BLOCKS = [
@@ -724,6 +724,77 @@ class FriendlyErrorTests(unittest.TestCase):
         with patch("minecraft_remote.client.create_connection", side_effect=TimeoutError("slow")):
             with self.assertRaisesRegex(MinecraftRemoteTimeoutError, "Minecraft did not answer"):
                 MinecraftRemote(timeout=2).ping()
+
+
+class PositionTests(unittest.TestCase):
+    """Positions are tuples you can calculate with."""
+
+    def test_is_still_a_plain_tuple(self) -> None:
+        spot = Position(10, 64, -3)
+        x, y, z = spot
+        self.assertEqual((x, y, z), (10, 64, -3))
+        self.assertEqual(spot, (10, 64, -3))
+        self.assertEqual((spot.x, spot.y, spot.z), (10, 64, -3))
+        self.assertEqual(str(spot), "(10, 64, -3)")
+        self.assertEqual(block_coordinates(spot), (10, 64, -3))
+        self.assertEqual({spot: "here"}[(10, 64, -3)], "here")
+
+    def test_reads_positions_from_many_things(self) -> None:
+        self.assertEqual(Position((1, 2, 3)), (1, 2, 3))
+        self.assertEqual(Position([1, 2, 3]), (1, 2, 3))
+        self.assertEqual(Position(Block({"id": "minecraft:stone", "x": 1, "y": 2, "z": 3})), (1, 2, 3))
+        self.assertEqual(Position(Entity(ENTITIES[0])), (4.5, 64.0, -7.3))
+        with self.assertRaises(TypeError):
+            Position(1, 2)
+        with self.assertRaises(TypeError):
+            Position("oak_log")
+
+    def test_adding_subtracting_and_scaling(self) -> None:
+        spot = Position(10, 64, -3)
+        self.assertEqual(spot + (1, 0, 2), (11, 64, -1))
+        self.assertEqual((1, 0, 2) + spot, (11, 64, -1))
+        self.assertEqual(spot + Position(0, 5, 0), (10, 69, -3))
+        self.assertEqual(Position(13, 60, -3) - spot, (3, -4, 0))
+        self.assertEqual((13, 60, -3) - spot, (3, -4, 0))
+        self.assertEqual(spot * 2, (20, 128, -6))
+        self.assertEqual(2 * spot, (20, 128, -6))
+        self.assertEqual(-spot, (-10, -64, 3))
+        self.assertIsInstance(spot + (1, 0, 0), Position)
+        self.assertEqual(spot, (10, 64, -3))          # the original never changes
+
+    def test_moving_along_the_compass(self) -> None:
+        spot = Position(10, 64, -3)
+        self.assertEqual(spot.up(3), (10, 67, -3))
+        self.assertEqual(spot.down(), (10, 63, -3))
+        self.assertEqual(spot.north(2), (10, 64, -5))
+        self.assertEqual(spot.south(2), (10, 64, -1))
+        self.assertEqual(spot.east(), (11, 64, -3))
+        self.assertEqual(spot.west(4), (6, 64, -3))
+        self.assertEqual(spot.offset(x=1, y=2, z=3), (11, 66, 0))
+        self.assertEqual(spot.up(2).east(1).north(1), (11, 66, -4))
+
+    def test_measuring(self) -> None:
+        spot = Position(0, 64, 0)
+        self.assertEqual(spot.distance_to((3, 64, 4)), 5.0)
+        self.assertEqual((Position(3, 64, 4) - spot).length, 5.0)
+        self.assertEqual(Position(1.9, 64.2, -0.5).block, (1, 64, -1))
+
+    def test_blocks_entities_and_the_player_give_positions(self) -> None:
+        block = Block({"id": "minecraft:stone", "x": 1, "y": 2, "z": 3})
+        self.assertEqual(block.position.up(), (1, 3, 3))
+        self.assertEqual(Entity(ENTITIES[2]).position.block, (-2, 64, 2))
+
+        client = MinecraftRemote()
+        state = {"position": {"x": 0.5, "y": 64.0, "z": 0.5}, "yaw": -90.0, "pitch": 0.0}
+        with patch.object(MinecraftRemote, "call", return_value=state):
+            player = client.player_position
+            ahead = client.position_ahead(2, up=1, right=1)
+            door = client.offset((10, 64, 10), forward=3, up=1, right=2)
+        self.assertEqual((player.x, player.y, player.z), (0.5, 64.0, 0.5))
+        self.assertEqual(player.block.up(2), (0, 66, 0))
+        self.assertEqual(ahead, (2, 65, 1))             # facing east: ahead is +x, right is +z
+        self.assertEqual(ahead.east(1), (3, 65, 1))
+        self.assertEqual(door, (13, 65, 12))
 
 
 class PickUpItemsTests(unittest.TestCase):

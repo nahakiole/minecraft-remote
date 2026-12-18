@@ -14,7 +14,9 @@ Every script on this page uses easy mode, like the
 ## Build by hand
 
 `place_block` places one block from your inventory. The player first turns to
-look at the spot, then places the block, so you can watch it happen:
+look at the spot, places the block, and then faces the same way as before, so
+you can watch it happen and "in front of you" stays the same for the next
+block:
 
 ```python
 from minecraft_remote.easy import mc
@@ -69,6 +71,27 @@ mc.place_block(mc.position_ahead(2), block="oak_planks")
 mc.place_seconds = 0       # instant, and the player does not turn
 mc.place_block(mc.position_ahead(3), block="oak_planks")
 ```
+
+### Go straight up
+
+`mc.pillar_up()` does the trick players use to get up high: jump, and place a
+block under your feet while you are in the air. Then again, as often as you
+ask:
+
+```python
+from minecraft_remote.easy import mc
+
+placed = mc.pillar_up(5, block="cobblestone")
+mc.chat("I stand", placed, "blocks higher now")
+```
+
+- Leave `block` out to use dirt, cobblestone, stone or planks from your
+  inventory. Sand and gravel are never used, because they fall.
+- You need free air above your head. Under a roof, Python stops and tells you
+  how many blocks it placed.
+- Each step uses up one block in survival mode.
+- Getting down again is your job: mine the blocks under you, or build next to
+  water. A fall from more than 3 blocks hurts.
 
 ## Build like in creative mode
 

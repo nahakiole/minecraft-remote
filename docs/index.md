@@ -38,7 +38,7 @@ print(mc.nearest_block("oak_log"))
 | Move | timed keys, exact short walks (`walk_forward(1)` moves one block), sprinting (`sprint=True`), smooth local A* navigation in eight directions that can break leaves, dig earth and place blocks on the way (`blocks_placed`, `blocks_broken`) |
 | Look | relative turns, absolute angles, aim at a coordinate |
 | Act | mine blocks, `pick_up_items` afterwards, attack, use an item, interact with blocks and entities |
-| Build | place blocks with `place_block` (ladders and torches attach to walls), at spots such as `position_ahead(2)`, on a free spot with `place_nearby`, or many at once with `build` |
+| Build | place blocks with `place_block` (ladders and torches attach to walls), at spots such as `position_ahead(2)`, on a free spot with `place_nearby`, straight up under your feet with `pillar_up`, or many at once with `build` |
 | Inventory | `count` and `has` items, `hold` the best matching item, `craft` from about 400 recipes (armor, shields, bows, books, redstone parts and more), `recipes("iron_*")`, `craftable_now`, `drop` items, `equip` armor, `close_screen`, select hotbar slots, send container slot clicks |
 | Chests | `open_chest`, `chest_items`, `put_in_chest`, `take_from_chest` |
 | Chat | `chat` to the player, `read_chat` for new lines, `ask` for a typed answer, `command` to run a Minecraft command and read its answer (cheats on) |

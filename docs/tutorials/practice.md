@@ -15,6 +15,8 @@ Minecraft needed.
     3. Press **Check my blocks**. Green blocks are right, red ones are wrong.
     4. Stuck? **Give me a hint** explains the idea. **Show me step by step** runs
        the program slowly and shows the line and the variables for every block.
+    5. The numbers in a program change every time you open it. **New numbers**
+       gives you the same exercise again with other numbers.
 
     A green number means you solved that exercise. Your browser remembers it.
 
