@@ -18,7 +18,7 @@ The default is deliberately conservative. The command reads the installed
 Python package version and requests the release with the matching tag:
 
 ```text
-Python SDK 0.9.2 -> GitHub release v0.9.2
+Python SDK 0.9.3 -> GitHub release v0.9.3
 ```
 
 For compatibility with the older `v0.3` tag, a package version ending in `.0`
@@ -35,7 +35,7 @@ uv run minecraft-remote install --latest
 One exact release:
 
 ```sh
-uv run minecraft-remote install --release v0.9.2
+uv run minecraft-remote install --release v0.9.3
 ```
 
 `--latest` can install a mod newer than the Python SDK. Prefer matching
@@ -145,10 +145,10 @@ Here is what it looks like when Minecraft is not running yet:
 
 ```text
 Checking your Minecraft Remote setup...
-OK       Python SDK: version 0.9.2
+OK       Python SDK: version 0.9.3
 OK       Minecraft folder: /Users/alex/Library/Application Support/minecraft
 OK       Fabric: fabric-loader-0.19.3-26.2
-OK       Minecraft Remote mod: minecraft-remote-0.9.2.jar
+OK       Minecraft Remote mod: minecraft-remote-0.9.3.jar
 PROBLEM  Connection: Minecraft did not answer at ws://127.0.0.1:8765
          Try this: Start Minecraft with the Fabric profile and open a single-player world.
 SKIPPED  World: no connection
@@ -161,10 +161,10 @@ And here it is when everything is ready:
 
 ```text
 Checking your Minecraft Remote setup...
-OK       Python SDK: version 0.9.2
+OK       Python SDK: version 0.9.3
 OK       Minecraft folder: /Users/alex/Library/Application Support/minecraft
 OK       Fabric: fabric-loader-0.19.3-26.2
-OK       Minecraft Remote mod: minecraft-remote-0.9.2.jar
+OK       Minecraft Remote mod: minecraft-remote-0.9.3.jar
 OK       Connection: Minecraft answered at ws://127.0.0.1:8765
 OK       World: a world is open
 OK       Game paused: yes, the pause menu is open

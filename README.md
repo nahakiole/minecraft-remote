@@ -73,7 +73,7 @@ cd minecraft-python
 ```
 
 ```sh
-uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.2.zip"
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.3.zip"
 ```
 
 ```sh
@@ -118,7 +118,7 @@ python -m pip install -e .
 Or install directly from GitHub at a release tag:
 
 ```sh
-python -m pip install "https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.2.zip"
+python -m pip install "https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.3.zip"
 ```
 
 To preview the Material for MkDocs documentation locally:
@@ -463,10 +463,10 @@ When creating a new git tag, keep both package versions in sync with the tag:
 - `gradle.properties`: `mod_version`
 - `pyproject.toml`: `[project].version`
 
-For example, before tagging `v0.9.2`, set both versions to `0.9.2`, commit that change, push `main`, then push the tag:
+For example, before tagging `v0.9.3`, set both versions to `0.9.3`, commit that change, push `main`, then push the tag:
 
 ```sh
-git tag v0.9.2
+git tag v0.9.3
 ```
 
 ```sh
@@ -474,5 +474,5 @@ git push origin main
 ```
 
 ```sh
-git push origin v0.9.2
+git push origin v0.9.3
 ```

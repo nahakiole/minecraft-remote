@@ -363,7 +363,7 @@ name = "my-minecraft-bot"
 version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = [
-    "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.2.zip",
+    "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.3.zip",
 ]
 
 [project.scripts]
@@ -377,7 +377,7 @@ build-backend = "setuptools.build_meta"
 With the `src/my_bot/main.py` layout, `uv run my-bot` starts the program after
 it is installed. `[project.scripts]` creates that `my-bot` command.
 
-Pin a version: use a fixed tag (such as `v0.9.2`) or commit, so the program
+Pin a version: use a fixed tag (such as `v0.9.3`) or commit, so the program
 behaves the same every time. Update on purpose, after testing with a matching
 mod version.
 

@@ -99,12 +99,12 @@ Then move the terminal into that folder:
 cd minecraft-python
 ```
 
-Last, install Minecraft Remote version `0.9.2`. This also records it as a
+Last, install Minecraft Remote version `0.9.3`. This also records it as a
 project dependency and prepares a private Python environment inside the
 folder:
 
 ```sh
-uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.2.zip"
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.3.zip"
 ```
 
 `uv add` is the project-friendly version of `pip install`: it installs the
@@ -164,7 +164,7 @@ At the end, you should see an `Installed` message and the location of the mod.
 5. Leave the world open.
 
 When the world opens, Minecraft should show a chat message like
-`Minecraft Remote v0.9.2 loaded`. This version comes from the installed mod
+`Minecraft Remote v0.9.3 loaded`. This version comes from the installed mod
 JAR, so it is a quick way to confirm that Minecraft loaded the release you
 expected. The same message is also written to the Minecraft log.
 
@@ -190,10 +190,10 @@ for each. When everything is ready, it looks roughly like this:
 
 ```text
 Checking your Minecraft Remote setup...
-OK       Python SDK: version 0.9.2
+OK       Python SDK: version 0.9.3
 OK       Minecraft folder: /Users/alex/Library/Application Support/minecraft
 OK       Fabric: fabric-loader-0.19.3-26.2
-OK       Minecraft Remote mod: minecraft-remote-0.9.2.jar
+OK       Minecraft Remote mod: minecraft-remote-0.9.3.jar
 OK       Connection: Minecraft answered at ws://127.0.0.1:8765
 OK       World: a world is open
 OK       Game paused: yes, the pause menu is open
