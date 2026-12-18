@@ -114,3 +114,17 @@
 .pq-fx-give { color: #ffab40; }
 .pq-fx-print { color: #ffe066; font-weight: 700; }
 .md-typeset .pq p.pq-fx-print { font-size: 0.72rem; }
+
+/* Typing questions */
+.pq { scroll-margin-top: 6.5rem; }
+.pq-timer--off { height: auto; padding: 0.15rem 0.5rem; font-size: 0.65rem; color: #9fe89a; background: transparent; border-style: dashed; border-color: #4a4a55; }
+.pq-task { font-family: var(--md-text-font-family, sans-serif); font-size: 0.85rem; line-height: 1.45; color: #fff; }
+.pq-editor {
+  display: block; width: 100%; box-sizing: border-box; margin: 0.5rem 0 0; padding: 0.6rem 0.8rem; resize: vertical;
+  font-family: var(--md-code-font-family, monospace); font-size: 0.8rem; line-height: 1.5; tab-size: 4;
+  color: #f1f1f1; background: #15151a; border: 3px solid #29b6f6; border-radius: 4px; caret-color: #ffe066;
+}
+.pq-editor:focus { outline: 3px solid #fff; outline-offset: 1px; }
+.pq-editor::placeholder { color: #6f6f7c; }
+.pq-go--small { font-size: 0.85rem; padding: 0.5rem; margin-top: 0.6rem; }
+.pq-go:disabled { opacity: 0.5; cursor: default; }

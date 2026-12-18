@@ -6,7 +6,11 @@ minutes. You get 10 quick questions. Answer before the time bar runs out.
 - Every round starts with easy warm-up questions and gets trickier.
 - A question you miss is explained **step by step**: you see what Python does
   on every line, or an example that works. Then **it comes back** until you
-  get it right. You finish the round when all 10 are solved.
+  get it right, with other numbers, so you have to understand it and cannot
+  just remember the answer. You finish the round when all 10 are solved.
+- The topic **Write the code** has no clock. It tells you in plain words what
+  to write, and you type the Python yourself. If it is not right yet, you get
+  a pointer to the line to look at.
 - Fast answers and answers in a row give more points.
 - Turn your sound on: the quiz beeps, buzzes and plays a tune when you win.
 

@@ -155,7 +155,7 @@
       });
       stage.appendChild(topics);
 
-      stage.appendChild(element("p", "pq-label", "2. Pick a speed"));
+      stage.appendChild(element("p", "pq-label", topic === "write" ? "2. Speed (not used here: typing has no time limit)" : "2. Pick a speed"));
       var speeds = element("div", "pq-chips");
       SPEEDS.forEach(function (choice) {
         var chip = button(choice.icon + " " + choice.name + " · " + choice.seconds + " s", "pq-chip" + (choice === speed ? " pq-chip--on" : ""), function () { speed = choice; showMenu(); });
@@ -174,7 +174,9 @@
 
     /* ---------------- one round ---------------- */
     function startRound() {
-      var pool = data.questions.filter(function (question) { return topic === "all" || question.topic === topic; });
+      var pool = data.questions.filter(function (question) {
+        return topic === "all" ? question.kind !== "write" : question.topic === topic;
+      });
       // Start simple: mostly warm-up and normal questions, a few tricky ones, easiest first.
       var share = { 1: 4, 2: 4, 3: 2 };
       var picked = [];
@@ -188,9 +190,28 @@
       picked.sort(function (one, other) { return one.level - other.level; });
       game = {
         queue: picked.slice(), total: picked.length, solved: 0, score: 0, streak: 0, bestStreak: 0,
-        firstTry: 0, missed: {}, missedList: [], began: Date.now(), waiting: false, left: 0, choices: []
+        firstTry: 0, missed: {}, missedList: [], began: Date.now(), waiting: false, left: 0, choices: [],
+        version: {}, current: null
       };
       showQuestion();
+      toTop();
+    }
+
+    /* A question has several versions with other numbers. A question that
+       comes back never shows the version you just saw. */
+    function pickVersion(question) {
+      var count = question.versions.length;
+      var index = Math.floor(Math.random() * count);
+      if (count > 1 && index === game.version[question.id]) { index = (index + 1) % count; }
+      game.version[question.id] = index;
+      var chosen = { id: question.id, topic: question.topic, kind: question.kind, level: question.level, ask: question.ask, many: count > 1 };
+      Object.keys(question.versions[index]).forEach(function (key) { chosen[key] = question.versions[index][key]; });
+      return chosen;
+    }
+
+    /* Bring the top of the quiz back into view, so the next question is never off screen. */
+    function toTop() {
+      root.scrollIntoView({ block: "start", behavior: "auto" });
     }
 
     function stopClock() {
@@ -199,7 +220,7 @@
 
     function showQuestion() {
       stopClock();
-      var question = game.queue[0];
+      var question = game.current = pickVersion(game.queue[0]);
       game.waiting = false;
       game.left = speed.seconds;
       stage.textContent = "";
@@ -224,7 +245,9 @@
       timer.setAttribute("role", "timer");
       stage.appendChild(timer);
 
-      if (game.missed[question.id]) { stage.appendChild(element("p", "pq-again", "↻ This one again. You can do it!")); }
+if (game.missed[question.id]) {
+        stage.appendChild(element("p", "pq-again", question.many ? "↻ This one again, with new values. You can do it!" : "↻ This one again. You can do it!"));
+      }
       stage.appendChild(element("span", "pq-level pq-level--" + question.level, LEVEL_NAMES[question.level]));
       stage.appendChild(element("p", "pq-ask", question.ask));
       if (question.code) {
@@ -232,6 +255,7 @@
         code.innerHTML = colour(question.code);
         stage.appendChild(code);
       }
+      if (question.kind === "write") { showWriting(question, timer); return; }
 
       var grid = element("div", "pq-answers");
       game.choices = shuffled([question.answer].concat(question.wrong));
@@ -260,10 +284,11 @@
     }
 
     function choose(index) {
-      if (!game || game.waiting) { return; }
+      if (!game || game.waiting || game.current.kind === "write") { return; }
       game.waiting = true;
       stopClock();
-      var question = game.queue[0];
+      var question = game.current;
+      var base = game.queue[0];
       var buttons = stage.querySelectorAll(".pq-answer");
       var note = stage.querySelector(".pq-note");
       var picked = index >= 0 ? game.choices[index] : null;
@@ -300,7 +325,7 @@
       game.streak = 0;
       if (!game.missed[question.id]) { game.missed[question.id] = true; game.missedList.push(question); }
       game.queue.shift();
-      game.queue.splice(Math.min(3, game.queue.length), 0, question);
+      game.queue.splice(Math.min(3, game.queue.length), 0, base);
       stage.classList.add("pq-flash-wrong");
       note.className = "pq-note pq-note--wrong";
       note.appendChild(element("strong", "", index < 0 ? "⏰ Too slow! " : "Not quite. "));
@@ -308,10 +333,172 @@
       note.appendChild(element("code", "pq-inline", question.answer.replace(/\n/g, " ↵ ")));
       note.appendChild(element("p", "pq-why", question.why));
       note.appendChild(explain(question));
-      note.appendChild(element("p", "pq-back", "This question will come back."));
+      note.appendChild(element("p", "pq-back", question.many ? "This question will come back, with other values." : "This question will come back."));
       var go = button("Got it → (Enter)", "pq-next", next);
       note.appendChild(go);
-      go.focus();
+      go.focus({ preventScroll: true });
+    }
+
+    /* ---------------- typing questions: no clock ---------------- */
+    function tidy(code) {
+      // Compare code fairly: ignore comments, blank lines, extra spaces and the kind of quotes.
+      var lines = [];
+      code.replace(/\t/g, "    ").split("\n").forEach(function (raw) {
+        var text = "", quote = null;
+        for (var i = 0; i < raw.length; i += 1) {
+          var letter = raw[i];
+          if (quote) { text += letter === quote ? '"' : letter; if (letter === quote) { quote = null; } }
+          else if (letter === '"' || letter === "'") { quote = letter; text += '"'; }
+          else if (letter === "#") { break; }
+          else { text += letter; }
+        }
+        if (!text.trim()) { return; }
+        var indent = text.length - text.replace(/^ +/, "").length;
+        var body = text.trim().split(/("[^"]*")/).map(function (part, index) { return index % 2 ? part : part.replace(/\s+/g, ""); }).join("");
+        lines.push({ indent: indent, body: body, raw: text.trim() });
+      });
+      var widths = lines.map(function (line) { return line.indent; }).filter(function (value, index, all) { return all.indexOf(value) === index; });
+      widths.sort(function (one, other) { return one - other; });
+      lines.forEach(function (line) { line.level = widths.indexOf(line.indent); });
+      return lines;
+    }
+
+    function sameCode(one, other) {
+      return one.length === other.length && one.every(function (line, index) {
+        return line.level === other[index].level && line.body === other[index].body;
+      });
+    }
+
+    /* One friendly pointer to the first thing that is off. */
+    function pointer(mine, wanted) {
+      if (!mine.length) { return "Type your code into the box first."; }
+      if (mine.length !== wanted.length) {
+        return "The answer has " + wanted.length + (wanted.length === 1 ? " line" : " lines") + ". You wrote " + mine.length + ".";
+      }
+      for (var i = 0; i < wanted.length; i += 1) {
+        var want = wanted[i], have = mine[i], number = i + 1;
+        if (have.body === want.body && have.level === want.level) { continue; }
+        if (/:$/.test(want.body) && !/:$/.test(have.body)) { return "Line " + number + " needs a colon : at the end."; }
+        if (have.level !== want.level) {
+          return "Check the spaces at the start of line " + number + ". Lines inside a loop, an if or a def are moved in by 4 spaces.";
+        }
+        if (want.body.indexOf('"') !== -1 && have.body.indexOf('"') === -1) { return "Line " + number + ": a text needs quotes around it."; }
+        if (have.body.toLowerCase() === want.body.toLowerCase()) { return "Line " + number + ": check the big and small letters."; }
+        if (have.body.split("(").length !== have.body.split(")").length) { return "Line " + number + ": a bracket is missing."; }
+        return "Line " + number + " is not right yet. Read the task again, word by word.";
+      }
+      return "Almost. Read the task again, word by word.";
+    }
+
+    function showWriting(question, timer) {
+      var base = game.queue[0];
+      var tries = 0;
+      timer.className = "pq-timer pq-timer--off";
+      timer.textContent = "✍ No time limit. Take your time.";
+      stage.appendChild(element("p", "pq-task", question.task));
+      var box = element("textarea", "pq-editor");
+      box.rows = Math.max(3, question.answers[0].split("\n").length + 1);
+      box.spellcheck = false;
+      box.setAttribute("autocapitalize", "off");
+      box.setAttribute("autocomplete", "off");
+      box.setAttribute("autocorrect", "off");
+      box.setAttribute("aria-label", "Your code");
+      box.placeholder = "Type your Python code here";
+      stage.appendChild(box);
+      var check = button("✔ CHECK MY CODE", "pq-go pq-go--small", checkCode);
+      stage.appendChild(check);
+      stage.appendChild(element("p", "pq-keys", "Enter makes a new line. Ctrl + Enter checks your code."));
+      var note = element("div", "pq-note");
+      note.setAttribute("role", "status");
+      stage.appendChild(note);
+
+      function insert(text) {
+        var start = box.selectionStart, end = box.selectionEnd;
+        box.value = box.value.slice(0, start) + text + box.value.slice(end);
+        box.selectionStart = box.selectionEnd = start + text.length;
+      }
+
+      box.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); checkCode(); }
+        else if (event.key === "Tab" && !event.shiftKey) { event.preventDefault(); insert("    "); }
+        else if (event.key === "Enter") {
+          // Keep the indentation, and move in after a line that ends with a colon.
+          event.preventDefault();
+          var before = box.value.slice(0, box.selectionStart);
+          var line = before.slice(before.lastIndexOf("\n") + 1);
+          var indent = line.match(/^ */)[0] + (/:\s*$/.test(line) ? "    " : "");
+          insert("\n" + indent);
+        }
+      });
+
+      function requeue() {
+        game.streak = 0;
+        if (!game.missed[question.id]) { game.missed[question.id] = true; game.missedList.push(question); }
+      }
+
+      function checkCode() {
+        if (game.waiting) { return; }
+        var mine = tidy(box.value);
+        var right = question.answers.some(function (answer) { return sameCode(tidy(answer), mine); });
+        note.textContent = "";
+        if (right) {
+          game.waiting = true;
+          var repeat = Boolean(game.missed[question.id]);
+          game.streak += 1;
+          game.bestStreak = Math.max(game.bestStreak, game.streak);
+          var points = repeat ? 50 : tries ? 100 : 200;
+          game.score += points;
+          game.solved += 1;
+          if (!repeat && !tries) { game.firstTry += 1; }
+          game.queue.shift();
+          if (game.streak % 5 === 0) { sounds.streak(); } else { sounds.right(game.streak); }
+          stage.classList.add("pq-flash-right");
+          box.readOnly = true; check.disabled = true;
+          note.className = "pq-note pq-note--right";
+          note.appendChild(element("strong", "", CHEERS[Math.floor(Math.random() * CHEERS.length)] + " +" + points));
+          stage.querySelector(".pq-score").textContent = "⭐ " + game.score;
+          stage.querySelector(".pq-progress-fill").style.width = (100 * game.solved / game.total) + "%";
+          window.setTimeout(next, 900);
+          return;
+        }
+        if (!mine.length) {
+          note.className = "pq-note pq-note--wrong";
+          note.appendChild(element("span", "", "Type your code into the box first."));
+          box.focus({ preventScroll: true });
+          return;
+        }
+        tries += 1;
+        game.streak = 0;
+        sounds.wrong();
+        stage.classList.remove("pq-flash-wrong"); void stage.offsetWidth; stage.classList.add("pq-flash-wrong");
+        note.className = "pq-note pq-note--wrong";
+        note.appendChild(element("strong", "", "Not yet. "));
+        note.appendChild(element("span", "", pointer(mine, tidy(question.answers[0]))));
+        if (tries >= 2) { note.appendChild(element("p", "pq-why", "Hint: " + question.hint)); }
+        note.appendChild(element("p", "pq-back", "Change your code and check again."));
+        if (tries >= 2) {
+          note.appendChild(button("Show me the answer", "pq-chip", function () {
+            game.waiting = true;
+            requeue();
+            game.queue.shift();
+            game.queue.splice(Math.min(3, game.queue.length), 0, base);
+            box.readOnly = true; check.disabled = true;
+            note.textContent = "";
+            note.appendChild(element("strong", "", "This is one way to write it:"));
+            var answer = element("pre", "pq-code");
+            answer.innerHTML = colour(question.answers[0]);
+            note.appendChild(answer);
+            note.appendChild(element("p", "pq-why", question.why));
+            note.appendChild(element("p", "pq-back", "This task will come back, with other values."));
+            var go = button("Got it → (Enter)", "pq-next", next);
+            note.appendChild(go);
+            go.focus({ preventScroll: true });
+          }));
+        }
+        box.focus({ preventScroll: true });
+      }
+
+      box.focus({ preventScroll: true });
     }
 
     /* What the program does line by line, or a small example to learn from. */
@@ -355,6 +542,7 @@
     function next() {
       if (!game) { return; }
       if (game.queue.length) { showQuestion(); } else { showResult(); }
+      toTop();
     }
 
     /* ---------------- end screen ---------------- */
@@ -384,11 +572,13 @@
         stage.appendChild(element("p", "pq-label", "Look at these once more"));
         game.missedList.forEach(function (question) {
           var card = element("div", "pq-review");
-          card.appendChild(element("p", "pq-review-ask", question.ask));
-          if (question.code) { var code = element("pre", "pq-code"); code.innerHTML = colour(question.code); card.appendChild(code); }
+          var write = question.kind === "write";
+          card.appendChild(element("p", "pq-review-ask", write ? question.task : question.ask));
+          var shown = write ? question.answers[0] : question.code;
+          if (shown) { var code = element("pre", "pq-code"); code.innerHTML = colour(shown); card.appendChild(code); }
           var line = element("p", "pq-why");
-          line.appendChild(element("code", "pq-inline", question.answer.replace(/\n/g, " ↵ ")));
-          line.appendChild(document.createTextNode("  " + question.why));
+          if (!write) { line.appendChild(element("code", "pq-inline", question.answer.replace(/\n/g, " ↵ "))); }
+          line.appendChild(document.createTextNode((write ? "" : "  ") + question.why));
           card.appendChild(line);
           stage.appendChild(card);
         });
@@ -421,7 +611,7 @@
 
     document.addEventListener("keydown", function (event) {
       if (!game || !document.body.contains(root) || event.ctrlKey || event.metaKey || event.altKey) { return; }
-      if (!game.waiting && /^[1-4]$/.test(event.key)) { event.preventDefault(); choose(Number(event.key) - 1); }
+      if (!game.waiting && game.current && game.current.kind !== "write" && /^[1-4]$/.test(event.key)) { event.preventDefault(); choose(Number(event.key) - 1); }
     });
 
     showMenu();

@@ -11,6 +11,7 @@ Run it after changing a question::
 
 from __future__ import annotations
 
+import ast
 import contextlib
 import io
 import json
@@ -30,6 +31,7 @@ TOPICS = {
     "functions": "Functions",
     "errors": "Red error messages",
     "minecraft": "Minecraft Remote",
+    "write": "Write the code (no timer)",
 }
 
 PRINTS = "What does this print?"
@@ -37,118 +39,274 @@ LINES = "How many lines does this print?"
 ERROR = "Which error does this give?"
 
 
-def q(topic: str, code: str, wrong: list[str], why: str, ask: str = PRINTS, answer: str | None = None) -> dict[str, Any]:
-    return {"topic": topic, "code": code, "wrong": wrong, "why": why, "ask": ask, "answer": answer}
+def q(
+    topic: str,
+    code: str,
+    wrong: list[str],
+    why: str,
+    ask: str = PRINTS,
+    answer: str | None = None,
+    params: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """One question. With ``params`` it is a template with several sets of values.
 
+    ``code``, ``wrong``, ``why`` and ``answer`` may hold ``{...}`` with a
+    value name or a small calculation, such as ``{a}`` or ``{a + b}``. Each
+    set in ``params`` makes one version of the question, so a question that
+    comes back can use new numbers.
+    """
+
+    return {"topic": topic, "code": code, "wrong": wrong, "why": why, "ask": ask, "answer": answer, "params": params or [{}]}
+
+
+def P(names: str, *rows: tuple[Any, ...]) -> list[dict[str, Any]]:
+    """Short way to write value sets: P("a b", (5, 2), (8, 3))."""
+
+    keys = names.split()
+    return [dict(zip(keys, row, strict=True)) for row in rows]
+
+
+TOOLS = P("x y z", ("axe", "pickaxe", "shovel"), ("sword", "bow", "shield"), ("bread", "apple", "carrot"))
 
 QUESTIONS: list[dict[str, Any]] = [
     # --- Variables and maths -------------------------------------------------
-    q("basics", "x = 5\nx = x + 2\nprint(x)", ["5", "52", "x + 2"],
-      "x starts as 5. Then Python works out 5 + 2 and puts 7 back into x."),
-    q("basics", "print(7 // 2)", ["3.5", "4", "1"],
-      "// divides and throws away the part after the point. 7 / 2 is 3.5, so 7 // 2 is 3."),
-    q("basics", "print(7 % 2)", ["3", "3.5", "0"],
-      "% gives the rest after dividing. 2 fits into 7 three times, and 1 is left over."),
-    q("basics", 'print("3" + "4")', ["7", "3 + 4", "12"],
-      'With quotes these are texts, not numbers. + sticks texts together: "34".'),
-    q("basics", "print(2 + 3 * 4)", ["20", "24", "9"],
-      "Times comes before plus, like in maths: 3 * 4 = 12, then 2 + 12 = 14."),
-    q("basics", 'name = "Alex"\nprint("Hi", name)', ["Hi name", "HiAlex", "Hi, name"],
-      "name has no quotes, so Python uses what is in the variable. print puts a space between the two."),
-    q("basics", 'print(int("5") + 1)', ["51", "5 1", "5"],
-      'int("5") turns the text "5" into the number 5. Then 5 + 1 = 6.'),
-    q("basics", "logs = 3\nlogs = logs * 2\nlogs = logs - 1\nprint(logs)", ["6", "3", "4"],
-      "3 times 2 is 6, then 6 minus 1 is 5. Each line changes the same box."),
-    q("basics", 'print(len("stone"))', ["1", "4", "6"],
-      "len counts the letters of a text. s-t-o-n-e has 5."),
-    q("basics", "print(10 / 4)", ["2", "3", "2.4"],
-      "A single / always gives a decimal number: 10 / 4 = 2.5."),
-    q("basics", "a = 2\nb = a\na = 9\nprint(b)", ["9", "a", "11"],
-      "b got a copy of the value 2. Changing a later does not change b."),
+    q("basics", "x = {a}\nx = x + {b}\nprint(x)", ["{a}", "{a}{b}", "x + {b}"],
+      "x starts as {a}. Then Python works out {a} + {b} and puts {a + b} back into x.",
+      params=P("a b", (5, 2), (8, 3), (4, 6))),
+    q("basics", "print({a} // {b})", ["{a / b}", "{a // b + 1}", "{a % b}"],
+      "// divides and throws away the part after the point. {a} / {b} is {a / b}, so {a} // {b} is {a // b}.",
+      params=P("a b", (7, 2), (9, 2), (14, 4))),
+    q("basics", "print({a} % {b})", ["{a // b}", "{a / b}", "0"],
+      "% gives the rest after dividing. {b} fits into {a} {a // b} times, and {a % b} is left over.",
+      params=P("a b", (7, 2), (9, 4), (14, 4))),
+    q("basics", 'print("{a}" + "{b}")', ["{a + b}", "{a} + {b}", "{a * b}"],
+      'With quotes these are texts, not numbers. + sticks texts together: "{a}{b}".',
+      params=P("a b", (3, 4), (2, 5), (6, 1))),
+    q("basics", "print({a} + {b} * {c})", ["{(a + b) * c}", "{a * b * c}", "{a + b + c}"],
+      "Times comes before plus, like in maths: {b} * {c} = {b * c}, then {a} + {b * c} = {a + b * c}.",
+      params=P("a b c", (2, 3, 4), (1, 2, 5), (4, 2, 3))),
+    q("basics", 'name = "{n}"\nprint("Hi", name)', ["Hi name", "Hi{n}", "Hi, name"],
+      "name has no quotes, so Python uses what is in the variable. print puts a space between the two.",
+      params=P("n", ("Alex",), ("Sam",), ("Mia",))),
+    q("basics", 'print(int("{a}") + {b})', ["{a}{b}", "{a} {b}", "{a}"],
+      'int("{a}") turns the text "{a}" into the number {a}. Then {a} + {b} = {a + b}.',
+      params=P("a b", (5, 1), (7, 2), (3, 4))),
+    q("basics", "logs = {a}\nlogs = logs * {b}\nlogs = logs - {c}\nprint(logs)", ["{a * b}", "{a}", "{a * b + c}"],
+      "{a} times {b} is {a * b}, then {a * b} minus {c} is {a * b - c}. Each line changes the same box.",
+      params=P("a b c", (3, 2, 1), (4, 3, 2), (5, 2, 4))),
+    q("basics", 'print(len("{w}"))', ["1", "{len(w) - 1}", "{len(w) + 1}"],
+      "len counts the letters of a text. {w} has {len(w)}.",
+      params=P("w", ("stone",), ("planks",), ("dirt",))),
+    q("basics", "print({a} / {b})", ["{a // b}", "{a // b + 1}", "{a * b}"],
+      "A single / always gives a decimal number: {a} / {b} = {a / b}.",
+      params=P("a b", (10, 4), (9, 2), (7, 2))),
+    q("basics", "a = {x}\nb = a\na = {y}\nprint(b)", ["{y}", "a", "{x + y}"],
+      "b got a copy of the value {x}. Changing a later does not change b.",
+      params=P("x y", (2, 9), (4, 7), (6, 1))),
+
+    q("basics", "x = {a}\ny = {b}\nprint(x * y)", ["{a + b}", "{a}{b}", "x * y"],
+      "x is {a} and y is {b}. * means times: {a} * {b} = {a * b}.",
+      params=P("a b", (3, 4), (2, 6), (5, 3))),
+    q("basics", "apples = {a}\napples = apples - {b}\nprint(apples)", ["{a}", "{a + b}", "{b}"],
+      "{a} minus {b} is {a - b}. The new value replaces the old one.",
+      params=P("a b", (8, 3), (10, 4), (6, 5))),
+    q("basics", 'word = "{t}"\nprint(word * 2)', ["{t}", "{t} 2", "{t}2"],
+      'A text times 2 repeats the text: "{t}{t}".',
+      params=P("t", ("ha",), ("go",), ("la",))),
+    q("basics", "print(2 ** {a})", ["{2 * a}", "2{a}", "{a * a + 1}"],
+      "** means to the power of. 2 multiplied by itself {a} times is {2 ** a}.",
+      params=P("a", (3,), (4,), (5,))),
+    q("basics", 'a = "{x}"\nb = "{y}"\nprint(a + b)', ["{y}{x}", "a + b", "{x} {y}"],
+      "+ sticks two texts together, with nothing in between.",
+      params=P("x y", ("sun", "flower"), ("cob", "web"), ("red", "stone"))),
+    q("basics", "x = {a}\nx = x * x\nprint(x)", ["{a * 2}", "{a}{a}", "{a}"],
+      "x * x is {a} * {a} = {a * a}.",
+      params=P("a", (3,), (4,), (5,))),
 
     # --- if, and, or, not ----------------------------------------------------
-    q("if", 'x = 7\nif x > 5:\n    print("big")\nelse:\n    print("small")', ["small", "x", "7"],
-      "7 is bigger than 5, so the first part runs."),
-    q("if", 'x = 5\nif x > 5:\n    print("A")\nelif x == 5:\n    print("B")\nelse:\n    print("C")', ["A", "C", "A B"],
-      "5 > 5 is False. Then Python checks the elif: 5 == 5 is True, so it prints B and skips the else."),
-    q("if", "print(4 != 4)", ["True", "0", "4"],
-      "!= means not equal. 4 and 4 are equal, so the answer is False."),
-    q("if", "print(5 > 3 and 2 > 4)", ["True", "5", "2"],
-      "and needs both sides to be True. 5 > 3 is True, but 2 > 4 is False."),
-    q("if", "print(5 > 3 or 2 > 4)", ["False", "3", "4"],
-      "or is happy when at least one side is True. 5 > 3 is True."),
-    q("if", "print(not 5 > 3)", ["True", "3", "5"],
-      "5 > 3 is True. not turns it around: False."),
-    q("if", "food = 4\nis_hungry = food < 6\nprint(is_hungry)", ["False", "4", "6"],
-      "4 < 6 is True. A variable can hold True or False, just like a number."),
-    q("if", 'x = 10\nif x % 2 == 0:\n    print("even")\nelse:\n    print("odd")', ["odd", "5", "0"],
-      "10 % 2 is the rest after dividing by 2: that is 0. So the number is even."),
-    q("if", 'has_axe = True\nlogs = 2\nif has_axe and logs >= 3:\n    print("build")\nelse:\n    print("chop")', ["build", "True", "2"],
-      "has_axe is True, but 2 >= 3 is False. and needs both, so the else part runs."),
-    q("if", 'x = 3\nif x > 1:\n    print("A")\nif x > 2:\n    print("B")', ["1", "0", "3"],
-      "These are two separate ifs (no elif), and both are True. So both lines print.", ask=LINES),
+    q("if", 'x = {a}\nif x > {b}:\n    print("big")\nelse:\n    print("small")', ["{other}", "x", "{a}"],
+      "{a} > {b} is {a > b}, so the {part} part runs.",
+      params=P("a b other part", (7, 5, "small", "first"), (3, 5, "big", "else"), (9, 4, "small", "first"))),
+    q("if", 'x = {a}\nif x > 5:\n    print("A")\nelif x == 5:\n    print("B")\nelse:\n    print("C")', ["{o1}", "{o2}", "A B"],
+      "{w}",
+      params=P("a o1 o2 w",
+               (5, "A", "C", "5 > 5 is False. Then Python checks the elif: 5 == 5 is True, so it prints B and skips the else."),
+               (8, "B", "C", "8 > 5 is True, so it prints A. The elif and the else are skipped."),
+               (2, "A", "B", "2 > 5 is False and 2 == 5 is False too, so only the else part runs."))),
+    q("if", "print({a} != {b})", ["{not a != b}", "0", "{a}"],
+      "!= means not equal. Is {a} different from {b}? That is {a != b}.",
+      params=P("a b", (4, 4), (4, 7), (6, 6))),
+    q("if", "print({a} > {b} and {c} > {d})", ["{not (a > b and c > d)}", "{a}", "{c}"],
+      "and needs both sides to be True. {a} > {b} is {a > b}, and {c} > {d} is {c > d}.",
+      params=P("a b c d", (5, 3, 2, 4), (5, 3, 6, 4), (1, 3, 6, 4))),
+    q("if", "print({a} > {b} or {c} > {d})", ["{not (a > b or c > d)}", "{b}", "{d}"],
+      "or is happy when at least one side is True. {a} > {b} is {a > b}, and {c} > {d} is {c > d}.",
+      params=P("a b c d", (5, 3, 2, 4), (1, 3, 2, 4), (1, 3, 6, 4))),
+    q("if", "print(not {a} > {b})", ["{a > b}", "{b}", "{a}"],
+      "{a} > {b} is {a > b}. not turns it around: {not a > b}.",
+      params=P("a b", (5, 3), (2, 6), (7, 1))),
+    q("if", "food = {a}\nis_hungry = food < 6\nprint(is_hungry)", ["{not a < 6}", "{a}", "6"],
+      "{a} < 6 is {a < 6}. A variable can hold True or False, just like a number.",
+      params=P("a", (4,), (9,), (2,))),
+    q("if", 'x = {a}\nif x % 2 == 0:\n    print("even")\nelse:\n    print("odd")', ["{other}", "{a // 2}", "{a % 2}"],
+      "{a} % 2 is the rest after dividing by 2: that is {a % 2}. So the other word is wrong.",
+      params=P("a other", (10, "odd"), (7, "even"), (12, "odd"))),
+    q("if", 'has_axe = {h}\nlogs = {a}\nif has_axe and logs >= 3:\n    print("build")\nelse:\n    print("chop")', ["{other}", "{h}", "{a}"],
+      "has_axe is {h}, and {a} >= 3 is {a >= 3}. and needs both to be True, so the {part} part runs.",
+      params=P("h a other part", (True, 2, "build", "else"), (True, 5, "chop", "first"), (False, 4, "build", "else"))),
+    q("if", 'x = {a}\nif x > 1:\n    print("A")\nif x > 2:\n    print("B")', ["{o1}", "{o2}", "3"], "{w}", ask=LINES,
+      params=P("a o1 o2 w",
+               (3, "1", "0", "These are two separate ifs (no elif), and both are True. So both lines print."),
+               (2, "2", "0", "These are two separate ifs. 2 > 1 is True, but 2 > 2 is False. Only A prints."),
+               (1, "1", "2", "These are two separate ifs. 1 > 1 is False and 1 > 2 is False. Nothing prints."))),
+
+    q("if", 'age = {a}\nif age >= 10:\n    print("yes")\nelse:\n    print("no")', ["{other}", "age", "True"],
+      ">= means bigger or equal. {a} >= 10 is {a >= 10}.",
+      params=P("a other", (10, "no"), (9, "yes"), (12, "no"))),
+    q("if", "print({a} == {b})", ["{not a == b}", "{a}", "0"],
+      "== asks: are both sides equal? {a} == {b} is {a == b}.",
+      params=P("a b", (3, 3), (3, 5), (7, 7))),
+    q("if", 'x = {a}\nif x > 3:\n    print("A")\nprint("B")', ["{o1}", "{o2}", "3"], "{w}", ask=LINES,
+      params=P("a o1 o2 w",
+               (5, "1", "0", "5 > 3 is True, so A prints. The B line is not moved in, so it always runs. Two lines."),
+               (1, "2", "0", "1 > 3 is False, so A does not print. The B line is not moved in, so it always runs. One line."),
+               (4, "1", "0", "4 > 3 is True, so A prints. The B line is not moved in, so it always runs. Two lines."))),
+    q("if", 'block = "{b}"\nif block == "stone" or block == "dirt":\n    print("dig")\nelse:\n    print("leave")', ["{other}", "{b}", "True"],
+      "The block is {b}. or needs only one of the two sides to be True.",
+      params=P("b other", ("stone", "leave"), ("sand", "dig"), ("dirt", "leave"))),
+    q("if", "x = {a}\nprint(x > 2 and x < 8)", ["{not (a > 2 and a < 8)}", "{a}", "2"],
+      "Both must be True: {a} > 2 is {a > 2}, and {a} < 8 is {a < 8}.",
+      params=P("a", (5,), (9,), (1,))),
 
     # --- for and while -------------------------------------------------------
-    q("loops", "total = 0\nfor i in range(4):\n    total = total + i\nprint(total)", ["4", "10", "3"],
-      "range(4) counts 0, 1, 2, 3. Added together: 0 + 1 + 2 + 3 = 6."),
-    q("loops", "count = 0\nfor i in range(2, 6):\n    count = count + 1\nprint(count)", ["6", "5", "3"],
-      "range(2, 6) counts 2, 3, 4, 5. It stops before 6. That is 4 rounds."),
-    q("loops", "for i in range(3):\n    print(i)", ["1\n2\n3", "0\n1\n2\n3", "3"],
-      "range(3) starts at 0 and stops before 3: 0, 1, 2."),
-    q("loops", 'for step in range(1, 8, 2):\n    print("Hi")', ["8", "7", "3"],
-      "The third number is the step size: 1, 3, 5, 7. Four rounds.", ask=LINES),
-    q("loops", "count = 0\nfor row in range(3):\n    for column in range(4):\n        count = count + 1\nprint(count)", ["7", "3", "4"],
-      "For each of the 3 rows, the inner loop runs 4 times. 3 * 4 = 12."),
-    q("loops", "step = 1\nwhile step < 20:\n    step = step * 2\nprint(step)", ["16", "20", "19"],
-      "step goes 1, 2, 4, 8, 16, 32. At 16 the loop runs once more, because 16 < 20."),
-    q("loops", "x = 10\nwhile x > 0:\n    x = x - 3\nprint(x)", ["0", "1", "-3"],
-      "x goes 10, 7, 4, 1, -2. At 1 the loop still runs, because 1 > 0."),
-    q("loops", "for i in range(10):\n    if i == 3:\n        break\nprint(i)", ["10", "9", "2"],
-      "break leaves the loop at once. That happens when i is 3."),
-    q("loops", 'word = ""\nfor i in range(3):\n    word = word + "ab"\nprint(word)', ["ab", "ab3", "abab"],
-      'Each round sticks one more "ab" on the end. Three rounds: ababab.'),
-    q("loops", 'for i in range(2):\n    print("A")\nprint("B")', ["2", "4", "1"],
-      'print("B") is not moved in, so it is outside the loop and runs once. A, A, B.', ask=LINES),
-    q("loops", "for i in range(-2, 3):\n    print(i)", ["3", "4", "6"],
-      "range(-2, 3) counts -2, -1, 0, 1, 2. Five numbers.", ask=LINES),
+    q("loops", "total = 0\nfor i in range({n}):\n    total = total + i\nprint(total)", ["{n}", "{sum(range(n + 1))}", "{n - 1}"],
+      "range({n}) counts {seq(range(n))}. Added together: {plus(range(n))} = {sum(range(n))}.",
+      params=P("n", (4,), (5,), (6,))),
+    q("loops", "count = 0\nfor i in range({a}, {b}):\n    count = count + 1\nprint(count)", ["{b}", "{b - a + 1}", "{b - a - 1}"],
+      "range({a}, {b}) counts {seq(range(a, b))}. It stops before {b}. That is {b - a} rounds.",
+      params=P("a b", (2, 6), (3, 8), (4, 7))),
+    q("loops", "for i in range({n}):\n    print(i)", ["{lines(range(1, n + 1))}", "{lines(range(n + 1))}", "{n}"],
+      "range({n}) starts at 0 and stops before {n}: {seq(range(n))}.",
+      params=P("n", (3,), (2,), (4,))),
+    q("loops", 'for step in range({a}, {b}, {s}):\n    print("Hi")', ["{b}", "{b - a}", "{len(range(a, b, s)) + 1}"],
+      "The third number is the step size: {seq(range(a, b, s))}. That is {len(range(a, b, s))} rounds.", ask=LINES,
+      params=P("a b s", (1, 8, 2), (2, 11, 3), (1, 10, 4))),
+    q("loops", "count = 0\nfor row in range({a}):\n    for column in range({b}):\n        count = count + 1\nprint(count)", ["{a + b}", "{a}", "{b}"],
+      "For each of the {a} rows, the inner loop runs {b} times. {a} * {b} = {a * b}.",
+      params=P("a b", (3, 4), (2, 5), (3, 5))),
+    q("loops", "step = 1\nwhile step < {n}:\n    step = step * 2\nprint(step)", ["{r // 2}", "{n}", "{n - 1}"],
+      "step goes {way}. At {r // 2} the loop runs once more, because {r // 2} < {n}.",
+      params=P("n r way", (20, 32, "1, 2, 4, 8, 16, 32"), (10, 16, "1, 2, 4, 8, 16"), (40, 64, "1, 2, 4, 8, 16, 32, 64"))),
+    q("loops", "x = {a}\nwhile x > 0:\n    x = x - {b}\nprint(x)", ["0", "{r + b}", "{-b}"],
+      "x goes {way}. At {r + b} the loop still runs, because {r + b} > 0.",
+      params=P("a b r way", (10, 3, -2, "10, 7, 4, 1, -2"), (7, 2, -1, "7, 5, 3, 1, -1"), (9, 4, -3, "9, 5, 1, -3"))),
+    q("loops", "for i in range(10):\n    if i == {k}:\n        break\nprint(i)", ["10", "9", "{k - 1}"],
+      "break leaves the loop at once. That happens when i is {k}.",
+      params=P("k", (3,), (5,), (7,))),
+    q("loops", 'word = ""\nfor i in range({n}):\n    word = word + "{t}"\nprint(word)', ["{t}", "{t}{n}", "{t * (n - 1)}"],
+      'Each round sticks one more "{t}" on the end. {n} rounds: {t * n}.',
+      params=P("n t", (3, "ab"), (4, "z"), (3, "hi"))),
+    q("loops", 'for i in range({n}):\n    print("A")\nprint("B")', ["{n}", "{n * 2}", "1"],
+      'print("B") is not moved in, so it is outside the loop and runs once. {n} times A, then one B.', ask=LINES,
+      params=P("n", (2,), (3,), (4,))),
+    q("loops", "for i in range({a}, {b}):\n    print(i)", ["{b}", "{b - a - 1}", "{b - a + 1}"],
+      "range({a}, {b}) counts {seq(range(a, b))}. That is {b - a} numbers.", ask=LINES,
+      params=P("a b", (-2, 3), (-3, 2), (-2, 4))),
+
+    q("loops", 'for i in range({n}):\n    print("Hi")', ["{n - 1}", "{n + 1}", "1"],
+      "range({n}) repeats {n} times.", ask=LINES,
+      params=P("n", (3,), (5,), (4,))),
+    q("loops", "x = 1\nfor i in range({n}):\n    x = x * 2\nprint(x)", ["{2 * n}", "{n}", "{2 ** n + 2}"],
+      "x doubles {n} times: {way}.",
+      params=P("n way", (3, "1, 2, 4, 8"), (4, "1, 2, 4, 8, 16"), (5, "1, 2, 4, 8, 16, 32"))),
+    q("loops", "count = 0\nwhile count < {n}:\n    count = count + 1\nprint(count)", ["{n - 1}", "{n + 1}", "0"],
+      "The loop stops as soon as count < {n} is False. That is when count is {n}.",
+      params=P("n", (5,), (3,), (8,))),
+    q("loops", "for i in range({n}):\n    if i % 2 == 0:\n        print(i)", ["{n}", "{n // 2}", "{n - 1}"],
+      "Only the even numbers are printed: {seq(range(0, n, 2))}.", ask=LINES,
+      params=P("n", (5,), (7,), (9,))),
+    q("loops", "for i in range({a}, {b}):\n    last = i\nprint(last)", ["{b}", "{a}", "{b - a}"],
+      "range({a}, {b}) stops before {b}. The last number is {b - 1}.",
+      params=P("a b", (2, 6), (3, 9), (4, 7))),
 
     # --- Lists ---------------------------------------------------------------
-    q("lists", 'tools = ["axe", "pickaxe", "shovel"]\nprint(tools[0])', ["pickaxe", "shovel", "tools"],
-      "Lists count from 0. tools[0] is the first thing."),
-    q("lists", 'tools = ["axe", "pickaxe", "shovel"]\nprint(tools[1])', ["axe", "shovel", "1"],
-      "Lists count from 0, so [1] is the second thing."),
-    q("lists", 'tools = ["axe", "pickaxe", "shovel"]\nprint(len(tools))', ["2", "4", "16"],
-      "len counts the things in the list: there are 3."),
-    q("lists", 'tools = ["axe", "pickaxe"]\ntools.append("hoe")\nprint(len(tools))', ["2", "4", "hoe"],
-      "append adds one thing to the end. 2 things become 3."),
-    q("lists", 'tools = ["axe", "pickaxe", "shovel"]\nprint(tools[-1])', ["axe", "pickaxe", "-1"],
-      "A negative number counts from the end. [-1] is the last thing."),
-    q("lists", 'tools = ["axe", "pickaxe", "shovel"]\nprint("hoe" in tools)', ["True", "hoe", "0"],
-      'in asks: is it in the list? There is no "hoe", so False.'),
-    q("lists", "numbers = [3, 1, 4]\ntotal = 0\nfor number in numbers:\n    total = total + number\nprint(total)", ["3", "314", "4"],
-      "The loop takes each number in turn: 3 + 1 + 4 = 8."),
-    q("lists", "numbers = [5, 2, 9]\nprint(max(numbers))", ["5", "2", "16"],
-      "max gives the biggest thing in the list."),
-    q("lists", 'blocks = ["stone", "dirt"]\nfor block in blocks:\n    print(block)', ["1", "3", "9"],
-      "The loop runs once for each thing in the list. Two things, two lines.", ask=LINES),
+    q("lists", 'tools = ["{x}", "{y}", "{z}"]\nprint(tools[0])', ["{y}", "{z}", "tools"],
+      "Lists count from 0. tools[0] is the first thing.", params=TOOLS),
+    q("lists", 'tools = ["{x}", "{y}", "{z}"]\nprint(tools[1])', ["{x}", "{z}", "1"],
+      "Lists count from 0, so [1] is the second thing.", params=TOOLS),
+    q("lists", "tools = {lit(l)}\nprint(len(tools))", ["{len(l) - 1}", "{len(l) + 1}", "0"],
+      "len counts the things in the list: there are {len(l)}.",
+      params=P("l", (["axe", "pickaxe", "shovel"],), (["sword", "bow", "shield", "torch"],), (["bread", "apple"],))),
+    q("lists", 'tools = {lit(l)}\ntools.append("hoe")\nprint(len(tools))', ["{len(l)}", "{len(l) + 2}", "hoe"],
+      "append adds one thing to the end. {len(l)} things become {len(l) + 1}.",
+      params=P("l", (["axe", "pickaxe"],), (["sword", "bow", "shield"],), (["bread"],))),
+    q("lists", 'tools = ["{x}", "{y}", "{z}"]\nprint(tools[-1])', ["{x}", "{y}", "-1"],
+      "A negative number counts from the end. [-1] is the last thing.", params=TOOLS),
+    q("lists", 'tools = ["{x}", "{y}", "{z}"]\nprint("{t}" in tools)', ["{t not in (x, y, z)}", "{t}", "0"],
+      'in asks: is it in the list? Look for "{t}" in the list. The answer is {t in (x, y, z)}.',
+      params=P("x y z t", ("axe", "pickaxe", "shovel", "hoe"), ("sword", "bow", "shield", "bow"), ("bread", "apple", "carrot", "cake"))),
+    q("lists", "numbers = {lit(l)}\ntotal = 0\nfor number in numbers:\n    total = total + number\nprint(total)", ["{l[0]}", "{cat(l)}", "{l[-1]}"],
+      "The loop takes each number in turn: {plus(l)} = {sum(l)}.",
+      params=P("l", ([3, 1, 4],), ([2, 5, 1],), ([6, 2, 2],))),
+    q("lists", "numbers = {lit(l)}\nprint(max(numbers))", ["{sorted(l)[1]}", "{min(l)}", "{sum(l)}"],
+      "max gives the biggest thing in the list.",
+      params=P("l", ([5, 2, 9],), ([3, 8, 4],), ([7, 1, 6],))),
+    q("lists", "blocks = {lit(l)}\nfor block in blocks:\n    print(block)", ["1", "{len(l) + 1}", "{len(l) * 3 + 3}"],
+      "The loop runs once for each thing in the list. {len(l)} things, {len(l)} lines.", ask=LINES,
+      params=P("l", (["stone", "dirt"],), (["stone", "dirt", "sand"],), (["oak_log", "glass", "torch", "sand"],))),
+
+    q("lists", "numbers = {lit(l)}\nprint(numbers[0] + numbers[1])", ["{l[0]}{l[1]}", "{sum(l)}", "{l[1]}"],
+      "numbers[0] is {l[0]} and numbers[1] is {l[1]}. Together: {l[0] + l[1]}.",
+      params=P("l", ([3, 1, 4],), ([2, 5, 1],), ([6, 2, 3],))),
+    q("lists", 'tools = ["{x}", "{y}", "{z}"]\ntools[0] = "hoe"\nprint(tools[0])', ["{x}", "{y}", "tools"],
+      "The first place in the list gets a new thing. {x} is gone.", params=TOOLS),
+    q("lists", "numbers = []\nfor i in range({n}):\n    numbers.append(i)\nprint(len(numbers))", ["0", "{n - 1}", "{n + 1}"],
+      "The list starts empty. Each round adds one number: {n} rounds, {n} things.",
+      params=P("n", (3,), (4,), (5,))),
+    q("lists", "numbers = {lit(l)}\nprint(min(numbers))", ["{sorted(l)[1]}", "{max(l)}", "{sum(l)}"],
+      "min gives the smallest thing in the list.",
+      params=P("l", ([5, 2, 9],), ([3, 8, 4],), ([7, 1, 6],))),
+    q("lists", 'tools = ["{x}", "{y}", "{z}"]\nprint(len(tools[0]))', ["{len(x) + 1}", "1", "{len(x) + len(y)}"],
+      'tools[0] is "{x}". len counts its letters: {len(x)}.', params=TOOLS),
 
     # --- Functions -----------------------------------------------------------
-    q("functions", "def double(number):\n    return number * 2\n\nprint(double(4))", ["4", "42", "44"],
-      "The function gets 4, works out 4 * 2 and gives back 8."),
-    q("functions", 'def greet(name):\n    return "Hi " + name\n\nprint(greet("Sam"))', ["Hi name", "greet", "Sam"],
-      'name becomes "Sam" inside the function. The texts are stuck together.'),
-    q("functions", "def area(width, height):\n    return width * height\n\nprint(area(3, 4))", ["7", "34", "81"],
-      "width is 3 and height is 4. 3 * 4 = 12."),
-    q("functions", "def add_one(number):\n    return number + 1\n\nprint(add_one(add_one(5)))", ["6", "5", "11"],
-      "The inside call runs first and gives 6. Then add_one(6) gives 7."),
-    q("functions", "def is_big(number):\n    return number > 10\n\nprint(is_big(7))", ["True", "7", "10"],
-      "7 > 10 is False, and that is what the function gives back."),
-    q("functions", 'def say():\n    print("A")\n\nsay()\nsay()', ["1", "3", "0"],
-      "Writing def only makes the command. It runs each time you call it: twice.", ask=LINES),
-    q("functions", "def grow(number):\n    number = number + 1\n    return number\n\nx = 5\ngrow(x)\nprint(x)", ["6", "None", "1"],
-      "The function works on its own copy and gives back 6, but nobody keeps the 6. x is still 5."),
-    q("functions", "def grow(number):\n    return number + 1\n\nx = 5\nx = grow(x)\nprint(x)", ["5", "None", "1"],
-      "This time the answer is put back into x, so x becomes 6."),
+    q("functions", "def double(number):\n    return number * 2\n\nprint(double({a}))", ["{a}", "{a}2", "{a}{a}"],
+      "The function gets {a}, works out {a} * 2 and gives back {a * 2}.",
+      params=P("a", (4,), (6,), (9,))),
+    q("functions", 'def greet(name):\n    return "Hi " + name\n\nprint(greet("{n}"))', ["Hi name", "greet", "{n}"],
+      'name becomes "{n}" inside the function. The texts are stuck together.',
+      params=P("n", ("Sam",), ("Kim",), ("Leo",))),
+    q("functions", "def area(width, height):\n    return width * height\n\nprint(area({a}, {b}))", ["{a + b}", "{a}{b}", "{a * a * b}"],
+      "width is {a} and height is {b}. {a} * {b} = {a * b}.",
+      params=P("a b", (3, 4), (2, 6), (5, 3))),
+    q("functions", "def add_one(number):\n    return number + 1\n\nprint(add_one(add_one({a})))", ["{a + 1}", "{a}", "{a}{a}"],
+      "The inside call runs first and gives {a + 1}. Then add_one({a + 1}) gives {a + 2}.",
+      params=P("a", (5,), (2,), (8,))),
+    q("functions", "def is_big(number):\n    return number > 10\n\nprint(is_big({a}))", ["{not a > 10}", "{a}", "10"],
+      "{a} > 10 is {a > 10}, and that is what the function gives back.",
+      params=P("a", (7,), (15,), (3,))),
+    q("functions", 'def say():\n    print("A")\n\n{calls}', ["{k - 1}", "{k + 1}", "0"],
+      "Writing def only makes the command. It runs each time you call it: {k} times.", ask=LINES,
+      params=P("k calls", (2, "say()\nsay()"), (3, "say()\nsay()\nsay()"), (4, "say()\nsay()\nsay()\nsay()"))),
+    q("functions", "def grow(number):\n    number = number + 1\n    return number\n\nx = {a}\ngrow(x)\nprint(x)", ["{a + 1}", "None", "1"],
+      "The function works on its own copy and gives back {a + 1}, but nobody keeps the {a + 1}. x is still {a}.",
+      params=P("a", (5,), (8,), (3,))),
+    q("functions", "def grow(number):\n    return number + 1\n\nx = {a}\nx = grow(x)\nprint(x)", ["{a}", "None", "1"],
+      "This time the answer is put back into x, so x becomes {a + 1}.",
+      params=P("a", (5,), (8,), (3,))),
+
+    q("functions", "def add(a, b):\n    return a + b\n\nprint(add({x}, {y}))", ["{x}{y}", "{x * y}", "a + b"],
+      "a becomes {x} and b becomes {y}. The function gives back {x} + {y} = {x + y}.",
+      params=P("x y", (3, 4), (5, 1), (6, 3))),
+    q("functions", 'def shout(word):\n    return word + "!"\n\nprint(shout("{t}"))', ["{t}", "word!", "shout"],
+      'word becomes "{t}". The function sticks a ! on the end.',
+      params=P("t", ("hi",), ("go",), ("wow",))),
+    q("functions", "def half(number):\n    return number / 2\n\nx = half({a})\nprint(x + 1)", ["{a / 2}", "{a + 1}", "{a // 2}"],
+      "half({a}) gives back {a / 2}. That is kept in x. Then x + 1 is {a / 2 + 1}.",
+      params=P("a", (8,), (10,), (6,))),
+    q("functions", "def is_even(number):\n    return number % 2 == 0\n\nprint(is_even({a}))", ["{not a % 2 == 0}", "{a % 2}", "{a}"],
+      "{a} % 2 is {a % 2}. Is that equal to 0? {a % 2 == 0}.",
+      params=P("a", (6,), (7,), (10,))),
 
     # --- Red error messages --------------------------------------------------
     q("errors", "for i in range(3)\n    print(i)", ["IndentationError", "NameError", "TypeError"],
@@ -167,6 +325,15 @@ QUESTIONS: list[dict[str, Any]] = [
       'The closing quote " is missing. A missing sign is a SyntaxError.', ask=ERROR),
     q("errors", "Print(3)", ["SyntaxError", "TypeError", "IndentationError"],
       "Python cares about big and small letters. It knows print, but not Print.", ask=ERROR),
+
+    q("errors", "print(10 / 0)", ["TypeError", "ValueError", "SyntaxError"],
+      "Nobody can divide by zero, and Python cannot either.", ask=ERROR),
+    q("errors", 'def greet(name):\n    return "Hi " + name\n\nprint(greet())', ["NameError", "SyntaxError", "ValueError"],
+      "greet needs one input (name), but the call gives none.", ask=ERROR),
+    q("errors", 'tools = ["axe"]\nprint(Tools[0])', ["IndexError", "TypeError", "SyntaxError"],
+      "Tools with a big T is a different name than tools. Python does not know it.", ask=ERROR),
+    q("errors", 'for i in range(3):\n    print(i)\n  print("done")', ["SyntaxError", "NameError", "TypeError"],
+      "The last line is moved in by 2 spaces. That fits neither inside the loop (4 spaces) nor outside (0).", ask=ERROR),
 
     # --- Minecraft Remote (answers written by hand) --------------------------
     q("minecraft", "", ["mc.forward(3)", "mc.walk(3 blocks)", "walk_forward.mc(3)"],
@@ -205,19 +372,33 @@ QUESTIONS: list[dict[str, Any]] = [
     q("minecraft", "", ["mc.place_block", "mc.walk_to", "mc.mine_block"],
       "create_block works like creative mode and needs cheats. place_block uses your hand and your items.",
       ask="Which command puts a block anywhere, like in creative mode?", answer="mc.create_block"),
+    q("minecraft", "for i in range({n}):\n    mc.walk_forward({k})", ["{n + k}", "{k}", "{n}"],
+      "The loop runs {n} times and walks {k} blocks each time: {n} * {k} = {n * k}.",
+      ask="How many blocks does your player walk in total?", answer="{n * k}",
+      params=P("n k", (4, 3), (2, 5), (3, 6))),
+    q("minecraft", 'mc.hold("*_pickaxe")', ["Crafts a new pickaxe", "Drops all your pickaxes", "Counts your pickaxes"],
+      "hold takes an item into your hand. With the star it picks the best pickaxe you carry.",
+      ask="What does this do?", answer="Holds your best pickaxe"),
+    q("minecraft", "", ['answer = mc.chat("How many?")', 'answer = input.mc("How many?")', 'mc.question = "How many?"'],
+      "mc.ask writes the question into the chat and waits until you type an answer.",
+      ask="Which line asks you a question in the chat and waits for your answer?", answer='answer = mc.ask("How many?")'),
+    q("minecraft", "mc.turn_left()\nmc.turn_left()", ["The same way as before", "To the left of before", "To the right of before"],
+      "Two quarter turns make half a turn. Your player looks the opposite way.",
+      ask="Where does your player look after this?", answer="The opposite way"),
 ]
 
 
 #: How hard each question is, in the order above: 1 = warm-up, 2 = normal, 3 = tricky.
 #: A round starts with the easy ones.
 LEVELS = {
-    "basics": "12221121123",
-    "if": "1212222233",
-    "loops": "22122333212",
-    "lists": "111221211",
-    "functions": "11122232",
-    "errors": "11122322",
-    "minecraft": "112211212222",
+    "basics": "12221121123112312",
+    "if": "121222223321223",
+    "loops": "2212233321213232",
+    "lists": "11122121122313",
+    "functions": "111222321132",
+    "errors": "111223222323",
+    "minecraft": "1122112122222221",
+    "write": "11111122222233331122233",
 }
 
 #: Shown after a wrong answer. For "errors" it is the repaired program (the
@@ -232,6 +413,10 @@ EXAMPLES = {
         'print(int("12"))',
         'print("Hello")',
         "print(3)",
+        "print(10 / 2)",
+        'def greet(name):\n    return "Hi " + name\n\nprint(greet("Sam"))',
+        'tools = ["axe"]\nprint(tools[0])',
+        'for i in range(3):\n    print(i)\nprint("done")',
     ],
     "minecraft": [
         "mc.walk_forward(3)   # 3 blocks forward\nmc.walk_back(1)      # 1 block back",
@@ -246,6 +431,10 @@ EXAMPLES = {
         "for side in range(3):     # 3 sides...\n    mc.walk_forward(3)\n    mc.turn_right(120)    # ...make a triangle",
         'mc.has("bread")      # True or False\nmc.count("bread")    # a number, such as 3',
         'mc.place_block(spot, block="stone")    # by hand, close to you\nmc.create_block(spot, block="stone")   # anywhere, needs cheats',
+        "# every round walks the same distance\n# rounds * blocks = total\nfor i in range(2):\n    mc.walk_forward(3)   # 2 * 3 = 6 blocks",
+        'mc.hold("*_pickaxe")   # the best pickaxe you have\nmc.hold("torch")       # exactly this item',
+        'answer = mc.ask("How many blocks?")\nnumber = int(answer)       # text -> number\nmc.walk_forward(number)',
+        "mc.turn_left()     # a quarter turn\nmc.turn_left()     # another one: now half a turn\nmc.turn_around()   # the same in one command",
     ],
 }
 MAX_STEPS = 14
@@ -324,6 +513,111 @@ def trace(code: str) -> list[dict[str, Any]]:
         steps = steps[:8] + [{"skip": len(steps) - 13}] + steps[-5:]
     return steps
 
+def w(task: str, answers: list[str], why: str, hint: str, params: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """A "write the code" question: a task in plain words and every answer that counts as right."""
+
+    return {"topic": "write", "task": task, "answers": answers, "why": why, "hint": hint, "params": params or [{}]}
+
+
+WRITE_QUESTIONS: list[dict[str, Any]] = [
+    w("Make a variable called {v} with the value {a}.", ["{v} = {a}"],
+      "A variable is made with its name, then =, then the value.", "Name first, then =, then the value.",
+      P("v a", ("logs", 5), ("steps", 8), ("apples", 3))),
+    w("Print the text {t}.", ['print("{t}")'],
+      "print shows something in the terminal. A text needs quotes around it.", 'Use print( ) and put the text in quotes "like this".',
+      P("t", ("Hello",), ("Done",), ("Ready",))),
+    w("The variable logs already exists. Add {b} to it.", ["logs = logs + {b}", "logs += {b}", "logs = {b} + logs"],
+      "Take the old value, add {b}, and put the result back into logs.", "Start with: logs = logs ...",
+      P("b", (1,), (3,), (5,))),
+    w("Make your player walk {n} blocks forward.", ["mc.walk_forward({n})"],
+      "Every command for the player starts with mc. and the number goes in the brackets.", "The command is called walk_forward. Do not forget mc. in front.",
+      P("n", (3,), (5,), (2,))),
+    w("Say {t} in the game chat.", ['mc.chat("{t}")'],
+      "mc.chat writes into the Minecraft chat. A text needs quotes.", "The command is mc.chat( ). The text goes in quotes.",
+      P("t", ("Hello",), ("Go",), ("Done",))),
+    w("Make a variable called name with the text {t}.", ['name = "{t}"'],
+      "A text needs quotes. Without quotes Python would look for a variable called {t}.", "name = ... and the text in quotes.",
+      P("t", ("Alex",), ("Sam",), ("Mia",))),
+    w("Write a loop that repeats {n} times. Call the loop variable step. Inside the loop, make your player jump with mc.jump().",
+      ["for step in range({n}):\n    mc.jump()", "for step in range(0, {n}):\n    mc.jump()"],
+      "for ... in range({n}): repeats {n} times. The line inside is moved in by 4 spaces.",
+      "First line: for step in range( ): with a colon at the end. Second line: 4 spaces, then mc.jump()",
+      P("n", (4,), (3,), (6,))),
+    w("If logs is bigger than {a}, print the text enough.", ['if logs > {a}:\n    print("enough")', 'if {a} < logs:\n    print("enough")'],
+      "An if line ends with a colon. What should happen is moved in by 4 spaces.", "First line: if logs > ... : Second line: 4 spaces, then print( )",
+      P("a", (3,), (5,), (10,))),
+    w("Make a list called tools with the two texts {x} and {y}.", ['tools = ["{x}", "{y}"]'],
+      "A list has square brackets [ ] and commas between the things.", "tools = [ ... , ... ] with each text in quotes.",
+      P("x y", ("axe", "hoe"), ("bow", "sword"), ("torch", "bread"))),
+    w("The list tools already exists. Print its {word} thing.", ["print(tools[{i}])"],
+      "Lists count from 0, so the {word} thing is tools[{i}].", "Use print( ) and tools[ ] with a number. Remember: lists count from 0.",
+      P("word i", ("first", 0), ("second", 1), ("third", 2))),
+    w("Walk a square. Repeat 4 times (loop variable side): walk forward {n} blocks, then turn right.",
+      ["for side in range(4):\n    mc.walk_forward({n})\n    mc.turn_right()", "for side in range(0, 4):\n    mc.walk_forward({n})\n    mc.turn_right()",
+       "for side in range(4):\n    mc.walk_forward({n})\n    mc.turn_right(90)"],
+      "Both commands are inside the loop, so both are moved in by 4 spaces.", "Three lines: the for line with a colon, then two lines moved in: mc.walk_forward( ) and mc.turn_right()",
+      P("n", (3,), (5,), (4,))),
+    w("The variable x already exists. As long as x is smaller than {a}, add 1 to x.",
+      ["while x < {a}:\n    x = x + 1", "while x < {a}:\n    x += 1", "while x < {a}:\n    x = 1 + x", "while {a} > x:\n    x = x + 1", "while {a} > x:\n    x += 1"],
+      "while repeats as long as the question is True. Inside, x must change, or the loop never ends.", "First line: while x < ... : Second line: 4 spaces, then x = x + 1",
+      P("a", (10,), (5,), (20,))),
+    w("Write a function called {f} with one input called number. It gives back number times {k}.",
+      ["def {f}(number):\n    return number * {k}", "def {f}(number):\n    return {k} * number"],
+      "def makes a new command. return gives the answer back to whoever called it.", "First line: def {f}(number): Second line: 4 spaces, then return ...",
+      P("f k", ("double", 2), ("triple", 3), ("times_ten", 10))),
+    w("If food is smaller than {a}, call mc.eat(). Otherwise say Full in the game chat.",
+      ['if food < {a}:\n    mc.eat()\nelse:\n    mc.chat("Full")', 'if {a} > food:\n    mc.eat()\nelse:\n    mc.chat("Full")'],
+      "else: stands at the same level as if, with its own colon. It runs when the if question is False.", "Four lines: if food < ... : then mc.eat() moved in, then else: then mc.chat( ) moved in.",
+      P("a", (6,), (10,), (4,))),
+    w("Count the {item} items you carry and put the number in a variable called {v}.", ['{v} = mc.count("{item}")'],
+      "mc.count gives back a number. With = you keep it in a variable.", '{v} = mc.count( ) with the item name in quotes.',
+      P("item v", ("oak_log", "logs"), ("cobblestone", "stones"), ("bread", "food"))),
+    w("Repeat {a} times (loop variable row). Inside, repeat {b} times (loop variable column). Inside both loops, call mc.jump().",
+      ["for row in range({a}):\n    for column in range({b}):\n        mc.jump()"],
+      "The second loop is inside the first (4 spaces). mc.jump() is inside both (8 spaces). It runs {a * b} times.",
+      "Three lines. Each one is moved in 4 spaces more than the line above.",
+      P("a b", (3, 4), (2, 5), (4, 2))),
+    w("Turn your player a quarter turn to the {d}.", ["mc.turn_{d}()", "mc.turn_{d}(90)"],
+      "mc.turn_{d}() without a number is a quarter turn.", "The command is mc.turn_{d} with empty brackets ( ).",
+      P("d", ("left",), ("right",))),
+    w("Make a variable called total that holds {a} plus {b}. Let Python do the sum.", ["total = {a} + {b}", "total = {b} + {a}"],
+      "Python works out the right side first and puts the result into total.", "total = ... + ...",
+      P("a b", (4, 7), (12, 5), (8, 6))),
+    w("The variable name already exists. Say {t} and then the name in the game chat. Give mc.chat two things with a comma between them.",
+      ['mc.chat("{t}", name)'],
+      "The text has quotes. The variable name has none, so Python uses what is inside it.", 'mc.chat("...", name)',
+      P("t", ("Hi",), ("Hello",), ("Bye",))),
+    w("The list {l} already exists. Write a loop over it. Call the loop variable {v}. Inside the loop, print {v}.",
+      ["for {v} in {l}:\n    print({v})"],
+      "for ... in a list takes one thing after the other out of the list.", "First line: for {v} in {l}: Second line: 4 spaces, then print( )",
+      P("l v", ("tools", "tool"), ("blocks", "block"), ("animals", "animal"))),
+    w("The position spot already exists. Place a {b} block there by hand.", ['mc.place_block(spot, block="{b}")'],
+      "place_block needs the position first, then block= with the name in quotes.", 'mc.place_block(spot, block="...")',
+      P("b", ("stone",), ("oak_planks",), ("cobblestone",))),
+    w("If you have {f} (ask with mc.has), eat it with mc.eat.", ['if mc.has("{f}"):\n    mc.eat("{f}")'],
+      "mc.has gives True or False, so it can stand right behind if.", 'First line: if mc.has("{f}"): Second line: 4 spaces, then mc.eat("{f}")',
+      P("f", ("bread",), ("apple",), ("carrot",))),
+    w("Write a function called square with one input called number. It gives back number times number.",
+      ["def square(number):\n    return number * number", "def square(number):\n    return number ** 2"],
+      "def makes a new command. return gives the answer back.", "First line: def square(number): Second line: 4 spaces, then return ..."),
+]
+
+
+HELPERS = {
+    "seq": lambda numbers: ", ".join(str(number) for number in numbers),      # 0, 1, 2
+    "plus": lambda numbers: " + ".join(str(number) for number in numbers),    # 0 + 1 + 2
+    "lines": lambda numbers: "\n".join(str(number) for number in numbers),
+    "cat": lambda numbers: "".join(str(number) for number in numbers),        # 012
+    "lit": lambda value: show(value),                                         # ["axe", "hoe"]
+}
+
+
+def fill(template: str, values: dict[str, Any]) -> str:
+    """Put one set of values into a template: "{a + b}" becomes "7"."""
+
+    return str(eval("f" + repr(template), dict(HELPERS), dict(values)))  # noqa: S307 - our own templates
+
+
 def run(code: str) -> tuple[str, str | None]:
     """Run a program. Returns (what it printed, name of the error or None)."""
 
@@ -336,20 +630,19 @@ def run(code: str) -> tuple[str, str | None]:
     return output.getvalue(), None
 
 
-def solve(number: int, place: int, question: dict[str, Any]) -> dict[str, Any]:
-    """``place`` is the position of the question inside its topic, from 0."""
+def solve_version(label: str, topic: str, place: int, question: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
+    """Work out one version of a question: its program, answer, choices and explanation."""
 
-    code = textwrap.dedent(question["code"]).strip("\n")
-    answer = question["answer"]
-    topic = question["topic"]
-    extra: dict[str, Any] = {"level": int(LEVELS[topic][place])}
+    code = fill(textwrap.dedent(question["code"]).strip("\n"), values)
+    answer = None if question["answer"] is None else fill(question["answer"], values)
+    extra: dict[str, Any] = {}
     if topic in EXAMPLES:
         example = EXAMPLES[topic][place]
         extra["example"] = example
         if topic == "errors":
             printed, error = run(example)
             if error is not None:
-                raise ValueError(f"Question {number}: the repaired program fails with {error}")
+                raise ValueError(f"{label}: the repaired program fails with {error}")
             extra["example_prints"] = printed.rstrip("\n")
     elif answer is None:
         extra["steps"] = trace(code)
@@ -357,36 +650,62 @@ def solve(number: int, place: int, question: dict[str, Any]) -> dict[str, Any]:
         printed, error = run(code)
         if question["ask"] == ERROR:
             if error is None:
-                raise ValueError(f"Question {number}: expected an error, but the program runs")
+                raise ValueError(f"{label}: expected an error, but the program runs")
             answer = error
         elif error is not None:
-            raise ValueError(f"Question {number}: the program fails with {error}")
+            raise ValueError(f"{label}: the program fails with {error}")
         elif question["ask"] == LINES:
             answer = str(len(printed.splitlines()))
         else:
             answer = printed.rstrip("\n")
-    if not answer:
-        raise ValueError(f"Question {number}: no answer")
-    choices = [answer, *question["wrong"]]
-    if len(set(choices)) != 4:
-        raise ValueError(f"Question {number}: needs 4 different choices, got {choices}")
-    if question["topic"] not in TOPICS:
-        raise ValueError(f"Question {number}: unknown topic {question['topic']}")
+    wrong = [fill(choice, values) for choice in question["wrong"]]
+    if len({answer, *wrong}) != 4 or not answer:
+        raise ValueError(f"{label}: needs 4 different choices, got {answer!r} and {wrong}")
+    return {"code": code, "answer": answer, "wrong": wrong, "why": fill(question["why"], values), **extra}
+
+
+def solve_writing(number: int, place: int, question: dict[str, Any]) -> dict[str, Any]:
+    versions = []
+    for values in question["params"]:
+        answers = [fill(answer, values) for answer in question["answers"]]
+        for answer in answers:
+            ast.parse(answer)                       # every accepted answer must be real Python
+        if len(set(answers)) != len(answers):
+            raise ValueError(f"Write question {number}: the same answer twice")
+        versions.append({
+            "task": fill(question["task"], values), "answers": answers,
+            "why": fill(question["why"], values), "hint": fill(question["hint"], values),
+        })
+    if len({version["task"] for version in versions}) != len(versions):
+        raise ValueError(f"Write question {number}: two versions are the same")
+    return {"id": f"write-{number}", "topic": "write", "kind": "write", "level": int(LEVELS["write"][place]),
+            "ask": "Write the code", "versions": versions}
+
+
+def solve(number: int, place: int, question: dict[str, Any]) -> dict[str, Any]:
+    """``place`` is the position of the question inside its topic, from 0."""
+
+    topic = question["topic"]
+    if topic not in TOPICS:
+        raise ValueError(f"Question {number}: unknown topic {topic}")
+    versions = [
+        solve_version(f"Question {number} ({topic}) version {index}", topic, place, question, values)
+        for index, values in enumerate(question["params"], 1)
+    ]
+    if len({version["code"] + version["answer"] for version in versions}) != len(versions):
+        raise ValueError(f"Question {number}: two versions are the same")
     return {
-        "id": f"{question['topic']}-{number}",
-        "topic": question["topic"],
+        "id": f"{topic}-{number}",
+        "topic": topic,
+        "level": int(LEVELS[topic][place]),
         "ask": question["ask"],
-        "code": code,
-        "answer": answer,
-        "wrong": question["wrong"],
-        "why": question["why"],
-        **extra,
+        "versions": versions,
     }
 
 
 def render() -> str:
     for topic in TOPICS:
-        count = sum(question["topic"] == topic for question in QUESTIONS)
+        count = sum(question["topic"] == topic for question in [*QUESTIONS, *WRITE_QUESTIONS])
         if len(LEVELS[topic]) != count or len(EXAMPLES.get(topic, [None] * count)) != count:
             raise ValueError(f"LEVELS or EXAMPLES for {topic} do not match its {count} questions")
     places: dict[str, int] = {}
@@ -395,6 +714,7 @@ def render() -> str:
         place = places.get(question["topic"], 0)
         places[question["topic"]] = place + 1
         solved.append(solve(number, place, question))
+    solved += [solve_writing(number, number - 1, question) for number, question in enumerate(WRITE_QUESTIONS, 1)]
     data = {"topics": TOPICS, "questions": solved}
     return "// Generated by scripts/make_quiz.py. Do not edit by hand.\nwindow.PYTHON_QUIZ = " + json.dumps(data, indent=1) + ";\n"
 
@@ -402,7 +722,9 @@ def render() -> str:
 def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(render(), encoding="utf-8")
-    print(f"Wrote {len(QUESTIONS)} questions to {OUTPUT.relative_to(ROOT)}")
+    everything = [*QUESTIONS, *WRITE_QUESTIONS]
+    versions = sum(len(question["params"]) for question in everything)
+    print(f"Wrote {len(everything)} questions ({versions} versions) to {OUTPUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
