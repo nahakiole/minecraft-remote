@@ -658,8 +658,17 @@ example does all of this for several 2×2 and 3×3 recipes:
 
 ```sh
 uv run python examples/craft_planks.py --list
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe planks
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe chest
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe wooden_pickaxe
 ```
 

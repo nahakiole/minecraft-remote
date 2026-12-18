@@ -88,6 +88,9 @@ Save the file as `find_block.py`, then run:
 
 ```sh
 uv run python find_block.py minecraft:oak_log
+```
+
+```sh
 uv run python find_block.py minecraft:crafting_table --radius 12 --approach
 ```
 

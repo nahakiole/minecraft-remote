@@ -1,4 +1,4 @@
-/* The printable cheat sheet: two dense pages. */
+/* The printable cheat sheet: four dense pages. */
 .pcs-page { margin: 1.5rem 0 2.5rem; }
 .pcs-heading {
   display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;

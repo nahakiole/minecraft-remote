@@ -1,6 +1,6 @@
 """Make the printable cheat sheet PDF from docs/print-cheat-sheet.md.
 
-The two pages are taken out of the docs page and printed on their own with
+The four pages are taken out of the docs page and printed on their own with
 Google Chrome, so the docs theme cannot shrink them.
 
     uv run python scripts/make_cheat_sheet_pdf.py
@@ -36,8 +36,8 @@ h2, h3, p, pre { margin: 0; }
 
 def standalone_html() -> str:
     sections = re.findall(r"<section class=\"pcs-page\">.*?</section>", PAGE.read_text(encoding="utf-8"), re.S)
-    if len(sections) != 2:
-        raise SystemExit(f"Expected 2 pages in {PAGE.name}, found {len(sections)}")
+    if len(sections) != 4:
+        raise SystemExit(f"Expected 4 pages in {PAGE.name}, found {len(sections)}")
     return (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Minecraft Remote cheat sheet</title>"
         f"<style>{EXTRA_STYLE}{STYLE.read_text(encoding='utf-8')}</style></head>"

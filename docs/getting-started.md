@@ -4,7 +4,7 @@ You are going to make Minecraft listen to a small Python program. You only
 need to install Fabric and `uv` yourself. The Minecraft Remote Python package
 will download and install the matching mod for you.
 
-![A young programmer uses a laptop to control a cheerful block world](assets/images/getting-started/hello-code-world.png)
+![A program with four numbered commands, and a block world where the player walks 3 blocks, turns right, walks 2 blocks and says Hello](assets/images/getting-started/hello-code-world.svg)
 
 !!! note "It is okay to ask for help"
 
@@ -24,7 +24,7 @@ will download and install the matching mod for you.
 The connection stays on your own computer by default. Use it in a
 single-player practice world where it is okay to experiment.
 
-![Three stages of the setup journey: prepare the tools, install the mod, and connect to the game](assets/images/getting-started/setup-journey.png)
+![Your program talks to the Minecraft Remote SDK, which sends messages through a local doorway to the mod in Minecraft. Below are the seven setup steps of this page](assets/images/getting-started/setup-journey.svg)
 
 ## 1. Install Fabric
 
@@ -84,21 +84,28 @@ If you see a version number, uv is ready.
 
 ## 3. Make a Python project
 
-Run these commands one at a time:
+Run these three commands one at a time. Each box has a copy button in its
+corner.
+
+First, make a folder named `minecraft-python`:
 
 ```sh
 uv init --bare minecraft-python
-cd minecraft-python
-uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.2.zip"
 ```
 
-Here is what each command did:
+Then move the terminal into that folder:
 
-1. `uv init` made a folder named `minecraft-python`.
-2. `cd` moved the terminal into that folder.
-3. `uv add` installed Minecraft Remote version `0.9.2` and recorded it as a
-   project dependency.
-4. uv prepared a private Python environment inside the folder.
+```sh
+cd minecraft-python
+```
+
+Last, install Minecraft Remote version `0.9.2`. This also records it as a
+project dependency and prepares a private Python environment inside the
+folder:
+
+```sh
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.2.zip"
+```
 
 `uv add` is the project-friendly version of `pip install`: it installs the
 package and remembers the dependency so the project can be set up again later.
@@ -260,7 +267,7 @@ run `uv run main.py`, Python follows your program from top to bottom.
     such as `uv run minecraft-remote new hello.py`, and run that file with
     `uv run hello.py`.
 
-![A hand uses the highlighted stop key while a shield protects the game world](assets/images/getting-started/safe-stop.png)
+![Press Esc, the game pauses and the Game Menu opens, and the mod lets go of every key so your player stops](assets/images/getting-started/safe-stop.svg)
 
 !!! warning "Escape is your stop button"
 

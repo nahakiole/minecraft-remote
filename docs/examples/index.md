@@ -10,6 +10,9 @@ lessons one by one:
 
 ```sh
 uv run python examples/beginner/01_say_hello.py
+```
+
+```sh
 uv run python examples/beginner/02_walk_a_square.py
 ```
 
@@ -19,11 +22,29 @@ Scripts under `examples/commands/` expose one API operation with command-line ar
 
 ```sh
 uv run python examples/commands/ping.py
+```
+
+```sh
 uv run python examples/commands/state.py
+```
+
+```sh
 uv run python examples/commands/scan_blocks.py --radius 6
+```
+
+```sh
 uv run python examples/commands/look.py --yaw 45 --seconds 0.5
+```
+
+```sh
 uv run python examples/commands/walk_forward.py 3
+```
+
+```sh
 uv run python examples/commands/navigate_to_block.py 10 64 -3 --max-drop 0
+```
+
+```sh
 uv run python examples/commands/mine_block.py --yes
 ```
 
@@ -47,9 +68,21 @@ Inspect their options with `--help`:
 
 ```sh
 uv run python examples/search_blocks.py --help
+```
+
+```sh
 uv run python examples/basic_mine.py --help
+```
+
+```sh
 uv run python examples/tree_chopper.py --help
+```
+
+```sh
 uv run python examples/find_diamonds.py --help
+```
+
+```sh
 uv run python examples/hunt_cows.py --help
 ```
 

@@ -8,6 +8,9 @@ Install the documentation extra and start the live-reload server:
 
 ```sh
 uv sync --extra docs
+```
+
+```sh
 uv run --extra docs mkdocs serve
 ```
 

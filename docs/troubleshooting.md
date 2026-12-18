@@ -912,6 +912,9 @@ programs too):
 
     ```powershell
     $env:MINECRAFT_REMOTE_DEBUG = "1"
+    ```
+
+    ```powershell
     uv run python examples\commands\walk_to_block.py 10 64 -3
     ```
 
@@ -1058,6 +1061,9 @@ Locally reproduce the same strict build:
 
 ```sh
 uv sync --extra docs
+```
+
+```sh
 uv run --extra docs mkdocs build --strict
 ```
 

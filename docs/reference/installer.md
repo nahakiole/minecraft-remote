@@ -26,11 +26,15 @@ also tries the shortened tag after the full tag is not found.
 
 Choose another version only when you mean to:
 
-```sh
-# GitHub's latest published, non-prerelease release
-uv run minecraft-remote install --latest
+GitHub's latest published, non-prerelease release:
 
-# One exact release
+```sh
+uv run minecraft-remote install --latest
+```
+
+One exact release:
+
+```sh
 uv run minecraft-remote install --release v0.9.2
 ```
 
@@ -177,6 +181,9 @@ folder, or if the mod listens somewhere else, pass the same options:
 
 ```sh
 uv run minecraft-remote doctor --minecraft-dir "/path/to/instance/.minecraft"
+```
+
+```sh
 uv run minecraft-remote doctor --url ws://127.0.0.1:8765
 ```
 

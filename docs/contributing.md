@@ -14,6 +14,9 @@ Build the Fabric mod with the wrapper:
 
 ```sh
 sdk env
+```
+
+```sh
 scripts/build.sh
 ```
 
@@ -41,9 +44,21 @@ Avoid documenting behavior that the implementation does not guarantee, especiall
 
 ```sh
 PYTHONPATH=python python -m unittest discover -s tests -v
+```
+
+```sh
 python -m compileall -q python examples scripts tests
+```
+
+```sh
 uv run --extra docs mkdocs build --strict
+```
+
+```sh
 uv build
+```
+
+```sh
 ./gradlew build
 ```
 

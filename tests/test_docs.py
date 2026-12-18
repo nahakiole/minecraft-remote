@@ -164,6 +164,41 @@ class DocumentationExampleTests(unittest.TestCase):
 
         self.assertFalse(failures, "\n" + "\n".join(failures))
 
+    def test_every_terminal_box_holds_one_command(self) -> None:
+        """One command per box: each box has its own copy button, and nobody pastes three lines at once."""
+
+        shells = {"sh", "bash", "shell", "zsh", "console", "powershell", "ps1", "bat", "cmd"}
+        failures: list[str] = []
+        pages = sorted((ROOT / "docs").rglob("*.md")) + [ROOT / "README.md"]
+        for path in pages:
+            lines = path.read_text(encoding="utf-8").splitlines()
+            index = 0
+            while index < len(lines):
+                opening = re.match(r"^\s*```(\w+)\s*$", lines[index])
+                if not opening:
+                    index += 1
+                    continue
+                end = index + 1
+                while end < len(lines) and not re.match(r"^\s*```\s*$", lines[end]):
+                    end += 1
+                if opening.group(1) in shells:
+                    commands = 0
+                    continued = False
+                    for line in lines[index + 1:end]:
+                        if not line.strip():
+                            continue
+                        if not continued:
+                            commands += 1
+                        continued = line.rstrip().endswith(("\\", "`"))   # the command goes on in the next line
+                    if commands > 1:
+                        failures.append(
+                            f"{path.relative_to(ROOT)}:{index + 1}: {commands} lines in one terminal box. "
+                            "Give every command (and every comment) its own box or sentence."
+                        )
+                index = end + 1
+
+        self.assertFalse(failures, "\n" + "\n".join(failures))
+
 
 if __name__ == "__main__":
     unittest.main()

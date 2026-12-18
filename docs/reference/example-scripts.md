@@ -10,6 +10,9 @@ Run from the repository root. The shell helpers also accept names without `.py`:
 
 ```sh
 scripts/run_example.sh inspect_state
+```
+
+```sh
 scripts/run_example.sh commands/ping
 ```
 
@@ -64,12 +67,33 @@ supports several recipes:
 
 ```sh
 uv run python examples/craft_planks.py --list
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe planks
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe sticks
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe crafting_table
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe chest
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe wooden_pickaxe
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe furnace
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe torch
 ```
 

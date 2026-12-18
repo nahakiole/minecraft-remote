@@ -33,6 +33,9 @@ The repository includes an SDKMAN environment file that selects the required Tem
 
 ```sh
 sdk env install
+```
+
+```sh
 sdk env
 ```
 
@@ -63,8 +66,17 @@ Python SDK to a uv project and let it download the matching prebuilt mod:
 
 ```sh
 uv init --bare minecraft-python
+```
+
+```sh
 cd minecraft-python
+```
+
+```sh
 uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.2.zip"
+```
+
+```sh
 uv run minecraft-remote install
 ```
 
@@ -113,6 +125,9 @@ To preview the Material for MkDocs documentation locally:
 
 ```sh
 uv sync --extra docs
+```
+
+```sh
 uv run --extra docs mkdocs serve
 ```
 
@@ -120,8 +135,17 @@ Start Minecraft with the Fabric profile, open a single-player world, then run:
 
 ```sh
 uv run python examples/inspect_state.py
+```
+
+```sh
 uv run python examples/move_and_look.py
+```
+
+```sh
 uv run python examples/search_blocks.py
+```
+
+```sh
 uv run python examples/basic_mine.py
 ```
 
@@ -131,6 +155,9 @@ One-command examples live in `examples/commands/`:
 
 ```sh
 uv run python examples/commands/ping.py
+```
+
+```sh
 uv run python examples/commands/click_slot.py
 ```
 
@@ -138,7 +165,13 @@ You can also use the helper scripts:
 
 ```sh
 scripts/setup_python.sh
+```
+
+```sh
 scripts/run_example.sh inspect_state
+```
+
+```sh
 scripts/run_example.sh commands/ping
 ```
 
@@ -146,7 +179,13 @@ On Windows PowerShell:
 
 ```powershell
 scripts\setup_python.ps1
+```
+
+```powershell
 scripts\run_example.ps1 inspect_state
+```
+
+```powershell
 scripts\run_example.ps1 commands/ping
 ```
 
@@ -393,8 +432,17 @@ mc.click_slot(slot=0, click_type="quick_move")
 
 ```sh
 uv run python examples/craft_planks.py --list
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe sticks
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe chest
+```
+
+```sh
 uv run python examples/craft_planks.py --recipe wooden_pickaxe
 ```
 
@@ -419,6 +467,12 @@ For example, before tagging `v0.9.2`, set both versions to `0.9.2`, commit that 
 
 ```sh
 git tag v0.9.2
+```
+
+```sh
 git push origin main
+```
+
+```sh
 git push origin v0.9.2
 ```

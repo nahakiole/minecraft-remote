@@ -89,6 +89,9 @@ To see the full traceback in easy mode, set `MINECRAFT_REMOTE_TRACEBACK` to
 
     ```sh
     $env:MINECRAFT_REMOTE_TRACEBACK = "1"
+    ```
+
+    ```sh
     uv run main.py
     ```
 
