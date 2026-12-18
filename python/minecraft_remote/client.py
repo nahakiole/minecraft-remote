@@ -149,6 +149,8 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
     _chat_seen: int | None = field(init=False, default=None, repr=False)
     # False once the mod turned out to be too old for find_blocks.
     _mod_finds_blocks: bool = field(init=False, default=True, repr=False)
+    # False once the mod turned out to be too old for jump_place.
+    _mod_jump_places: bool = field(init=False, default=True, repr=False)
 
     def __post_init__(self) -> None:
         if self.timeout <= 0:
@@ -2254,6 +2256,32 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
             state = self._wait_until_still(deadline=min(deadline, time.monotonic() + 1.0))
             if float(state["position"]["y"]) >= base + 1.0 - 1e-3:
                 return  # already standing on it
+            turn = max(0.0, float(self.place_seconds)) * 0.7
+            if turn > 0 and float(state.get("pitch", 0.0)) < 80.0:
+                # Look down at the spot first, like a player building a pillar.
+                self.set_look(float(state["yaw"]), 88.0, seconds=turn)
+            if self._mod_jump_places:
+                # The mod watches every game tick itself. Asking from here
+                # for the right moment is too slow when the game draws slowly.
+                try:
+                    outcome = self.call("jump_place", x=cell[0], y=cell[1], z=cell[2])
+                except MinecraftRemoteCommandError as error:
+                    if error.code != "mod_too_old":
+                        raise
+                    self._mod_jump_places = False
+                else:
+                    reason = outcome.get("reason")
+                    if outcome.get("placed"):
+                        work["placed"] += 1
+                        self._wait_until_still(deadline=min(deadline, time.monotonic() + 1.0))
+                        return
+                    if reason == "occupied":
+                        return
+                    if reason == "not_holding_block" and self._hold_scaffold(scaffold_names, selected):
+                        continue
+                    if reason in ("no_jump", "blocked"):
+                        continue  # try the jump again
+                    raise _NavigationActionFailed(self._place_failure(outcome, cell))
             self.key("jump", True, seconds=0.15, blocking=False)
             jumped = time.monotonic()
             while time.monotonic() - jumped < 1.0:
@@ -3483,6 +3511,7 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
         self._raise_if_paused(state)
         selected = state.get("selected_hotbar")
         work = {"placed": 0}
+        facing = self._facing_now()  # the pillar looks down; turn back afterwards
 
         def stopped(why: str) -> MinecraftRemoteTargetError:
             done = work["placed"]
@@ -3516,6 +3545,7 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
                     raise stopped("Minecraft did not let me place a block under you.")
         finally:
             self._restore_hotbar(selected)
+            self._face_again(facing)
         return work["placed"]
 
     def place_nearby(self, block: str | None = None, *, radius: int = 2) -> Position:

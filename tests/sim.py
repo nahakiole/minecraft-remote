@@ -154,6 +154,7 @@ class Sim:
     rtt: float = 0.02
     scan_cost: float = 0.15
     nav_scan: bool = True
+    jump_place: bool = True  # False acts like a mod from before that command
     easing: bool = True
     auto_jump: bool | None = None
     lies: dict[tuple[int, int, int], str] = field(default_factory=dict)
@@ -486,7 +487,7 @@ class Sim:
         return self.pause_after is not None and self.clock.now - self.started >= self.pause_after
 
     def _execute(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
-        if self.paused and method in ("key", "set_look", "attack", "place_block", "select_hotbar"):
+        if self.paused and method in ("key", "set_look", "attack", "place_block", "jump_place", "select_hotbar"):
             self.keys.clear()  # the mod releases every input when it refuses
             self.releases.clear()
             raise MinecraftRemote._command_error({"code": "command_failed", "message": "Game is paused"})
@@ -544,6 +545,26 @@ class Sim:
             return {"slots": []}
         if method == "place_block":
             return self.place(int(params["x"]), int(params["y"]), int(params["z"]))
+        if method == "jump_place" and self.jump_place:
+            # Like the mod: watch every tick, place once the feet are out of the cell.
+            cell = (int(params["x"]), int(params["y"]), int(params["z"]))
+            self.keys.add("jump")
+            self.log["press:jump"] += 1
+            try:
+                for ticks in range(1, 31):
+                    if self.y >= cell[1] + 1.0 - 1e-3:
+                        self.keys.discard("jump")
+                        result = self.place(*cell)
+                        if result.get("reason") != "blocked":
+                            return {**result, "ticks": ticks}
+                    elif ticks > 2 and self.vy > 0:
+                        self.keys.discard("jump")
+                    elif ticks > 6 and self.on_ground:
+                        break
+                    self.advance(TICK)
+                return {"placed": False, "reason": "no_jump"}
+            finally:
+                self.keys.discard("jump")
         if method == "attack":
             return self.state()
         if method == "block_at":

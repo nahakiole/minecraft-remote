@@ -51,6 +51,11 @@ public final class RemoteCommandHandler {
     private final java.util.Map<Object, Long> chatIds = new java.util.WeakHashMap<>();
     private long nextChatId = 1;
     private static final int FOCUS_WAIT_TRIES = 40;
+    private static final int JUMP_PLACE_MAX_TICKS = 30;
+    private static final long JUMP_PLACE_BACKSTOP_MILLIS = 4000L;
+    /** Ends the jump_place that is going on with an error; null when there is none. */
+    private java.util.function.Consumer<String> jumpPlaceStop;
+    private long jumpPlaceStarted;
 
     public RemoteCommandHandler(Minecraft client, InputController inputController, LookController lookController) {
         this.client = client;
@@ -60,12 +65,20 @@ public final class RemoteCommandHandler {
 
     public CompletableFuture<JsonObject> handle(String method, JsonObject params) {
         CompletableFuture<JsonObject> future = new CompletableFuture<>();
+        // A program that sends commands is someone using the game. Without
+        // this, Minecraft sees no keyboard or mouse input, calls the player
+        // away, and slows down to 30 and later 10 frames per second. Every
+        // command waits for a frame, so that made programs slow.
+        client.getFramerateLimitTracker().onInputReceived();
         client.execute(() -> attempt(method, params, future, 0));
         return future;
     }
 
     public void releaseAllInputs() {
         client.execute(() -> {
+            if (jumpPlaceStop != null) {
+                jumpPlaceStop.accept("The program disconnected");
+            }
             inputController.releaseAll();
             lookController.cancel();
         });
@@ -132,6 +145,11 @@ public final class RemoteCommandHandler {
                 lookController.cancel();
                 throw new IllegalStateException("Game is paused");
             }
+            client.getFramerateLimitTracker().onInputReceived();
+            if (method.equals("jump_place")) {
+                jumpPlace(params, future);
+                return;
+            }
             future.complete(handleOnClientThread(method, params));
         } catch (Throwable error) {
             future.completeExceptionally(error);
@@ -150,6 +168,7 @@ public final class RemoteCommandHandler {
                  "use",
                  "interact_block",
                  "place_block",
+                 "jump_place",
                  "interact_entity",
                  "select_hotbar" -> true;
             default -> false;
@@ -165,6 +184,7 @@ public final class RemoteCommandHandler {
                  "use",
                  "interact_block",
                  "place_block",
+                 "jump_place",
                  "interact_entity",
                  "select_hotbar" -> true;
             default -> false;
@@ -216,6 +236,14 @@ public final class RemoteCommandHandler {
             pausedByFocusLoss = false;
         }
         pauseWasOpen = open;
+        if (jumpPlaceStop != null) {
+            if (open) {
+                jumpPlaceStop.accept("Game is paused");
+            } else if (now - jumpPlaceStarted > JUMP_PLACE_BACKSTOP_MILLIS) {
+                // Ticks stand still (the player died or left the world).
+                jumpPlaceStop.accept("The jump did not finish");
+            }
+        }
     }
 
     /**
@@ -896,10 +924,90 @@ public final class RemoteCommandHandler {
         return state();
     }
 
+    /**
+     * Jumps and puts a block into the cell the feet just left, the way
+     * players build a pillar. The right moment lasts only a few game ticks,
+     * so the mod watches every tick itself instead of being asked from
+     * outside. Answers like place_block, with {@code reason: "no_jump"} when
+     * the player never got high enough.
+     */
+    private void jumpPlace(JsonObject params, CompletableFuture<JsonObject> future) {
+        requirePlayer();
+        requireGameMode();
+        if (jumpPlaceStop != null) {
+            throw new IllegalStateException("Another jump is still going on");
+        }
+        BlockPos pos = new BlockPos(intValue(params, "x", 0), intValue(params, "y", 0), intValue(params, "z", 0));
+        double high = pos.getY() + 1.0 - 1e-3;
+        int[] ticks = {0};
+        java.util.function.BooleanSupplier[] task = new java.util.function.BooleanSupplier[1];
+        java.util.function.Consumer<JsonObject> finish = result -> {
+            inputController.key("jump", false, 0);
+            inputController.forget(task[0]);
+            jumpPlaceStop = null;
+            future.complete(result);
+        };
+        task[0] = () -> {
+            if (future.isDone()) {
+                return true;
+            }
+            try {
+                LocalPlayer player = requirePlayer();
+                ticks[0]++;
+                if (player.getY() >= high) {
+                    inputController.key("jump", false, 0);
+                    JsonObject result = placeBlockAt(pos);
+                    boolean again = "blocked".equals(reasonOf(result)) && ticks[0] < JUMP_PLACE_MAX_TICKS;
+                    if (!again) {
+                        result.addProperty("ticks", ticks[0]);
+                        finish.accept(result);
+                    }
+                    return !again;  // "blocked": the feet are still in the cell for a moment
+                }
+                if (ticks[0] > 2 && player.getDeltaMovement().y > 0) {
+                    inputController.key("jump", false, 0);  // in the air: one jump is enough
+                }
+                boolean landed = ticks[0] > 6 && player.onGround();
+                if (landed || ticks[0] >= JUMP_PLACE_MAX_TICKS) {
+                    JsonObject result = new JsonObject();
+                    result.addProperty("placed", false);
+                    result.addProperty("reason", "no_jump");
+                    result.addProperty("ticks", ticks[0]);
+                    finish.accept(result);
+                    return true;
+                }
+                return false;
+            } catch (Throwable error) {
+                inputController.key("jump", false, 0);
+                jumpPlaceStop = null;
+                future.completeExceptionally(error);
+                return true;
+            }
+        };
+        jumpPlaceStop = message -> {
+            inputController.key("jump", false, 0);
+            inputController.forget(task[0]);
+            jumpPlaceStop = null;
+            future.completeExceptionally(new IllegalStateException(message));
+        };
+        jumpPlaceStarted = System.currentTimeMillis();
+        inputController.key("jump", true, 0);
+        if (!inputController.everyTick(task[0])) {
+            jumpPlaceStop.accept("Open a single-player world before using this command");
+        }
+    }
+
+    private static String reasonOf(JsonObject result) {
+        return result.has("reason") ? result.get("reason").getAsString() : "";
+    }
+
     private JsonObject placeBlock(JsonObject params) {
+        return placeBlockAt(new BlockPos(intValue(params, "x", 0), intValue(params, "y", 0), intValue(params, "z", 0)));
+    }
+
+    private JsonObject placeBlockAt(BlockPos pos) {
         LocalPlayer player = requirePlayer();
         requireGameMode();
-        BlockPos pos = new BlockPos(intValue(params, "x", 0), intValue(params, "y", 0), intValue(params, "z", 0));
         JsonObject result = new JsonObject();
         result.addProperty("placed", false);
 

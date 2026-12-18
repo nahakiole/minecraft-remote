@@ -199,6 +199,7 @@ Use the action names rather than keyboard-letter aliases when possible. Minecraf
 | `use` | none | Updated state after using the selected item |
 | `interact_block` | integer `x`, `y`, `z` | Updated state |
 | `place_block` | integer `x`, `y`, `z` | `placed` boolean, plus the new block `id` or a failure `reason` |
+| `jump_place` | integer `x`, `y`, `z` | Like `place_block`, plus `ticks`; `reason` can also be `no_jump` |
 | `interact_entity` | integer `id` | Updated state |
 | `select_hotbar` | integer `slot` | Inventory; slot clamped to `0..8` |
 | `close_screen` | none | State after closing an open container or inventory screen; the pause menu is left open |
@@ -207,6 +208,10 @@ Use the action names rather than keyboard-letter aliases when possible. Minecraf
 `command` does not wait for the game's answer. The Python `command()` helper reads new `chat_log` lines for a short time afterwards and returns them as `result["answer"]`, including Minecraft's error text for a command it rejects.
 
 `place_block` places the held block item at an empty position by clicking the touching face of a neighboring block, preferring the block below, then the sides, then the block above. If the block does not appear after one click, the next touching neighbor is tried, so blocks that only attach to some faces work: a ladder attaches to a wall, and a torch becomes a `wall_torch` against a wall or a standing `torch` on a floor. Neighbors that would open a screen, such as chests, are skipped. It does not raise for ordinary failures; instead `placed` is `false` and `reason` is one of `not_holding_block`, `occupied` (with the existing block `id`), `too_far`, `no_support` (no solid neighbor at all), or `blocked` (every neighbor was tried and nothing was placed, for example because an entity is in the way). The Python `place_block()` helper turns those reasons into `MinecraftRemoteTargetError`.
+
+`jump_place` makes the player jump and places the held block at the given position as soon as the feet are one block above it. Give it the cell the feet stand in to build a pillar. The mod checks the height on every game tick and answers only when the block is placed or the jump is over, which takes up to 1.5 seconds. `reason` is `no_jump` when the player never got high enough, for example under a ceiling. The Python `pillar_up()` helper uses it.
+
+Every command counts as player activity. Minecraft's "Reduce FPS when: AFK" setting therefore does not slow the game down while a program is sending commands. This matters because each command is answered on the next frame.
 
 `attack` fails when no block or entity is under the crosshair. `interact_entity` fails when the runtime entity ID is no longer present.
 
@@ -267,6 +272,7 @@ When the single-player pause screen is open, these input-related methods release
 - `use`
 - `interact_block`
 - `place_block`
+- `jump_place`
 - `interact_entity`
 - `select_hotbar`
 

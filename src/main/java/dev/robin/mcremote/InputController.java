@@ -19,6 +19,7 @@ public final class InputController {
     });
     private final Map<String, ScheduledFuture<?>> releaseTasks = new HashMap<>();
     private final Map<String, Integer> tickReleases = new HashMap<>();
+    private final java.util.List<java.util.function.BooleanSupplier> tickTasks = new java.util.ArrayList<>();
 
     public InputController(Minecraft client) {
         this.client = client;
@@ -51,6 +52,14 @@ public final class InputController {
 
     /** Runs once per game tick, just before Minecraft reads the movement keys. */
     private void onInputTick() {
+        // A task answers true when it is finished. Copy first: a task may add another.
+        if (!tickTasks.isEmpty()) {
+            for (java.util.function.BooleanSupplier task : java.util.List.copyOf(tickTasks)) {
+                if (task.getAsBoolean()) {
+                    tickTasks.remove(task);
+                }
+            }
+        }
         if (tickReleases.isEmpty()) {
             return;
         }
@@ -68,6 +77,22 @@ public final class InputController {
                 entry.setValue(entry.getValue() - 1);
             }
         }
+    }
+
+    /**
+     * Runs {@code task} once per game tick, just before Minecraft reads the
+     * movement keys, until it answers true. Returns false without a player.
+     */
+    public boolean everyTick(java.util.function.BooleanSupplier task) {
+        if (!installTickHook()) {
+            return false;
+        }
+        tickTasks.add(task);
+        return true;
+    }
+
+    public void forget(java.util.function.BooleanSupplier task) {
+        tickTasks.remove(task);
     }
 
     private boolean installTickHook() {

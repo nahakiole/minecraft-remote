@@ -719,6 +719,43 @@ class BuildingTests(unittest.TestCase):
         self.assertEqual(result.sim.count("dirt"), 13)
         self.assertEqual(result.sim.selected, 0)  # the sword is in the hand again
 
+    def test_pillar_up_lets_the_mod_time_the_jump(self) -> None:
+        result = S.run(S.flat(), S.START, lambda mc: mc.pillar_up(3), slots=SWORD_AND_DIRT)
+
+        self.assertEqual(result.sim.log["call:jump_place"], 3)
+        self.assertEqual(result.sim.log["call:place_block"], 0)
+
+    def test_pillar_up_looks_down_and_turns_back(self) -> None:
+        pitches = []
+
+        def build(mc):
+            real = mc.sim.place
+            mc.sim.place = lambda *cell: (pitches.append(mc.sim.pitch), real(*cell))[1]
+            mc.pillar_up(2)
+            return mc.state()
+
+        result = S.run(S.flat(), S.START, build, yaw=-90, slots=SWORD_AND_DIRT)
+
+        self.assertIsNone(result.error)
+        self.assertTrue(pitches and all(pitch > 80 for pitch in pitches), pitches)
+        self.assertAlmostEqual(result.value["yaw"], -90.0, places=3)
+        self.assertAlmostEqual(result.value["pitch"], 0.0, places=3)
+
+    def test_pillar_up_works_with_slow_answers(self) -> None:
+        # A game drawing 10 pictures a second answers every 100 ms.
+        result = S.run(S.flat(), S.START, lambda mc: mc.pillar_up(3), slots=SWORD_AND_DIRT, rtt=0.1)
+
+        self.assertIsNone(result.error)
+        self.assertEqual(result.sim.placed, [(0, 64, 0), (0, 65, 0), (0, 66, 0)])
+
+    def test_pillar_up_still_works_with_an_older_mod(self) -> None:
+        result = S.run(S.flat(), S.START, lambda mc: mc.pillar_up(3), slots=SWORD_AND_DIRT, jump_place=False)
+
+        self.assertIsNone(result.error)
+        self.assertEqual(result.value, 3)
+        self.assertEqual(result.sim.log["call:jump_place"], 1)  # asked once, then remembered
+        self.assertEqual(result.sim.placed, [(0, 64, 0), (0, 65, 0), (0, 66, 0)])
+
     def test_pillar_up_uses_the_block_you_name(self) -> None:
         slots = {0: ("dirt", 8), 3: ("cobblestone", 8)}
         result = S.run(S.flat(), S.START, lambda mc: mc.pillar_up(2, block="cobblestone"), slots=slots)
