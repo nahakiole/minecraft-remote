@@ -82,7 +82,9 @@ nav:
       - 8. Build a wall: tutorials/08-build-a-wall.md
       - 9. What do I have?: tutorials/09-what-do-i-have.md
       - 10. Your own ideas: tutorials/10-your-own-ideas.md
+      - "Speed quiz: warm up your Python": tutorials/quiz.md
       - "Practice: predict the blocks": tutorials/practice.md
+      - Escape the maze: tutorials/maze.md
       - Challenges: tutorials/challenges.md
       - Project ideas: tutorials/project-ideas.md
       - Cheat sheet: cheat-sheet.md
@@ -123,10 +125,13 @@ nav:
 extra_css:
   - assets/css/block-practice.css
   - assets/css/print-cheat-sheet.css
+  - assets/css/python-quiz.css
 
 extra_javascript:
   - assets/practice/exercises.js
   - assets/js/block-practice.js
+  - assets/quiz/questions.js
+  - assets/js/python-quiz.js
 
 watch:
   - python/minecraft_remote

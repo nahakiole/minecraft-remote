@@ -1,0 +1,116 @@
+/* "Speed quiz": a chunky, game-like look. */
+.pq { margin: 1rem 0 2rem; }
+.pq-stage {
+  position: relative; overflow: hidden; max-width: 34rem; margin: 0 auto; padding: 1.1rem 1.2rem 1.3rem;
+  border: 4px solid #1b1b1b; border-radius: 6px; color: #f5f5f5;
+  background: linear-gradient(#3d8b37 0 14px, #5b3a1e 14px 22px, #2a2a33 22px);
+  box-shadow: 0 6px 0 #111, 0 10px 22px rgba(0, 0, 0, 0.35);
+  font-family: var(--md-code-font-family, monospace);
+}
+.pq-stage > :first-child { margin-top: 1.2rem; }
+.md-typeset .pq p { margin: 0.4rem 0; }
+.pq-logo { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.06em; text-align: center; color: #ffe066; text-shadow: 3px 3px 0 #000; }
+.pq-tagline, .pq-keys, .pq-best { text-align: center; font-size: 0.72rem; color: #d7d7e0; }
+.pq-best { color: #ffe066; font-weight: 700; }
+.pq-label { font-size: 0.72rem; font-weight: 700; color: #9fe89a; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.9rem !important; }
+.pq-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pq button { font-family: inherit; cursor: pointer; }
+.pq-chip {
+  padding: 0.35rem 0.6rem; font-size: 0.68rem; color: #f5f5f5; background: #45454f;
+  border: 2px solid #1b1b1b; border-radius: 4px; box-shadow: 0 3px 0 #111;
+}
+.pq-chip:hover { background: #55555f; }
+.pq-chip--on { background: #2e7d32; border-color: #9fe89a; }
+.pq-go {
+  display: block; width: 100%; margin: 1rem 0 0.5rem; padding: 0.7rem; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.08em;
+  color: #1b1b1b; background: #ffc107; border: 3px solid #1b1b1b; border-radius: 6px; box-shadow: 0 5px 0 #7a5c00;
+}
+.pq-go:hover { background: #ffd54f; }
+.pq-go:active, .pq-chip:active, .pq-answer:active:enabled { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
+.pq-mute { display: block; margin: 0.6rem auto 0; padding: 0.2rem 0.6rem; font-size: 0.65rem; color: #d7d7e0; background: transparent; border: 1px solid #777; border-radius: 4px; }
+.pq button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.pq-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.75rem; font-weight: 700; }
+.pq-score { color: #ffe066; font-size: 0.95rem; }
+.pq-streak { color: #ffab40; min-height: 1em; }
+.pq-streak--hot { animation: pq-pulse 0.6s infinite alternate; }
+.pq-count { color: #d7d7e0; }
+.pq-progress, .pq-timer { height: 10px; margin-top: 0.4rem; background: #15151a; border: 2px solid #111; border-radius: 3px; overflow: hidden; }
+.pq-progress-fill { height: 100%; background: #7ddc5a; transition: width 0.3s; }
+.pq-timer { height: 14px; }
+.pq-timer-fill { height: 100%; width: 100%; background: #29b6f6; transition: width 0.1s linear; }
+.pq-timer-fill--low { background: #ef5350; }
+.pq-again { color: #ffab40; font-size: 0.72rem; font-weight: 700; }
+.pq-ask { font-size: 0.9rem; font-weight: 700; margin-top: 0.8rem !important; }
+.md-typeset .pq-code {
+  margin: 0.4rem 0; padding: 0.6rem 0.8rem; font-size: 0.78rem; line-height: 1.5; overflow-x: auto; white-space: pre;
+  background: #15151a; color: #f1f1f1; border: 2px solid #111; border-radius: 4px;
+}
+.pq-keyword { color: #7fb5ff; font-weight: 700; }
+.pq-string { color: #9fe89a; }
+.pq-number { color: #ffab91; }
+.pq-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.7rem; }
+@media (max-width: 30em) { .pq-answers { grid-template-columns: 1fr; } }
+.pq-answer {
+  display: flex; align-items: center; gap: 0.5rem; min-height: 2.9rem; padding: 0.4rem 0.6rem; text-align: left;
+  font-size: 0.8rem; font-weight: 700; color: #1b1b1b; background: #e8e8ee;
+  border: 3px solid #1b1b1b; border-radius: 6px; box-shadow: 0 4px 0 #111;
+}
+.pq-answer:hover:enabled { background: #fff; }
+.pq-answer:disabled { cursor: default; opacity: 0.55; }
+.pq-key { flex: none; width: 1.4rem; height: 1.4rem; line-height: 1.4rem; text-align: center; font-size: 0.65rem; color: #fff; background: #45454f; border-radius: 3px; }
+.pq-answer-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.pq-answer--right:disabled { background: #7ddc5a; opacity: 1; animation: pq-pop 0.3s; }
+.pq-answer--right .pq-key::after { content: " ✓"; }
+.pq-answer--wrong:disabled { background: #ef9a9a; opacity: 1; animation: pq-shake 0.35s; }
+.pq-note { min-height: 2.2rem; margin-top: 0.7rem; font-size: 0.75rem; }
+.pq-note--right { color: #9fe89a; font-size: 0.95rem; text-align: center; }
+.pq-note--wrong { padding: 0.6rem 0.7rem; background: #3a2326; border: 2px solid #ef5350; border-radius: 4px; }
+.md-typeset .pq-inline { background: #15151a; color: #ffe066; padding: 0.05em 0.35em; border-radius: 3px; font-size: 0.95em; }
+.pq-why { color: #f1f1f1; font-family: var(--md-text-font-family, sans-serif); line-height: 1.4; }
+.pq-back { color: #ffab40; font-weight: 700; }
+.pq-next { margin-top: 0.3rem; padding: 0.4rem 0.9rem; font-weight: 800; color: #1b1b1b; background: #ffc107; border: 2px solid #1b1b1b; border-radius: 4px; box-shadow: 0 3px 0 #7a5c00; }
+.pq-flash-right { animation: pq-glow-right 0.5s; }
+.pq-flash-wrong { animation: pq-glow-wrong 0.5s; }
+
+.pq-stars { text-align: center; font-size: 2.4rem; line-height: 1; color: #ffc107; text-shadow: 3px 3px 0 #000; letter-spacing: 0.15em; }
+.pq-final { text-align: center; font-size: 1.5rem; font-weight: 800; color: #fff; }
+.pq-record { text-align: center; color: #ffe066; font-weight: 700; font-size: 0.8rem; }
+.md-typeset .pq-facts { margin: 0.6rem 0; padding: 0; list-style: none; font-size: 0.75rem; text-align: center; }
+.md-typeset .pq-facts li { margin: 0.15rem 0; }
+.pq-review { margin: 0.5rem 0; padding: 0.5rem 0.6rem; background: #33333d; border-left: 4px solid #ffab40; border-radius: 3px; }
+.pq-review-ask { font-size: 0.72rem; font-weight: 700; }
+.pq-perfect { text-align: center; color: #9fe89a; font-weight: 700; font-size: 0.8rem; }
+.pq-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.pq-bit { position: absolute; top: -12px; width: 10px; height: 10px; animation: pq-fall 2s linear forwards; }
+
+@keyframes pq-pop { 50% { transform: scale(1.06); } }
+@keyframes pq-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@keyframes pq-pulse { to { transform: scale(1.12); } }
+@keyframes pq-glow-right { 30% { box-shadow: 0 6px 0 #111, 0 0 0 6px #7ddc5a; } }
+@keyframes pq-glow-wrong { 30% { box-shadow: 0 6px 0 #111, 0 0 0 6px #ef5350; } }
+@keyframes pq-fall { to { transform: translateY(46rem) rotate(540deg); opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) {
+  .pq-answer--right:disabled, .pq-answer--wrong:disabled, .pq-streak--hot, .pq-flash-right, .pq-flash-wrong { animation: none; }
+  .pq-progress-fill, .pq-timer-fill { transition: none; }
+}
+@media print { .pq { display: none; } }
+
+/* Level badge and the worked example after a wrong answer */
+.pq-level { display: inline-block; margin-top: 0.7rem; padding: 0.1rem 0.5rem; font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; border-radius: 3px; color: #1b1b1b; background: #9fe89a; }
+.pq-level--2 { background: #ffe066; }
+.pq-level--3 { background: #ffab91; }
+.pq-level + .pq-ask { margin-top: 0.3rem !important; }
+.pq-comment { color: #9a9aa8; font-style: italic; }
+.pq-explain { margin: 0.5rem 0; padding: 0.5rem 0.6rem; background: #1d1d24; border-radius: 4px; }
+.pq-explain-title { font-size: 0.68rem; font-weight: 700; color: #9fe89a; text-transform: uppercase; letter-spacing: 0.05em; }
+.md-typeset .pq-steps { display: table; width: 100%; margin: 0.2rem 0 0; border: 0; border-collapse: collapse; font-size: 0.7rem; background: transparent; box-shadow: none; }
+.md-typeset .pq-steps td { padding: 0.12rem 0.5rem 0.12rem 0; border: 0; border-top: 1px solid #33333d; vertical-align: top; color: #f1f1f1; }
+.md-typeset .pq-steps tr:first-child td { border-top: 0; }
+.pq-steps-code { white-space: pre-wrap; }
+.pq-steps-effect span { display: block; }
+.pq-steps-skip { text-align: center; color: #9a9aa8 !important; font-style: italic; }
+.pq-fx-set { color: #7fd4ff; }
+.pq-fx-give { color: #ffab40; }
+.pq-fx-print { color: #ffe066; font-weight: 700; }
+.md-typeset .pq p.pq-fx-print { font-size: 0.72rem; }
