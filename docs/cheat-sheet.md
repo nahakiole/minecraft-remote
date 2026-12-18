@@ -292,6 +292,8 @@ The list only has what the Advancements screen (**L**) shows.
 | Mine a block I found | `mc.mine_block(block)` | Aims, then waits until the block breaks. |
 | Mine the block under the crosshair | `mc.mine_block()` | Look at a block first. |
 | Pick up what I mined | `mc.pick_up_items()` | Walks to the items lying on the ground near you. |
+| Pick up only one kind | `mc.pick_up_items("diamond")` | Leaves everything else. `"*_log"` and a list of names work too. |
+| See what lies on the ground | `mc.find_nearby_entities("item")` | A list. Each one has `.item` (`"oak_log"`) and `.count`. |
 | Hit | `mc.attack()` | Like a left click. |
 | Use the item in my hand | `mc.use()` | Like a right click. |
 | Use my item on a block | `mc.interact_block(block)` | Like right-clicking it, for example to open a door. For chests, `mc.open_chest()` is easier. |

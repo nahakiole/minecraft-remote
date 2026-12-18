@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
@@ -684,6 +685,12 @@ public final class RemoteCommandHandler {
             item.addProperty("name", entity.getDisplayName().getString());
             item.addProperty("category", entity.getType().getCategory().getName());
             item.addProperty("living", entity instanceof LivingEntity);
+            if (entity instanceof ItemEntity dropped) {
+                // A dropped item: say what it is and how many lie in the pile.
+                ItemStack pile = dropped.getItem();
+                item.addProperty("item", BuiltInRegistries.ITEM.getKey(pile.getItem()).toString());
+                item.addProperty("count", pile.getCount());
+            }
             entities.add(item);
         }
 

@@ -3880,7 +3880,13 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
 
         return self._move_chest_stacks(item, player=False)
 
-    def pick_up_items(self, radius: float = 6, *, timeout: float = 20.0) -> int:
+    def pick_up_items(
+        self,
+        item: str | Iterable[str] | float | None = None,
+        radius: float = 6,
+        *,
+        timeout: float = 20.0,
+    ) -> int:
         """Walk to the items lying on the ground nearby so you pick them up.
 
         Useful after mining, because broken blocks drop as items that you
@@ -3889,7 +3895,15 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
             mc.mine_block(log)
             mc.pick_up_items()
 
+        Give an item name to pick up only that kind and leave the rest::
+
+            mc.pick_up_items("diamond")
+            mc.pick_up_items("*_log", radius=10)
+            mc.pick_up_items(["wheat", "wheat_seeds"])
+
         Args:
+            item: Item name such as ``"diamond"``. Use ``*`` as a wildcard, or
+                pass several names. Leave it out to pick up everything.
             radius: How far away to look for items.
             timeout: Stop after this many seconds.
 
@@ -3897,6 +3911,10 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
             How many item piles were reached.
         """
 
+        if isinstance(item, (int, float)) and not isinstance(item, bool):
+            # The old way of writing it: pick_up_items(8) meant radius 8.
+            item, radius = None, float(item)
+        wanted = name_matcher(item) if item is not None else None
         deadline = time.monotonic() + timeout
         reached = 0
         skipped: set[int] = set()
@@ -3905,6 +3923,14 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
                 found for found in self.scan_entities(radius=radius)
                 if found.type == "minecraft:item" and found.entity_id not in skipped
             ]
+            if wanted is not None:
+                if any("item" not in found for found in items):
+                    raise MinecraftRemoteCommandError(
+                        "The Minecraft Remote mod in your game is too old to tell which items lie on the ground. "
+                        "Close Minecraft, run: uv run minecraft-remote install, then start Minecraft again.",
+                        code="mod_too_old",
+                    )
+                items = [found for found in items if wanted(found.get("item"))]
             if not items:
                 break
             item = min(items, key=lambda found: found.distance)

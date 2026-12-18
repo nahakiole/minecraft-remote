@@ -726,6 +726,56 @@ class FriendlyErrorTests(unittest.TestCase):
                 MinecraftRemote(timeout=2).ping()
 
 
+class PickUpItemsTests(unittest.TestCase):
+    """pick_up_items walks to piles on the ground, all of them or one kind."""
+
+    def piles(self, with_item: bool = True) -> list[Entity]:
+        found = []
+        for number, (item, count, x) in enumerate([("oak_log", 3, 2.5), ("diamond", 1, 4.5), ("birch_log", 2, 6.5)]):
+            pile = {"id": number, "type": "minecraft:item", "name": item, "distance": x,
+                    "position": {"x": x, "y": 64.0, "z": 0.5}}
+            if with_item:
+                pile.update(item=f"minecraft:{item}", count=count)
+            found.append(Entity(pile))
+        found.append(Entity({"id": 9, "type": "minecraft:cow", "name": "Cow", "distance": 1.0,
+                             "position": {"x": 1.0, "y": 64.0, "z": 0.5}}))
+        return found
+
+    def pick_up(self, *args, with_item: bool = True, **kwargs):
+        client = MinecraftRemote()
+        walked = []
+        with patch.object(MinecraftRemote, "scan_entities", side_effect=lambda radius=8.0: self.piles(with_item)) as scan, \
+                patch.object(MinecraftRemote, "walk_to", side_effect=lambda target, **options: walked.append(target[0])), \
+                patch.object(MinecraftRemote, "wait"):
+            reached = client.pick_up_items(*args, **kwargs)
+        return reached, walked, scan.call_args.kwargs.get("radius")
+
+    def test_picks_up_everything_by_default(self) -> None:
+        self.assertEqual(self.pick_up(), (3, [2, 4, 6], 6))
+        # An older mod that does not say what the piles are is enough for this.
+        self.assertEqual(self.pick_up(with_item=False)[0], 3)
+
+    def test_a_number_first_still_means_the_radius(self) -> None:
+        self.assertEqual(self.pick_up(10), (3, [2, 4, 6], 10.0))
+
+    def test_picks_up_only_one_kind(self) -> None:
+        self.assertEqual(self.pick_up("diamond"), (1, [4], 6))
+        self.assertEqual(self.pick_up("minecraft:diamond")[1], [4])
+        self.assertEqual(self.pick_up("*_log", radius=12), (2, [2, 6], 12))
+        self.assertEqual(self.pick_up(["diamond", "birch_log"])[1], [4, 6])
+        self.assertEqual(self.pick_up("emerald"), (0, [], 6))
+
+    def test_one_kind_needs_a_mod_that_reports_items(self) -> None:
+        with self.assertRaises(Exception) as caught:
+            self.pick_up("diamond", with_item=False)
+        self.assertEqual(getattr(caught.exception, "code", None), "mod_too_old")
+
+    def test_dropped_items_say_what_they_are(self) -> None:
+        log, _, _, cow = self.piles()
+        self.assertEqual((log.item, log.count), ("oak_log", 3))
+        self.assertEqual((cow.item, cow.count), ("", 0))
+
+
 if __name__ == "__main__":
     unittest.main()
 

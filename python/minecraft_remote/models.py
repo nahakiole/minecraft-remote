@@ -208,6 +208,7 @@ class Entity(dict):
         entity.x, entity.y, entity.z
         entity.distance
         entity.entity_id     # number Minecraft uses for this one creature
+        entity.item, entity.count   # for a dropped item: "oak_log", 3
 
     Creatures move. Scan again when you need a fresh position.
     """
@@ -237,6 +238,22 @@ class Entity(dict):
         """Number Minecraft uses for this entity while it stays loaded."""
 
         return int(self["id"])
+
+    @property
+    def item(self) -> str:
+        """For an item lying on the ground: what it is, for example ``"oak_log"``.
+
+        Empty for everything else, and when the installed mod is too old to
+        report it.
+        """
+
+        return short_name(str(self.get("item", "")))
+
+    @property
+    def count(self) -> int:
+        """For an item lying on the ground: how many are in the pile. ``0`` for everything else."""
+
+        return int(self.get("count", 0) or 0)
 
     @property
     def category(self) -> str:

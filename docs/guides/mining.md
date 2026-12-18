@@ -97,6 +97,22 @@ else:
     mc.chat("I now have", mc.count("*_log"), "logs")
 ```
 
+Give a name to pick up only that kind of item and leave the rest on the
+ground. `*` means "any letters", and a list of names works too:
+
+```python
+from minecraft_remote.easy import mc
+
+piles = mc.pick_up_items("*_log", radius=10)
+mc.chat("Picked up", piles, "piles of logs")
+
+for pile in mc.find_nearby_entities("item"):
+    print("Still on the ground:", pile.count, pile.item)
+```
+
+Telling items apart needs a mod that reports them. If Python says the mod is
+too old, update it with `uv run minecraft-remote install`.
+
 ## Hold the right tool
 
 `mc.hold()` puts an item from your inventory in your hand. With a wildcard,
