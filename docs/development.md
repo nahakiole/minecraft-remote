@@ -61,11 +61,14 @@ When a method changes, review these manual pages too:
 
 | Section | Purpose |
 | --- | --- |
-| Concepts | Architecture, semantics, and stable mental models |
-| Guides | Task-oriented instructions and design patterns |
-| Examples | Complete programs that can be adapted |
-| Reference | Exact API, protocol, configuration, and script lookup |
-| Troubleshooting | Symptom-first diagnosis |
+| Start here | Setup, then the ten First adventures lessons in order |
+| Practice | Exercises that run in the browser, without Minecraft |
+| Things to try | Challenges, the maze, project ideas, and complete example programs |
+| Look it up | Cheat sheets, name lists, the glossary, and symptom-first troubleshooting |
+| Guides | How one topic works: ideas such as coordinates first, then task-oriented instructions |
+| Reference | Exact API, protocol, configuration, data fields, and how to contribute |
+
+The folders under `docs/` are older than this menu and do not match it one to one: `concepts/` pages appear under Guides and Reference, and `tutorials/` pages under Start here, Practice, and Things to try. The menu is set in `mkdocs.yml`.
 
 Put information in the narrowest appropriate place and link to it instead of duplicating long explanations.
 

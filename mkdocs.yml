@@ -71,36 +71,45 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Getting started: getting-started.md
-  - First adventures:
-      - Start here: tutorials/index.md
-      - 1. Say hello: tutorials/01-say-hello.md
-      - 2. Walk a square: tutorials/02-walk-a-square.md
-      - 3. What am I looking at?: tutorials/03-what-am-i-looking-at.md
-      - 4. Find a tree: tutorials/04-find-a-tree.md
-      - 5. Chop a tree: tutorials/05-chop-a-tree.md
-      - 6. Animal spotter: tutorials/06-animal-spotter.md
-      - 7. Build a tower: tutorials/07-build-a-tower.md
-      - 8. Build a wall: tutorials/08-build-a-wall.md
-      - 9. What do I have?: tutorials/09-what-do-i-have.md
-      - 10. Your own ideas: tutorials/10-your-own-ideas.md
+  - Start here:
+      - Set up: getting-started.md
+      - First adventures:
+          - Overview: tutorials/index.md
+          - 1. Say hello: tutorials/01-say-hello.md
+          - 2. Walk a square: tutorials/02-walk-a-square.md
+          - 3. What am I looking at?: tutorials/03-what-am-i-looking-at.md
+          - 4. Find a tree: tutorials/04-find-a-tree.md
+          - 5. Chop a tree: tutorials/05-chop-a-tree.md
+          - 6. Animal spotter: tutorials/06-animal-spotter.md
+          - 7. Build a tower: tutorials/07-build-a-tower.md
+          - 8. Build a wall: tutorials/08-build-a-wall.md
+          - 9. What do I have?: tutorials/09-what-do-i-have.md
+          - 10. Your own ideas: tutorials/10-your-own-ideas.md
+  - Practice:
       - "Speed quiz: warm up your Python": tutorials/quiz.md
-      - "Practice: predict the blocks": tutorials/practice.md
-      - Escape the maze: tutorials/maze.md
+      - "Predict the blocks": tutorials/practice.md
+  - Things to try:
       - Challenges: tutorials/challenges.md
+      - Escape the maze: tutorials/maze.md
       - Project ideas: tutorials/project-ideas.md
+      - Example programs:
+          - Overview: examples/index.md
+          - Find and approach a block: examples/find-block.md
+          - Find nearby diamonds: examples/find-diamonds.md
+          - Find and hit a cow: examples/hunt-cows.md
+          - Build a safe patrol: examples/patrol.md
+  - Look it up:
       - Cheat sheet: cheat-sheet.md
       - Cheat sheet to print: print-cheat-sheet.md
       - Block names: block-names.md
       - Item names: item-names.md
       - Mob names: mob-names.md
       - Words to know: glossary.md
-  - Concepts:
+      - Troubleshooting: troubleshooting.md
+  - Guides:
       - Coordinates and directions: concepts/coordinates.md
       - How it works: concepts/how-it-works.md
-      - Data model: concepts/data-model.md
       - Keep your programs safe: guides/safe-automation.md
-  - Guides:
       - Observe the world: guides/observing-world.md
       - Movement and looking: guides/movement-looking.md
       - Mine blocks: guides/mining.md
@@ -110,20 +119,13 @@ nav:
       - Advancements with Python: guides/advancements.md
       - From easy mode to a real program: guides/project-structure.md
       - Python tips and tricks: guides/python-tips.md
-  - Examples:
-      - Example programs: examples/index.md
-      - Find and approach a block: examples/find-block.md
-      - Find nearby diamonds: examples/find-diamonds.md
-      - Find and hit a cow: examples/hunt-cows.md
-      - Build a safe patrol: examples/patrol.md
   - Reference:
       - Python API: reference/client.md
       - Command line: reference/installer.md
       - WebSocket protocol: reference/websocket.md
       - Configuration: reference/configuration.md
       - Included scripts: reference/example-scripts.md
-  - Troubleshooting: troubleshooting.md
-  - Development:
+      - Data model: concepts/data-model.md
       - Contributing: contributing.md
       - Documentation: development.md
 
