@@ -51,9 +51,11 @@ with the lowest ones.
    close by. After a log breaks, the next nearest log is a different one.
 7. `break` leaves the loop straight away. The program uses it when there are
    no more logs nearby.
-8. `try:` starts the lines that might fail. `mc.mine_block(log)` aims at the
-   log, checks that it is really under the crosshair and within reach, then
-   holds the attack button until it breaks.
+8. `try:` starts the lines that might fail. `mc.walk_to(log)` steps up to
+   this log first, because the next log is often a little further away than
+   the last one. Then `mc.mine_block(log)` aims at the log, checks that it is
+   really under the crosshair and within reach, then holds the attack button
+   until it breaks.
 9. `chopped = chopped + 1` adds one to the counter. It only runs if mining
    worked.
 10. `except MinecraftRemoteTargetError:` runs if `mine_block` could not reach

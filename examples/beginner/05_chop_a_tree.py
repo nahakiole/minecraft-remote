@@ -19,6 +19,7 @@ else:
             mc.chat("No more logs close by")
             break
         try:
+            mc.walk_to(log)
             mc.mine_block(log)
             chopped = chopped + 1
         except MinecraftRemoteTargetError:
