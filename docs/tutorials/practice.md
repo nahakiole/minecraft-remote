@@ -1,19 +1,22 @@
+---
+hide:
+  - toc
+---
+
 # Practice: predict the blocks
 
-Here you practise reading Python **without** Minecraft. Each exercise shows a
-small program. Your job: work out where the program puts its blocks, and place
-them in the picture.
+Read the program, then click the squares where it puts its blocks. No
+Minecraft needed.
 
-How it works:
+??? tip "How it works"
 
-1. Read the program. Go through the loop in your head, one round at a time.
-2. Click the squares where blocks belong. Click a block again to take it away.
-3. Press **Check my blocks**. Green blocks are right, red ones are wrong.
-4. Stuck? **Give me a hint** explains the idea. **Show me step by step** runs
-   the program slowly and shows the line and the variables for every block.
+    1. Read the program. Go through the loop in your head, one round at a time.
+    2. Click the squares where blocks belong. Click a block again to take it away.
+    3. Press **Check my blocks**. Green blocks are right, red ones are wrong.
+    4. Stuck? **Give me a hint** explains the idea. **Show me step by step** runs
+       the program slowly and shows the line and the variables for every block.
 
-A green number at the top means you solved that exercise. Your browser
-remembers it.
+    A green number means you solved that exercise. Your browser remembers it.
 
 <div id="block-practice">
 <noscript>This page needs JavaScript to show the exercises.</noscript>
@@ -38,6 +41,14 @@ The pictures come in three kinds:
   page is `up`, to the right is `right`.
 - **Seen from the side**: the blue arrow is your player, looking to the right.
   To the right is `forward`, up the page is `up`.
+
+The exercises marked **3D** build in all three directions. There you place
+one height at a time:
+
+- Pick a height with the `up=0`, `up=1`, ... buttons above the picture.
+- The picture shows that layer from above. Faint blocks are the layer below.
+- **Your build in 3D** shows everything you placed so far. **Turn** looks at
+  it from another side.
 
 ## Try it for real
 

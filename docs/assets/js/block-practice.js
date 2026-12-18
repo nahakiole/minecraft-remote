@@ -14,7 +14,15 @@
     front: { name: "Seen from where you stand", across: "right", upward: "up",
              help: "You look at the wall in front of you. The bottom row stands on the ground." },
     side: { name: "Seen from the side", across: "forward", upward: "up",
-            help: "You look at your player from the left side. Your player looks to the right." }
+            help: "You look at your player from the left side. Your player looks to the right." },
+    "3d": { name: "Seen from above, one height at a time", across: "right", upward: "forward",
+            help: "Pick a height, then place the blocks of that layer. Faint blocks are the layer below." }
+  };
+  /* Colours for the 3D picture: top, left side, right side. */
+  var CUBE = {
+    stone: ["#a9a9a9", "#757575", "#8c8c8c"], cobblestone: ["#8a8a8a", "#565656", "#6c6c6c"],
+    oak_planks: ["#d0aa6c", "#8f6c3b", "#ad8850"], glass: ["rgba(200,236,250,.62)", "rgba(120,180,205,.55)", "rgba(160,210,230,.55)"],
+    gold_block: ["#f9da55", "#c0940f", "#dcb022"], player: ["#42a5f5", "#0d47a1", "#1565c0"]
   };
   var KEYWORDS = /\b(for|in|while|if|elif|else|and|or|not|from|import|True|False|None)\b/g;
   var STORE = "minecraft-remote-block-practice";
@@ -56,9 +64,14 @@
     root.dataset.ready = "yes";
     var done = loadDone();
     var current = 0;
-    var placed = {};          // "x,y" -> block name
+    var placed = {};          // "x,y" (or "x,y,height" in 3D) -> block name
     var brush = null;
     var timer = null;
+    var layer = 0;            // the height shown on the board (3D exercises)
+    var turn = 0;             // quarter turns of the 3D picture
+    var marks = null;         // what the last check said about each block
+    var layerMarks = null;    // what the last check said about each height
+    var locked = false;       // true while the replay runs
 
     var list = element("div", "bp-list");
     list.setAttribute("role", "tablist");
@@ -68,7 +81,19 @@
     var values = element("div", "bp-values");
     var viewName = element("p", "bp-view");
     var palette = element("div", "bp-palette");
+    var layers = element("div", "bp-layers");
     var board = element("div", "bp-board");
+    var picture = element("div", "bp-picture");
+    var pictureHead = element("div", "bp-picture-head");
+    pictureHead.appendChild(element("span", "", "Your build in 3D"));
+    var turnButton = element("button", "bp-turn", "↻ Turn");
+    turnButton.type = "button";
+    turnButton.title = "Look at your build from another side";
+    turnButton.addEventListener("click", function () { turn = (turn + 1) % 4; drawPicture(); });
+    pictureHead.appendChild(turnButton);
+    var scene = element("div", "bp-scene");
+    picture.appendChild(pictureHead); picture.appendChild(scene);
+    picture.appendChild(element("p", "bp-picture-note", "Blue is you. The arrow shows forward."));
     var message = element("p", "bp-message");
     message.setAttribute("role", "status");
     var hint = element("p", "bp-hint");
@@ -85,19 +110,33 @@
     var checkButton = button("Check my blocks", "md-button--primary", check);
     button("Show me step by step", "", replay);
     button("Give me a hint", "", function () { hint.hidden = false; });
-    button("Start again", "", function () { stopReplay(); placed = {}; message.textContent = ""; drawBoard(); });
+button("Start again", "", function () { stopReplay(); placed = {}; layer = 0; clearMarks(); message.textContent = ""; drawBoard(); });
     var nextButton = button("Next exercise", "bp-next", function () { choose((current + 1) % exercises.length); });
 
     var left = element("div", "bp-left");
     var right = element("div", "bp-right");
-    left.appendChild(title); left.appendChild(idea); left.appendChild(code); left.appendChild(values); left.appendChild(hint);
-    right.appendChild(viewName); right.appendChild(palette); right.appendChild(board); right.appendChild(message);
+    var head = element("div", "bp-head");
+    head.appendChild(title); head.appendChild(idea);
+    left.appendChild(head); left.appendChild(code); left.appendChild(values);
+    left.appendChild(buttons); left.appendChild(message); left.appendChild(hint);
+    right.appendChild(viewName); right.appendChild(palette); right.appendChild(layers);
+    var stage = element("div", "bp-stage");
+    stage.appendChild(board); stage.appendChild(picture);
+    right.appendChild(stage);
     var main = element("div", "bp-main");
     main.appendChild(left); main.appendChild(right);
-    root.appendChild(list); root.appendChild(main); root.appendChild(buttons);
+    var bar = element("div", "bp-bar");
+    var solved = element("span", "bp-solved");
+    bar.appendChild(list); bar.appendChild(solved);
+    root.appendChild(bar); root.appendChild(main);
 
+    var tabs = [];
     exercises.forEach(function (exercise, index) {
+      if (exercise.view === "3d" && (!index || exercises[index - 1].view !== "3d")) {
+        list.appendChild(element("span", "bp-tab-label", "3D"));
+      }
       var tab = element("button", "bp-tab", String(index + 1));
+      tabs.push(tab);
       tab.type = "button";
       tab.title = exercise.title;
       tab.setAttribute("aria-label", "Exercise " + (index + 1) + ": " + exercise.title);
@@ -106,10 +145,13 @@
     });
 
     function drawTabs() {
-      Array.prototype.forEach.call(list.children, function (tab, index) {
+      tabs.forEach(function (tab, index) {
         tab.classList.toggle("bp-tab--current", index === current);
         tab.classList.toggle("bp-tab--done", Boolean(done[exercises[index].id]));
+        if (index === current) { tab.setAttribute("aria-current", "true"); } else { tab.removeAttribute("aria-current"); }
       });
+      var count = exercises.filter(function (exercise) { return done[exercise.id]; }).length;
+      solved.textContent = count + " of " + exercises.length + " solved";
     }
 
     function drawCode(activeLine) {
@@ -136,12 +178,50 @@
       });
     }
 
-    function drawBoard(marks, locked) {
+    function clearMarks() { marks = null; layerMarks = null; }
+
+    function keyOf(exercise, x, y, height) {
+      return exercise.view === "3d" ? x + "," + y + "," + height : x + "," + y;
+    }
+
+    /* Where a block is in the world: right, forward and up. */
+    function spotOf(exercise, key) {
+      var n = key.split(",").map(Number);
+      if (exercise.view === "3d") { return { r: n[0], f: n[1], u: n[2] }; }
+      if (exercise.view === "top") { return { r: n[0], f: n[1], u: exercise.fixed }; }
+      if (exercise.view === "front") { return { r: n[0], f: exercise.fixed, u: n[1] }; }
+      return { r: exercise.fixed, f: n[0], u: n[1] };
+    }
+
+    function drawLayers() {
+      var exercise = exercises[current];
+      layers.textContent = "";
+      layers.hidden = exercise.view !== "3d";
+      if (layers.hidden) { return; }
+      layers.appendChild(element("span", "bp-palette-label", "Height:"));
+      for (var height = exercise.layers[0]; height <= exercise.layers[1]; height += 1) {
+        (function (height) {
+          var count = Object.keys(placed).filter(function (key) { return Number(key.split(",")[2]) === height; }).length;
+          var choice = element("button", "bp-layer" + (height === layer ? " bp-layer--current" : ""), "up=" + height);
+          choice.type = "button";
+          if (count) { choice.appendChild(element("span", "bp-layer-count", String(count))); }
+          if (layerMarks) { choice.classList.add("bp-layer--" + layerMarks[height]); }
+          choice.setAttribute("aria-pressed", String(height === layer));
+          choice.setAttribute("aria-label", "Height " + height + ", " + count + " blocks placed");
+          choice.addEventListener("click", function () { layer = height; drawBoard(); });
+          layers.appendChild(choice);
+        })(height);
+      }
+    }
+
+    function drawBoard() {
       var exercise = exercises[current];
       var text = VIEW_TEXT[exercise.view];
       var x0 = exercise.across[0], x1 = exercise.across[1], y0 = exercise.upward[0], y1 = exercise.upward[1];
+      drawLayers();
       board.textContent = "";
       board.style.setProperty("--bp-columns", String(x1 - x0 + 1));
+      stage.classList.toggle("bp-stage--wide", x1 - x0 + 1 >= 8);   // no room beside a wide board
       var grid = element("div", "bp-grid");
       // The numbers along the top edge: the "across" axis.
       grid.appendChild(element("span", "bp-corner", text.upward));
@@ -149,36 +229,44 @@
       for (var y = y1; y >= y0; y -= 1) {
         grid.appendChild(element("span", "bp-axis bp-axis--side", String(y)));
         for (var x = x0; x <= x1; x += 1) {
-          grid.appendChild(cell(exercise, x, y, marks, locked));
+          grid.appendChild(cell(exercise, x, y));
         }
       }
       board.appendChild(grid);
       board.appendChild(element("p", "bp-across", text.across + " →"));
+      drawPicture();
     }
 
-    function cell(exercise, x, y, marks, locked) {
-      var key = x + "," + y;
-      var isPlayer = (exercise.view === "top" || exercise.view === "side") && x === 0 && y === 0;
+    function cell(exercise, x, y) {
+      var threeD = exercise.view === "3d";
+      var key = keyOf(exercise, x, y, layer);
+      // The player is 2 blocks tall, so in 3D it fills heights 0 and 1.
+      var isPlayer = x === 0 && y === 0 && (threeD ? layer < 2 : exercise.view !== "front");
       var node = element(isPlayer ? "span" : "button", "bp-cell");
       var words = VIEW_TEXT[exercise.view];
       if (isPlayer) {
         node.classList.add("bp-cell--player");
-        node.textContent = exercise.view === "top" ? "▲" : "▶";
+        node.textContent = exercise.view === "side" ? "▶" : "▲";
         node.title = "Your player stands here";
         return node;
       }
       node.type = "button";
-      if (exercise.view !== "top" && y === 0) { node.classList.add("bp-cell--ground"); }
+      if (!threeD && exercise.view !== "top" && y === 0) { node.classList.add("bp-cell--ground"); }
       if (placed[key]) { node.classList.add("bp-block", "bp-block--" + placed[key]); }
+      else if (threeD && layer > 0 && placed[keyOf(exercise, x, y, layer - 1)]) {
+        node.classList.add("bp-cell--below", "bp-block--" + placed[keyOf(exercise, x, y, layer - 1)]);
+      }
       if (marks && marks[key]) { node.classList.add("bp-cell--" + marks[key]); }
       node.setAttribute(
         "aria-label",
-        words.across + " " + x + ", " + words.upward + " " + y + ": " + (placed[key] ? BLOCK_NAMES[placed[key]] || placed[key] : "empty")
+        words.across + " " + x + ", " + words.upward + " " + y + (threeD ? ", up " + layer : "") + ": " +
+          (placed[key] ? BLOCK_NAMES[placed[key]] || placed[key] : "empty")
       );
-      node.disabled = Boolean(locked);
+      node.disabled = locked;
       node.addEventListener("click", function () {
         stopReplay();
         if (placed[key] === brush) { delete placed[key]; } else { placed[key] = brush; }
+        clearMarks();
         message.textContent = "";
         message.className = "bp-message";
         drawBoard();
@@ -186,12 +274,90 @@
       return node;
     }
 
+    /* The 3D picture: every placed block as a cube, seen from behind your left shoulder. */
+    function drawPicture() {
+      var exercise = exercises[current];
+      var HW = 20, HH = 10, CH = 21;
+      var threeD = exercise.view === "3d";
+      var range;                                   // the part of the world to show
+      if (threeD || exercise.view === "top") {
+        range = { r: exercise.across, f: exercise.upward, h: threeD ? exercise.layers[1] + 1 : exercise.fixed + 1 };
+      } else if (exercise.view === "front") {
+        range = { r: exercise.across, f: [0, exercise.fixed + 1], h: exercise.upward[1] + 1 };
+      } else {
+        range = { r: [-1, 1], f: exercise.across, h: exercise.upward[1] + 1 };
+      }
+      range.h = Math.max(range.h, 2);
+
+      function spin(r, f) {                        // turn a point around the player
+        for (var i = 0; i < turn; i += 1) { var old = r; r = -f; f = old; }
+        return [r, f];
+      }
+      function point(r, f, u) {
+        var p = spin(r, f);
+        return [(p[0] - p[1]) * HW, -(p[0] + p[1]) * HH - u * CH];
+      }
+      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      function join(points) {
+        return points.map(function (p) {
+          minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]);
+          return p[0].toFixed(1) + "," + p[1].toFixed(1);
+        }).join(" ");
+      }
+      function shape(points, fill, stroke, extra) {
+        return '<polygon points="' + join(points) + '" fill="' + fill + '" stroke="' + stroke + '" ' + (extra || "") + "/>";
+      }
+      /* A box: its top and the two sides that face you. */
+      function box(r, f, u, wide, tall, colours, stroke, strokeWidth) {
+        var a = spin(r, f), b = spin(r + wide, f + wide);
+        var r0 = Math.min(a[0], b[0]), f0 = Math.min(a[1], b[1]), r1 = r0 + wide, f1 = f0 + wide, u1 = u + tall;
+        function at(pr, pf, pu) { return [(pr - pf) * HW, -(pr + pf) * HH - pu * CH]; }
+        var extra = 'stroke-width="' + (strokeWidth || 0.8) + '" stroke-linejoin="round"';
+        return {
+          near: u - (r0 + f0),
+          svg: shape([at(r0, f0, u), at(r0, f1, u), at(r0, f1, u1), at(r0, f0, u1)], colours[1], stroke, extra) +
+               shape([at(r0, f0, u), at(r1, f0, u), at(r1, f0, u1), at(r0, f0, u1)], colours[2], stroke, extra) +
+               shape([at(r0, f0, u1), at(r1, f0, u1), at(r1, f1, u1), at(r0, f1, u1)], colours[0], stroke, extra)
+        };
+      }
+
+      var r0 = range.r[0], r1 = range.r[1] + 1, f0 = range.f[0], f1 = range.f[1] + 1;
+      var svg = shape([point(r0, f0, 0), point(r1, f0, 0), point(r1, f1, 0), point(r0, f1, 0)], "rgba(102,187,106,.22)", "rgba(102,187,106,.9)");
+      var lines = "";
+      for (var r = r0 + 1; r < r1; r += 1) { lines += '<polyline points="' + join([point(r, f0, 0), point(r, f1, 0)]) + '"/>'; }
+      for (var f = f0 + 1; f < f1; f += 1) { lines += '<polyline points="' + join([point(r0, f, 0), point(r1, f, 0)]) + '"/>'; }
+      svg += '<g fill="none" stroke="rgba(128,128,128,.4)" stroke-width="0.6">' + lines + "</g>";
+      // The arrow on the ground: forward.
+      svg += '<polyline points="' + join([point(0.5, 0.9, 0), point(0.5, 1.75, 0)]) + '" fill="none" stroke="#1e88e5" stroke-width="2.2"/>' +
+             shape([point(0.5, 2.05, 0), point(0.25, 1.65, 0), point(0.75, 1.65, 0)], "#1e88e5", "#1e88e5");
+      // Make room for the full height, also while nothing is built yet.
+      join([point(r0, f0, range.h), point(r1, f0, range.h), point(r1, f1, range.h), point(r0, f1, range.h)]);
+
+      var items = [box(0.25, 0.25, 0, 0.5, 1.8, CUBE.player, "rgba(0,0,0,.45)")];
+      Object.keys(placed).forEach(function (key) {
+        var spot = spotOf(exercise, key);
+        var mark = marks && marks[key];
+        var stroke = mark === "wrong" ? "#e53935" : mark === "right" ? "#2e7d32" : "rgba(0,0,0,.45)";
+        items.push(box(spot.r, spot.f, spot.u, 1, 1, CUBE[placed[key]] || CUBE.stone, stroke, mark ? 2.2 : 0.8));
+      });
+      items.sort(function (one, other) { return one.near - other.near; });
+      svg += items.map(function (item) { return item.svg; }).join("");
+      if (threeD) {
+        // The height you are placing blocks on right now.
+        svg += shape([point(r0, f0, layer), point(r1, f0, layer), point(r1, f1, layer), point(r0, f1, layer)],
+                     "rgba(255,193,7,.10)", "#ffb300", 'stroke-width="1.4" stroke-dasharray="4 3"');
+      }
+      var pad = 4;
+      scene.innerHTML = '<svg viewBox="' + [minX - pad, minY - pad, maxX - minX + 2 * pad, maxY - minY + 2 * pad].map(function (n) { return n.toFixed(1); }).join(" ") +
+        '" role="img" aria-label="3D picture of the ' + Object.keys(placed).length + ' blocks you placed">' + svg + "</svg>";
+    }
+
     function check() {
       stopReplay();
       var exercise = exercises[current];
       var answer = exercise.answer;
-      var marks = {};
       var right = 0, wrongKind = 0, extra = 0;
+      marks = {};
       Object.keys(placed).forEach(function (key) {
         if (answer[key] === placed[key]) { right += 1; marks[key] = "right"; }
         else if (answer[key]) { wrongKind += 1; marks[key] = "wrong"; }
@@ -199,7 +365,19 @@
       });
       var total = Object.keys(answer).length;
       var missing = total - right - wrongKind;
-      drawBoard(marks);
+      var badLayers = [];
+      if (exercise.view === "3d") {
+        layerMarks = {};
+        for (var height = exercise.layers[0]; height <= exercise.layers[1]; height += 1) {
+          var good = Object.keys(answer).concat(Object.keys(placed)).every(function (key) {
+            return Number(key.split(",")[2]) !== height || answer[key] === placed[key];
+          });
+          layerMarks[height] = good ? "right" : "wrong";
+          if (!good) { badLayers.push("up=" + height); }
+        }
+        if (badLayers.length && layerMarks[layer] === "right") { layer = Number(badLayers[0].slice(3)); }
+      }
+      drawBoard();
       if (right === total && !extra) {
         message.textContent = "Yes! All " + total + " blocks are exactly where the program puts them.";
         message.className = "bp-message bp-message--good";
@@ -213,7 +391,8 @@
       if (wrongKind) { parts.push(wrongKind + " with the wrong kind of block"); }
       if (extra) { parts.push(extra + " where the program places nothing"); }
       if (missing) { parts.push(missing + " still missing"); }
-      message.textContent = "Not yet: " + parts.join(", ") + ". Red blocks are wrong. Read the loop again, line by line.";
+      message.textContent = "Not yet: " + parts.join(", ") + ". Red blocks are wrong. " +
+        (badLayers.length ? "Look again at " + badLayers.join(", ") + "." : "Read the loop again, line by line.");
       message.className = "bp-message bp-message--try";
     }
 
@@ -222,6 +401,7 @@
       values.textContent = "";
       drawCode();
       checkButton.disabled = false;
+      locked = false;
     }
 
     /* Run the program slowly: one block per step, with the line and the variables shown. */
@@ -230,10 +410,13 @@
       var exercise = exercises[current];
       var index = 0;
       placed = {};
+      clearMarks();
+      layer = exercise.layers[0];
       message.textContent = "Watch: this is what the program does.";
       message.className = "bp-message";
       checkButton.disabled = true;
-      drawBoard(null, true);
+      locked = true;
+      drawBoard();
       var slow = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 900 : 550;
       timer = window.setInterval(function () {
         if (index >= exercise.steps.length) {
@@ -243,13 +426,14 @@
           return;
         }
         var step = exercise.steps[index];
-        placed[step.x + "," + step.y] = step.block;
+        if (exercise.view === "3d") { layer = step.z; }
+        placed[keyOf(exercise, step.x, step.y, step.z)] = step.block;
         drawCode(step.line);
         values.textContent = Object.keys(step.values).map(function (name) {
           var value = step.values[name];
           return name + " = " + (value === true ? "True" : value === false ? "False" : value);
         }).join("    ");
-        drawBoard(null, true);
+        drawBoard();
         index += 1;
       }, slow);
     }
@@ -258,7 +442,10 @@
       stopReplay();
       current = index;
       placed = {};
+      clearMarks();
       var exercise = exercises[current];
+      layer = exercise.layers[0];
+      turn = 0;
       title.textContent = (current + 1) + ". " + exercise.title;
       idea.textContent = "Python idea: " + exercise.idea;
       hint.textContent = "Hint: " + exercise.hint;

@@ -242,6 +242,98 @@ EXERCISES: list[dict[str, Any]] = [
         """,
         "hint": "The window is 3 wide and 2 high, in rows 1 and 2. Everything else is stone.",
     },
+    # ---- 3D: these build in all three directions. The page shows one height at a time.
+    {
+        "id": "3d-diagonal",
+        "title": "Up and away",
+        "idea": "one variable, three directions",
+        "view": "3d", "across": (-1, 4), "upward": (0, 5), "layers": (0, 3),
+        "code": """
+            for step in range(4):
+                spot = mc.position_ahead(step + 1, up=step, right=step)
+                mc.place_block(spot, block="glass")
+        """,
+        "hint": "Every height has exactly one block. Each one is one further ahead, one higher and one further right.",
+    },
+    {
+        "id": "3d-stairs",
+        "title": "Wide stairs",
+        "idea": "a loop inside a loop, going up",
+        "view": "3d", "across": (-2, 2), "upward": (0, 6), "layers": (0, 3),
+        "code": """
+            for step in range(4):
+                for side in range(-1, 2):
+                    spot = mc.position_ahead(step + 2, up=step, right=side)
+                    mc.place_block(spot, block="oak_planks")
+        """,
+        "hint": "Each stair is a row of 3 blocks: right = -1, 0, 1. Stair 0 is 2 ahead on the ground. Each next stair is one further and one higher.",
+    },
+    {
+        "id": "3d-striped-tower",
+        "title": "A striped tower",
+        "idea": "three loops and if",
+        "view": "3d", "across": (-2, 3), "upward": (0, 4), "layers": (0, 3),
+        "code": """
+            for height in range(4):
+                for forward in range(2, 4):
+                    for right in range(2):
+                        spot = mc.position_ahead(forward, up=height, right=right)
+                        if height % 2 == 0:
+                            mc.place_block(spot, block="stone")
+                        else:
+                            mc.place_block(spot, block="oak_planks")
+        """,
+        "hint": "Every height has the same 4 blocks: forward 2 and 3, right 0 and 1. Heights 0 and 2 are stone, heights 1 and 3 are planks.",
+    },
+    {
+        "id": "3d-platform",
+        "title": "A lookout",
+        "idea": "one loop after another",
+        "view": "3d", "across": (-2, 2), "upward": (0, 5), "layers": (0, 3),
+        "code": """
+            for height in range(3):
+                spot = mc.position_ahead(3, up=height)
+                mc.place_block(spot, block="cobblestone")
+
+            for forward in range(2, 5):
+                for right in range(-1, 2):
+                    spot = mc.position_ahead(forward, up=3, right=right)
+                    mc.place_block(spot, block="oak_planks")
+        """,
+        "hint": "First a pillar: 3 blocks on top of each other, 3 steps ahead. Then a 3 by 3 floor at up=3, right on top of the pillar.",
+    },
+    {
+        "id": "3d-house",
+        "title": "A house with a door",
+        "idea": "and, or, not in three directions",
+        "view": "3d", "across": (-2, 2), "upward": (0, 5), "layers": (0, 2),
+        "code": """
+            for height in range(3):
+                for forward in range(2, 5):
+                    for right in range(-1, 2):
+                        is_wall = forward == 2 or forward == 4 or abs(right) == 1
+                        is_door = forward == 2 and right == 0 and height < 2
+                        if is_wall and not is_door:
+                            spot = mc.position_ahead(forward, up=height, right=right)
+                            mc.place_block(spot, block="stone")
+        """,
+        "hint": "Every height is a ring of 8 blocks around an empty middle. On heights 0 and 1, the block right in front of you is left out: that is the door.",
+    },
+    {
+        "id": "3d-pyramid",
+        "title": "A real pyramid",
+        "idea": "the inner loops use the outer variable",
+        "view": "3d", "across": (-3, 3), "upward": (0, 6), "layers": (0, 2),
+        "code": """
+            for height in range(3):
+                size = 2 - height
+                for forward in range(-size, size + 1):
+                    for right in range(-size, size + 1):
+                        spot = mc.position_ahead(4 + forward, up=height, right=right)
+                        mc.place_block(spot, block="gold_block")
+        """,
+        "hint": "size is 2, then 1, then 0. So the squares are 5 by 5, 3 by 3 and 1 by 1. The middle is always 4 steps ahead.",
+    },
 ]
 
 
@@ -270,21 +362,37 @@ def solve(exercise: dict[str, Any]) -> dict[str, Any]:
     code = textwrap.dedent(exercise["code"]).strip("\n")
     pretend = PretendMinecraft()
     exec(compile(code, exercise["id"], "exec"), {"mc": pretend, "__name__": "__practice__"})
-    across_name, upward_name, fixed_name = VIEWS[exercise["view"]]
+    three_d = exercise["view"] == "3d"
+    across_name, upward_name, fixed_name = ("right", "forward", "") if three_d else VIEWS[exercise["view"]]
     (left, right), (bottom, top) = exercise["across"], exercise["upward"]
+    low, high = exercise.get("layers", (0, 0))
     steps = []
     answer: dict[str, str] = {}
-    fixed = {placed[fixed_name] for placed in pretend.placed}
+    fixed = {0} if three_d else {placed[fixed_name] for placed in pretend.placed}
     if len(fixed) != 1:
         raise ValueError(f"{exercise['id']}: all blocks must share one '{fixed_name}' value for this view")
     for placed in pretend.placed:
         x, y = placed[across_name], placed[upward_name]
         if not (left <= x <= right and bottom <= y <= top):
             raise ValueError(f"{exercise['id']}: block at {x}, {y} is outside the grid")
-        answer[f"{x},{y}"] = placed["block"]
-        steps.append({"x": x, "y": y, "block": placed["block"], "line": placed["line"], "values": placed["values"]})
+        step = {"x": x, "y": y, "block": placed["block"], "line": placed["line"], "values": placed["values"]}
+        key = f"{x},{y}"
+        if three_d:
+            z = placed["up"]
+            if not low <= z <= high:
+                raise ValueError(f"{exercise['id']}: block at height {z} is outside the layers")
+            if (x, y) == (0, 0) and z < 2:
+                raise ValueError(f"{exercise['id']}: a block is placed inside the player")
+            step["z"] = z
+            key = f"{x},{y},{z}"
+        if key in answer:
+            raise ValueError(f"{exercise['id']}: two blocks are placed at {key}")
+        answer[key] = placed["block"]
+        steps.append(step)
     if not answer:
         raise ValueError(f"{exercise['id']}: the program places no blocks")
+    if three_d and {int(key.split(",")[2]) for key in answer} != set(range(low, high + 1)):
+        raise ValueError(f"{exercise['id']}: every layer needs at least one block")
     return {
         "id": exercise["id"],
         "title": exercise["title"],
@@ -292,6 +400,7 @@ def solve(exercise: dict[str, Any]) -> dict[str, Any]:
         "view": exercise["view"],
         "across": [left, right],
         "upward": [bottom, top],
+        "layers": [low, high],
         "fixed": fixed.pop(),
         "code": "from minecraft_remote.easy import mc\n\n" + code,
         "code_offset": 2,          # lines added in front of the program

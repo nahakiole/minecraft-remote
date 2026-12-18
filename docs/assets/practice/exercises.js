@@ -13,6 +13,10 @@ window.BLOCK_PRACTICE = [
    0,
    6
   ],
+  "layers": [
+   0,
+   0
+  ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nfor step in range(4):\n    spot = mc.position_ahead(step + 1)\n    mc.place_block(spot, block=\"stone\")",
   "code_offset": 2,
@@ -78,6 +82,10 @@ window.BLOCK_PRACTICE = [
    0,
    7
   ],
+  "layers": [
+   0,
+   0
+  ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nfor step in range(3, 6):\n    spot = mc.position_ahead(step)\n    mc.place_block(spot, block=\"stone\")",
   "code_offset": 2,
@@ -132,6 +140,10 @@ window.BLOCK_PRACTICE = [
   "upward": [
    0,
    8
+  ],
+  "layers": [
+   0,
+   0
   ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nfor step in range(1, 8, 2):\n    spot = mc.position_ahead(step)\n    mc.place_block(spot, block=\"oak_planks\")",
@@ -197,6 +209,10 @@ window.BLOCK_PRACTICE = [
   "upward": [
    0,
    5
+  ],
+  "layers": [
+   0,
+   0
   ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nfor side in range(-2, 3):\n    spot = mc.position_ahead(2, right=side)\n    mc.place_block(spot, block=\"stone\")",
@@ -273,6 +289,10 @@ window.BLOCK_PRACTICE = [
    0,
    6
   ],
+  "layers": [
+   0,
+   0
+  ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nfor height in range(5):\n    spot = mc.position_ahead(2, up=height)\n    mc.place_block(spot, block=\"cobblestone\")",
   "code_offset": 2,
@@ -347,6 +367,10 @@ window.BLOCK_PRACTICE = [
   "upward": [
    0,
    6
+  ],
+  "layers": [
+   0,
+   0
   ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nfor step in range(5):\n    spot = mc.position_ahead(step + 1, right=step)\n    mc.place_block(spot, block=\"glass\")",
@@ -423,6 +447,10 @@ window.BLOCK_PRACTICE = [
    0,
    5
   ],
+  "layers": [
+   0,
+   0
+  ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nfor step in range(4):\n    spot = mc.position_ahead(step + 2, up=step)\n    mc.place_block(spot, block=\"oak_planks\")",
   "code_offset": 2,
@@ -487,6 +515,10 @@ window.BLOCK_PRACTICE = [
   "upward": [
    0,
    6
+  ],
+  "layers": [
+   0,
+   0
   ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nfor forward in range(1, 4):\n    for right in range(-1, 3):\n        spot = mc.position_ahead(forward, right=right)\n        mc.place_block(spot, block=\"oak_planks\")",
@@ -644,6 +676,10 @@ window.BLOCK_PRACTICE = [
   "upward": [
    0,
    5
+  ],
+  "layers": [
+   0,
+   0
   ],
   "fixed": 3,
   "code": "from minecraft_remote.easy import mc\n\nfor row in range(3):\n    for column in range(-2, 3):\n        spot = mc.position_ahead(3, up=row, right=column)\n        mc.place_block(spot, block=\"stone\")",
@@ -834,6 +870,10 @@ window.BLOCK_PRACTICE = [
   "upward": [
    0,
    4
+  ],
+  "layers": [
+   0,
+   0
   ],
   "fixed": 3,
   "code": "from minecraft_remote.easy import mc\n\nfor column in range(6):\n    for row in range(3):\n        spot = mc.position_ahead(3, up=row, right=column)\n        if column % 2 == 0:\n            mc.place_block(spot, block=\"stone\")\n        else:\n            mc.place_block(spot, block=\"oak_planks\")",
@@ -1059,6 +1099,10 @@ window.BLOCK_PRACTICE = [
    0,
    5
   ],
+  "layers": [
+   0,
+   0
+  ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nfor forward in range(1, 5):\n    for right in range(4):\n        if (forward + right) % 2 == 0:\n            spot = mc.position_ahead(forward, right=right)\n            mc.place_block(spot, block=\"stone\")",
   "code_offset": 2,
@@ -1171,6 +1215,10 @@ window.BLOCK_PRACTICE = [
   "upward": [
    0,
    6
+  ],
+  "layers": [
+   0,
+   0
   ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nfor forward in range(1, 6):\n    for right in range(-2, 3):\n        on_the_edge = forward == 1 or forward == 5 or abs(right) == 2\n        is_the_gate = forward == 1 and right == 0\n        if on_the_edge and not is_the_gate:\n            spot = mc.position_ahead(forward, right=right)\n            mc.place_block(spot, block=\"cobblestone\")",
@@ -1392,6 +1440,10 @@ window.BLOCK_PRACTICE = [
    0,
    5
   ],
+  "layers": [
+   0,
+   0
+  ],
   "fixed": 3,
   "code": "from minecraft_remote.easy import mc\n\nfor row in range(4):\n    for column in range(4 - row):\n        spot = mc.position_ahead(3, up=row, right=column)\n        mc.place_block(spot, block=\"stone\")",
   "code_offset": 2,
@@ -1526,6 +1578,10 @@ window.BLOCK_PRACTICE = [
   "upward": [
    0,
    5
+  ],
+  "layers": [
+   0,
+   0
   ],
   "fixed": 3,
   "code": "from minecraft_remote.easy import mc\n\nfor row in range(4):\n    for column in range(-3 + row, 4 - row):\n        spot = mc.position_ahead(3, up=row, right=column)\n        mc.place_block(spot, block=\"gold_block\")",
@@ -1728,6 +1784,10 @@ window.BLOCK_PRACTICE = [
    0,
    9
   ],
+  "layers": [
+   0,
+   0
+  ],
   "fixed": 0,
   "code": "from minecraft_remote.easy import mc\n\nstep = 1\nwhile step <= 8:\n    spot = mc.position_ahead(step)\n    mc.place_block(spot, block=\"glass\")\n    step = step * 2",
   "code_offset": 2,
@@ -1792,6 +1852,10 @@ window.BLOCK_PRACTICE = [
   "upward": [
    0,
    5
+  ],
+  "layers": [
+   0,
+   0
   ],
   "fixed": 3,
   "code": "from minecraft_remote.easy import mc\n\nfor row in range(4):\n    for column in range(-2, 3):\n        spot = mc.position_ahead(3, up=row, right=column)\n        is_window = row in (1, 2) and column in (-1, 0, 1)\n        if is_window:\n            mc.place_block(spot, block=\"glass\")\n        else:\n            mc.place_block(spot, block=\"stone\")",
@@ -2043,6 +2107,1548 @@ window.BLOCK_PRACTICE = [
      "column": 2,
      "is_window": false
     }
+   }
+  ]
+ },
+ {
+  "id": "3d-diagonal",
+  "title": "Up and away",
+  "idea": "one variable, three directions",
+  "view": "3d",
+  "across": [
+   -1,
+   4
+  ],
+  "upward": [
+   0,
+   5
+  ],
+  "layers": [
+   0,
+   3
+  ],
+  "fixed": 0,
+  "code": "from minecraft_remote.easy import mc\n\nfor step in range(4):\n    spot = mc.position_ahead(step + 1, up=step, right=step)\n    mc.place_block(spot, block=\"glass\")",
+  "code_offset": 2,
+  "hint": "Every height has exactly one block. Each one is one further ahead, one higher and one further right.",
+  "blocks": [
+   "glass"
+  ],
+  "answer": {
+   "0,1,0": "glass",
+   "1,2,1": "glass",
+   "2,3,2": "glass",
+   "3,4,3": "glass"
+  },
+  "steps": [
+   {
+    "x": 0,
+    "y": 1,
+    "block": "glass",
+    "line": 3,
+    "values": {
+     "step": 0
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "glass",
+    "line": 3,
+    "values": {
+     "step": 1
+    },
+    "z": 1
+   },
+   {
+    "x": 2,
+    "y": 3,
+    "block": "glass",
+    "line": 3,
+    "values": {
+     "step": 2
+    },
+    "z": 2
+   },
+   {
+    "x": 3,
+    "y": 4,
+    "block": "glass",
+    "line": 3,
+    "values": {
+     "step": 3
+    },
+    "z": 3
+   }
+  ]
+ },
+ {
+  "id": "3d-stairs",
+  "title": "Wide stairs",
+  "idea": "a loop inside a loop, going up",
+  "view": "3d",
+  "across": [
+   -2,
+   2
+  ],
+  "upward": [
+   0,
+   6
+  ],
+  "layers": [
+   0,
+   3
+  ],
+  "fixed": 0,
+  "code": "from minecraft_remote.easy import mc\n\nfor step in range(4):\n    for side in range(-1, 2):\n        spot = mc.position_ahead(step + 2, up=step, right=side)\n        mc.place_block(spot, block=\"oak_planks\")",
+  "code_offset": 2,
+  "hint": "Each stair is a row of 3 blocks: right = -1, 0, 1. Stair 0 is 2 ahead on the ground. Each next stair is one further and one higher.",
+  "blocks": [
+   "oak_planks"
+  ],
+  "answer": {
+   "-1,2,0": "oak_planks",
+   "0,2,0": "oak_planks",
+   "1,2,0": "oak_planks",
+   "-1,3,1": "oak_planks",
+   "0,3,1": "oak_planks",
+   "1,3,1": "oak_planks",
+   "-1,4,2": "oak_planks",
+   "0,4,2": "oak_planks",
+   "1,4,2": "oak_planks",
+   "-1,5,3": "oak_planks",
+   "0,5,3": "oak_planks",
+   "1,5,3": "oak_planks"
+  },
+  "steps": [
+   {
+    "x": -1,
+    "y": 2,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 0,
+     "side": -1
+    },
+    "z": 0
+   },
+   {
+    "x": 0,
+    "y": 2,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 0,
+     "side": 0
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 0,
+     "side": 1
+    },
+    "z": 0
+   },
+   {
+    "x": -1,
+    "y": 3,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 1,
+     "side": -1
+    },
+    "z": 1
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 1,
+     "side": 0
+    },
+    "z": 1
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 1,
+     "side": 1
+    },
+    "z": 1
+   },
+   {
+    "x": -1,
+    "y": 4,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 2,
+     "side": -1
+    },
+    "z": 2
+   },
+   {
+    "x": 0,
+    "y": 4,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 2,
+     "side": 0
+    },
+    "z": 2
+   },
+   {
+    "x": 1,
+    "y": 4,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 2,
+     "side": 1
+    },
+    "z": 2
+   },
+   {
+    "x": -1,
+    "y": 5,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 3,
+     "side": -1
+    },
+    "z": 3
+   },
+   {
+    "x": 0,
+    "y": 5,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 3,
+     "side": 0
+    },
+    "z": 3
+   },
+   {
+    "x": 1,
+    "y": 5,
+    "block": "oak_planks",
+    "line": 4,
+    "values": {
+     "step": 3,
+     "side": 1
+    },
+    "z": 3
+   }
+  ]
+ },
+ {
+  "id": "3d-striped-tower",
+  "title": "A striped tower",
+  "idea": "three loops and if",
+  "view": "3d",
+  "across": [
+   -2,
+   3
+  ],
+  "upward": [
+   0,
+   4
+  ],
+  "layers": [
+   0,
+   3
+  ],
+  "fixed": 0,
+  "code": "from minecraft_remote.easy import mc\n\nfor height in range(4):\n    for forward in range(2, 4):\n        for right in range(2):\n            spot = mc.position_ahead(forward, up=height, right=right)\n            if height % 2 == 0:\n                mc.place_block(spot, block=\"stone\")\n            else:\n                mc.place_block(spot, block=\"oak_planks\")",
+  "code_offset": 2,
+  "hint": "Every height has the same 4 blocks: forward 2 and 3, right 0 and 1. Heights 0 and 2 are stone, heights 1 and 3 are planks.",
+  "blocks": [
+   "oak_planks",
+   "stone"
+  ],
+  "answer": {
+   "0,2,0": "stone",
+   "1,2,0": "stone",
+   "0,3,0": "stone",
+   "1,3,0": "stone",
+   "0,2,1": "oak_planks",
+   "1,2,1": "oak_planks",
+   "0,3,1": "oak_planks",
+   "1,3,1": "oak_planks",
+   "0,2,2": "stone",
+   "1,2,2": "stone",
+   "0,3,2": "stone",
+   "1,3,2": "stone",
+   "0,2,3": "oak_planks",
+   "1,2,3": "oak_planks",
+   "0,3,3": "oak_planks",
+   "1,3,3": "oak_planks"
+  },
+  "steps": [
+   {
+    "x": 0,
+    "y": 2,
+    "block": "stone",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "forward": 2,
+     "right": 0
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "stone",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "forward": 2,
+     "right": 1
+    },
+    "z": 0
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "block": "stone",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "forward": 3,
+     "right": 0
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "stone",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "forward": 3,
+     "right": 1
+    },
+    "z": 0
+   },
+   {
+    "x": 0,
+    "y": 2,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 2,
+     "right": 0
+    },
+    "z": 1
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 2,
+     "right": 1
+    },
+    "z": 1
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 3,
+     "right": 0
+    },
+    "z": 1
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 3,
+     "right": 1
+    },
+    "z": 1
+   },
+   {
+    "x": 0,
+    "y": 2,
+    "block": "stone",
+    "line": 6,
+    "values": {
+     "height": 2,
+     "forward": 2,
+     "right": 0
+    },
+    "z": 2
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "stone",
+    "line": 6,
+    "values": {
+     "height": 2,
+     "forward": 2,
+     "right": 1
+    },
+    "z": 2
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "block": "stone",
+    "line": 6,
+    "values": {
+     "height": 2,
+     "forward": 3,
+     "right": 0
+    },
+    "z": 2
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "stone",
+    "line": 6,
+    "values": {
+     "height": 2,
+     "forward": 3,
+     "right": 1
+    },
+    "z": 2
+   },
+   {
+    "x": 0,
+    "y": 2,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 3,
+     "forward": 2,
+     "right": 0
+    },
+    "z": 3
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 3,
+     "forward": 2,
+     "right": 1
+    },
+    "z": 3
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 3,
+     "forward": 3,
+     "right": 0
+    },
+    "z": 3
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 3,
+     "forward": 3,
+     "right": 1
+    },
+    "z": 3
+   }
+  ]
+ },
+ {
+  "id": "3d-platform",
+  "title": "A lookout",
+  "idea": "one loop after another",
+  "view": "3d",
+  "across": [
+   -2,
+   2
+  ],
+  "upward": [
+   0,
+   5
+  ],
+  "layers": [
+   0,
+   3
+  ],
+  "fixed": 0,
+  "code": "from minecraft_remote.easy import mc\n\nfor height in range(3):\n    spot = mc.position_ahead(3, up=height)\n    mc.place_block(spot, block=\"cobblestone\")\n\nfor forward in range(2, 5):\n    for right in range(-1, 2):\n        spot = mc.position_ahead(forward, up=3, right=right)\n        mc.place_block(spot, block=\"oak_planks\")",
+  "code_offset": 2,
+  "hint": "First a pillar: 3 blocks on top of each other, 3 steps ahead. Then a 3 by 3 floor at up=3, right on top of the pillar.",
+  "blocks": [
+   "cobblestone",
+   "oak_planks"
+  ],
+  "answer": {
+   "0,3,0": "cobblestone",
+   "0,3,1": "cobblestone",
+   "0,3,2": "cobblestone",
+   "-1,2,3": "oak_planks",
+   "0,2,3": "oak_planks",
+   "1,2,3": "oak_planks",
+   "-1,3,3": "oak_planks",
+   "0,3,3": "oak_planks",
+   "1,3,3": "oak_planks",
+   "-1,4,3": "oak_planks",
+   "0,4,3": "oak_planks",
+   "1,4,3": "oak_planks"
+  },
+  "steps": [
+   {
+    "x": 0,
+    "y": 3,
+    "block": "cobblestone",
+    "line": 3,
+    "values": {
+     "height": 0
+    },
+    "z": 0
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "block": "cobblestone",
+    "line": 3,
+    "values": {
+     "height": 1
+    },
+    "z": 1
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "block": "cobblestone",
+    "line": 3,
+    "values": {
+     "height": 2
+    },
+    "z": 2
+   },
+   {
+    "x": -1,
+    "y": 2,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 2,
+     "right": -1
+    },
+    "z": 3
+   },
+   {
+    "x": 0,
+    "y": 2,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 2,
+     "right": 0
+    },
+    "z": 3
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 2,
+     "right": 1
+    },
+    "z": 3
+   },
+   {
+    "x": -1,
+    "y": 3,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 3,
+     "right": -1
+    },
+    "z": 3
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 3,
+     "right": 0
+    },
+    "z": 3
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 3,
+     "right": 1
+    },
+    "z": 3
+   },
+   {
+    "x": -1,
+    "y": 4,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 4,
+     "right": -1
+    },
+    "z": 3
+   },
+   {
+    "x": 0,
+    "y": 4,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 4,
+     "right": 0
+    },
+    "z": 3
+   },
+   {
+    "x": 1,
+    "y": 4,
+    "block": "oak_planks",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 4,
+     "right": 1
+    },
+    "z": 3
+   }
+  ]
+ },
+ {
+  "id": "3d-house",
+  "title": "A house with a door",
+  "idea": "and, or, not in three directions",
+  "view": "3d",
+  "across": [
+   -2,
+   2
+  ],
+  "upward": [
+   0,
+   5
+  ],
+  "layers": [
+   0,
+   2
+  ],
+  "fixed": 0,
+  "code": "from minecraft_remote.easy import mc\n\nfor height in range(3):\n    for forward in range(2, 5):\n        for right in range(-1, 2):\n            is_wall = forward == 2 or forward == 4 or abs(right) == 1\n            is_door = forward == 2 and right == 0 and height < 2\n            if is_wall and not is_door:\n                spot = mc.position_ahead(forward, up=height, right=right)\n                mc.place_block(spot, block=\"stone\")",
+  "code_offset": 2,
+  "hint": "Every height is a ring of 8 blocks around an empty middle. On heights 0 and 1, the block right in front of you is left out: that is the door.",
+  "blocks": [
+   "stone"
+  ],
+  "answer": {
+   "-1,2,0": "stone",
+   "1,2,0": "stone",
+   "-1,3,0": "stone",
+   "1,3,0": "stone",
+   "-1,4,0": "stone",
+   "0,4,0": "stone",
+   "1,4,0": "stone",
+   "-1,2,1": "stone",
+   "1,2,1": "stone",
+   "-1,3,1": "stone",
+   "1,3,1": "stone",
+   "-1,4,1": "stone",
+   "0,4,1": "stone",
+   "1,4,1": "stone",
+   "-1,2,2": "stone",
+   "0,2,2": "stone",
+   "1,2,2": "stone",
+   "-1,3,2": "stone",
+   "1,3,2": "stone",
+   "-1,4,2": "stone",
+   "0,4,2": "stone",
+   "1,4,2": "stone"
+  },
+  "steps": [
+   {
+    "x": -1,
+    "y": 2,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 0,
+     "forward": 2,
+     "right": -1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 0,
+     "forward": 2,
+     "right": 1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 0
+   },
+   {
+    "x": -1,
+    "y": 3,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 0,
+     "forward": 3,
+     "right": -1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 0,
+     "forward": 3,
+     "right": 1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 0
+   },
+   {
+    "x": -1,
+    "y": 4,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 0,
+     "forward": 4,
+     "right": -1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 0
+   },
+   {
+    "x": 0,
+    "y": 4,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 0,
+     "forward": 4,
+     "right": 0,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 4,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 0,
+     "forward": 4,
+     "right": 1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 0
+   },
+   {
+    "x": -1,
+    "y": 2,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 2,
+     "right": -1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 1
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 2,
+     "right": 1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 1
+   },
+   {
+    "x": -1,
+    "y": 3,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 3,
+     "right": -1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 1
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 3,
+     "right": 1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 1
+   },
+   {
+    "x": -1,
+    "y": 4,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 4,
+     "right": -1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 1
+   },
+   {
+    "x": 0,
+    "y": 4,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 4,
+     "right": 0,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 1
+   },
+   {
+    "x": 1,
+    "y": 4,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 1,
+     "forward": 4,
+     "right": 1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 1
+   },
+   {
+    "x": -1,
+    "y": 2,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 2,
+     "right": -1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 2
+   },
+   {
+    "x": 0,
+    "y": 2,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 2,
+     "right": 0,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 2
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 2,
+     "right": 1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 2
+   },
+   {
+    "x": -1,
+    "y": 3,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 3,
+     "right": -1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 2
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 3,
+     "right": 1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 2
+   },
+   {
+    "x": -1,
+    "y": 4,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 4,
+     "right": -1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 2
+   },
+   {
+    "x": 0,
+    "y": 4,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 4,
+     "right": 0,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 2
+   },
+   {
+    "x": 1,
+    "y": 4,
+    "block": "stone",
+    "line": 8,
+    "values": {
+     "height": 2,
+     "forward": 4,
+     "right": 1,
+     "is_wall": true,
+     "is_door": false
+    },
+    "z": 2
+   }
+  ]
+ },
+ {
+  "id": "3d-pyramid",
+  "title": "A real pyramid",
+  "idea": "the inner loops use the outer variable",
+  "view": "3d",
+  "across": [
+   -3,
+   3
+  ],
+  "upward": [
+   0,
+   6
+  ],
+  "layers": [
+   0,
+   2
+  ],
+  "fixed": 0,
+  "code": "from minecraft_remote.easy import mc\n\nfor height in range(3):\n    size = 2 - height\n    for forward in range(-size, size + 1):\n        for right in range(-size, size + 1):\n            spot = mc.position_ahead(4 + forward, up=height, right=right)\n            mc.place_block(spot, block=\"gold_block\")",
+  "code_offset": 2,
+  "hint": "size is 2, then 1, then 0. So the squares are 5 by 5, 3 by 3 and 1 by 1. The middle is always 4 steps ahead.",
+  "blocks": [
+   "gold_block"
+  ],
+  "answer": {
+   "-2,2,0": "gold_block",
+   "-1,2,0": "gold_block",
+   "0,2,0": "gold_block",
+   "1,2,0": "gold_block",
+   "2,2,0": "gold_block",
+   "-2,3,0": "gold_block",
+   "-1,3,0": "gold_block",
+   "0,3,0": "gold_block",
+   "1,3,0": "gold_block",
+   "2,3,0": "gold_block",
+   "-2,4,0": "gold_block",
+   "-1,4,0": "gold_block",
+   "0,4,0": "gold_block",
+   "1,4,0": "gold_block",
+   "2,4,0": "gold_block",
+   "-2,5,0": "gold_block",
+   "-1,5,0": "gold_block",
+   "0,5,0": "gold_block",
+   "1,5,0": "gold_block",
+   "2,5,0": "gold_block",
+   "-2,6,0": "gold_block",
+   "-1,6,0": "gold_block",
+   "0,6,0": "gold_block",
+   "1,6,0": "gold_block",
+   "2,6,0": "gold_block",
+   "-1,3,1": "gold_block",
+   "0,3,1": "gold_block",
+   "1,3,1": "gold_block",
+   "-1,4,1": "gold_block",
+   "0,4,1": "gold_block",
+   "1,4,1": "gold_block",
+   "-1,5,1": "gold_block",
+   "0,5,1": "gold_block",
+   "1,5,1": "gold_block",
+   "0,4,2": "gold_block"
+  },
+  "steps": [
+   {
+    "x": -2,
+    "y": 2,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": -2,
+     "right": -2
+    },
+    "z": 0
+   },
+   {
+    "x": -1,
+    "y": 2,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": -2,
+     "right": -1
+    },
+    "z": 0
+   },
+   {
+    "x": 0,
+    "y": 2,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": -2,
+     "right": 0
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": -2,
+     "right": 1
+    },
+    "z": 0
+   },
+   {
+    "x": 2,
+    "y": 2,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": -2,
+     "right": 2
+    },
+    "z": 0
+   },
+   {
+    "x": -2,
+    "y": 3,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": -1,
+     "right": -2
+    },
+    "z": 0
+   },
+   {
+    "x": -1,
+    "y": 3,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": -1,
+     "right": -1
+    },
+    "z": 0
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": -1,
+     "right": 0
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": -1,
+     "right": 1
+    },
+    "z": 0
+   },
+   {
+    "x": 2,
+    "y": 3,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": -1,
+     "right": 2
+    },
+    "z": 0
+   },
+   {
+    "x": -2,
+    "y": 4,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 0,
+     "right": -2
+    },
+    "z": 0
+   },
+   {
+    "x": -1,
+    "y": 4,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 0,
+     "right": -1
+    },
+    "z": 0
+   },
+   {
+    "x": 0,
+    "y": 4,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 0,
+     "right": 0
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 4,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 0,
+     "right": 1
+    },
+    "z": 0
+   },
+   {
+    "x": 2,
+    "y": 4,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 0,
+     "right": 2
+    },
+    "z": 0
+   },
+   {
+    "x": -2,
+    "y": 5,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 1,
+     "right": -2
+    },
+    "z": 0
+   },
+   {
+    "x": -1,
+    "y": 5,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 1,
+     "right": -1
+    },
+    "z": 0
+   },
+   {
+    "x": 0,
+    "y": 5,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 1,
+     "right": 0
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 5,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 1,
+     "right": 1
+    },
+    "z": 0
+   },
+   {
+    "x": 2,
+    "y": 5,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 1,
+     "right": 2
+    },
+    "z": 0
+   },
+   {
+    "x": -2,
+    "y": 6,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 2,
+     "right": -2
+    },
+    "z": 0
+   },
+   {
+    "x": -1,
+    "y": 6,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 2,
+     "right": -1
+    },
+    "z": 0
+   },
+   {
+    "x": 0,
+    "y": 6,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 2,
+     "right": 0
+    },
+    "z": 0
+   },
+   {
+    "x": 1,
+    "y": 6,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 2,
+     "right": 1
+    },
+    "z": 0
+   },
+   {
+    "x": 2,
+    "y": 6,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 0,
+     "size": 2,
+     "forward": 2,
+     "right": 2
+    },
+    "z": 0
+   },
+   {
+    "x": -1,
+    "y": 3,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 1,
+     "size": 1,
+     "forward": -1,
+     "right": -1
+    },
+    "z": 1
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 1,
+     "size": 1,
+     "forward": -1,
+     "right": 0
+    },
+    "z": 1
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 1,
+     "size": 1,
+     "forward": -1,
+     "right": 1
+    },
+    "z": 1
+   },
+   {
+    "x": -1,
+    "y": 4,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 1,
+     "size": 1,
+     "forward": 0,
+     "right": -1
+    },
+    "z": 1
+   },
+   {
+    "x": 0,
+    "y": 4,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 1,
+     "size": 1,
+     "forward": 0,
+     "right": 0
+    },
+    "z": 1
+   },
+   {
+    "x": 1,
+    "y": 4,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 1,
+     "size": 1,
+     "forward": 0,
+     "right": 1
+    },
+    "z": 1
+   },
+   {
+    "x": -1,
+    "y": 5,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 1,
+     "size": 1,
+     "forward": 1,
+     "right": -1
+    },
+    "z": 1
+   },
+   {
+    "x": 0,
+    "y": 5,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 1,
+     "size": 1,
+     "forward": 1,
+     "right": 0
+    },
+    "z": 1
+   },
+   {
+    "x": 1,
+    "y": 5,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 1,
+     "size": 1,
+     "forward": 1,
+     "right": 1
+    },
+    "z": 1
+   },
+   {
+    "x": 0,
+    "y": 4,
+    "block": "gold_block",
+    "line": 6,
+    "values": {
+     "height": 2,
+     "size": 0,
+     "forward": 0,
+     "right": 0
+    },
+    "z": 2
    }
   ]
  }
