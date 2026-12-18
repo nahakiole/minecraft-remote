@@ -58,6 +58,7 @@ plugins:
 markdown_extensions:
   - admonition
   - attr_list
+  - md_in_html
   - pymdownx.details
   - pymdownx.highlight:
       anchor_linenums: true
@@ -85,9 +86,7 @@ nav:
           - 8. Build a wall: tutorials/08-build-a-wall.md
           - 9. What do I have?: tutorials/09-what-do-i-have.md
           - 10. Your own ideas: tutorials/10-your-own-ideas.md
-  - Practice:
-      - "Speed quiz: warm up your Python": tutorials/quiz.md
-      - "Predict the blocks": tutorials/practice.md
+  - Practice: tutorials/practice.md
   - Things to try:
       - Challenges: tutorials/challenges.md
       - Escape the maze: tutorials/maze.md
@@ -131,7 +130,9 @@ nav:
 
 extra_css:
   - assets/css/home.css
+  - assets/css/menu-icons.css
   - assets/css/block-practice.css
+  - assets/css/code-practice.css
   - assets/css/print-cheat-sheet.css
   - assets/css/python-quiz.css
   - assets/css/name-lists.css
@@ -139,6 +140,9 @@ extra_css:
 extra_javascript:
   - assets/practice/exercises.js
   - assets/js/block-practice.js
+  - assets/practice/code-exercises.js
+  - assets/js/code-practice.js
+  - assets/js/practice-switch.js
   - assets/quiz/questions.js
   - assets/js/python-quiz.js
   - assets/js/name-lists.js

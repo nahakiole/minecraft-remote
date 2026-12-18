@@ -95,4 +95,4 @@ Stuck? `playground/maze_solution.py` has one solution. Try it yourself first!
 The escape program uses everything from the first lessons at once: a `while`
 loop that runs until a goal is reached, `if`, `elif` and `else` to decide, and
 `not` to turn a question around. Warm up with the
-[speed quiz](quiz.md) and [Practice: predict the blocks](practice.md).
+[speed quiz](practice.md#quiz) and [Predict the blocks](practice.md#predict).

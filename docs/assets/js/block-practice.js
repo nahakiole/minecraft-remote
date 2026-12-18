@@ -10,7 +10,7 @@
   };
   var VIEW_TEXT = {
     top: { name: "Seen from above", across: "right", upward: "forward",
-           help: "You look down on the ground. Your player is the arrow and looks toward the top of the picture." },
+           help: "You look down on the ground. The little figure is your player. Its white tip points where it looks: toward the top of the picture." },
     front: { name: "Seen from where you stand", across: "right", upward: "up",
              help: "You look at the wall in front of you. The bottom row stands on the ground." },
     side: { name: "Seen from the side", across: "forward", upward: "up",
@@ -89,6 +89,8 @@
     var marks = null;         // what the last check said about each block
     var layerMarks = null;    // what the last check said about each height
     var locked = false;       // true while the replay runs
+    var pointed = null;       // the square under the mouse: it lights up in the 3D picture
+    var yaw = 0;              // how far the mouse turns the 3D picture, in radians
     var tilt = 0;             // how far the 3D picture leans: -1 (flat) to 1 (from above)
     var live = null;          // the exercise on screen, with the numbers picked for this round
     var lastVersion = loadLast(); // exercise id -> the numbers shown last, so the next round differs
@@ -103,6 +105,15 @@
     var palette = element("div", "bp-palette");
     var layers = element("div", "bp-layers");
     var board = element("div", "bp-board");
+    /* Point at a square (mouse or Tab key) and the same spot lights up in the 3D picture. */
+    function pointAt(event) {
+      var square = event.target.closest ? event.target.closest(".bp-cell") : null;
+      var key = square && square.dataset.key ? square.dataset.key : null;
+      if (key !== pointed) { pointed = key; drawPicture(); }
+    }
+    board.addEventListener("mouseover", pointAt);
+    board.addEventListener("focusin", pointAt);
+    board.addEventListener("mouseleave", function () { if (pointed !== null) { pointed = null; drawPicture(); } });
     var picture = element("div", "bp-picture");
     var pictureHead = element("div", "bp-picture-head");
     pictureHead.appendChild(element("span", "", "Your build in 3D"));
@@ -113,26 +124,31 @@
     pictureHead.appendChild(turnButton);
     var scene = element("div", "bp-scene");
     picture.appendChild(pictureHead); picture.appendChild(scene);
-    picture.appendChild(element("p", "bp-picture-note", "Blue is you. The arrow shows forward. Hover to tilt."));
-    /* Hover over the 3D picture: it leans slowly forward and back, so the layers are easier to tell apart. */
-    var tiltFrame = null, tiltStart = 0, hovering = false;
-    function tiltStep(now) {
-      if (hovering) {
-        tilt = Math.sin((now - tiltStart) / 700);
-      } else {
-        tilt *= 0.85;                              // glide back to the normal view
-        if (Math.abs(tilt) < 0.01) { tilt = 0; }
-      }
+    picture.appendChild(element("p", "bp-picture-note", "The figure is you. The arrow shows forward. Move the mouse over the picture to look around."));
+    /* Move the mouse over the 3D picture and it follows: left and right turn the
+       build around your player, up and down lean it. It glides back afterwards. */
+    var MAX_YAW = 0.7;
+    var tiltFrame = null, wantYaw = 0, wantTilt = 0;
+    function tiltStep() {
+      yaw += (wantYaw - yaw) * 0.18;
+      tilt += (wantTilt - tilt) * 0.18;
+      var close = Math.abs(wantYaw - yaw) < 0.004 && Math.abs(wantTilt - tilt) < 0.004;
+      if (close) { yaw = wantYaw; tilt = wantTilt; }
       drawPicture();
-      tiltFrame = hovering || tilt !== 0 ? window.requestAnimationFrame(tiltStep) : null;
+      tiltFrame = close ? null : window.requestAnimationFrame(tiltStep);
     }
-    picture.addEventListener("mouseenter", function () {
+    function glide() { if (!tiltFrame) { tiltFrame = window.requestAnimationFrame(tiltStep); } }
+    picture.addEventListener("mousemove", function (event) {
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { return; }
-      hovering = true;
-      tiltStart = window.performance.now() - Math.asin(Math.max(-1, Math.min(1, tilt))) * 700;
-      if (!tiltFrame) { tiltFrame = window.requestAnimationFrame(tiltStep); }
+      var frame = scene.getBoundingClientRect();
+      if (!frame.width || !frame.height) { return; }
+      var across = Math.max(-1, Math.min(1, (event.clientX - frame.left) / frame.width * 2 - 1));
+      var down = Math.max(-1, Math.min(1, (event.clientY - frame.top) / frame.height * 2 - 1));
+      wantYaw = across * MAX_YAW;
+      wantTilt = -down;
+      glide();
     });
-    picture.addEventListener("mouseleave", function () { hovering = false; });
+    picture.addEventListener("mouseleave", function () { wantYaw = 0; wantTilt = 0; glide(); });
     var message = element("p", "bp-message");
     message.setAttribute("role", "status");
     var hint = element("p", "bp-hint");
@@ -285,16 +301,17 @@
       var threeD = exercise.view === "3d";
       var key = keyOf(exercise, x, y, layer);
       // The player is 2 blocks tall, so in 3D it fills heights 0 and 1.
-      var isPlayer = x === 0 && y === 0 && (threeD ? layer < 2 : exercise.view !== "front");
+      var isPlayer = x === 0 && (threeD ? y === 0 && layer < 2 : exercise.view === "side" ? y === 0 || y === 1 : y === 0 && exercise.view !== "front");
       var node = element(isPlayer ? "span" : "button", "bp-cell");
       var words = VIEW_TEXT[exercise.view];
       if (isPlayer) {
         node.classList.add("bp-cell--player");
-        node.textContent = exercise.view === "side" ? "▶" : "▲";
+        node.classList.add(exercise.view !== "side" ? "bp-cell--player-top" : y === 1 ? "bp-cell--player-head" : "bp-cell--player-legs");
         node.title = "Your player stands here";
         return node;
       }
       node.type = "button";
+      node.dataset.key = key;
       if (!threeD && exercise.view !== "top" && y === 0) { node.classList.add("bp-cell--ground"); }
       if (placed[key]) { node.classList.add("bp-block", "bp-block--" + placed[key]); }
       else if (threeD && layer > 0 && placed[keyOf(exercise, x, y, layer - 1)]) {
@@ -334,9 +351,10 @@
       }
       range.h = Math.max(range.h, 2);
 
-      function spin(r, f) {                        // turn a point around the player
-        for (var i = 0; i < turn; i += 1) { var old = r; r = -f; f = old; }
-        return [r, f];
+      function spin(r, f, angle) {                 // turn a point around the middle of the player's square
+        var a = angle === undefined ? turn * Math.PI / 2 + yaw : angle;
+        var dr = r - 0.5, df = f - 0.5;
+        return [0.5 + dr * Math.cos(a) - df * Math.sin(a), 0.5 + dr * Math.sin(a) + df * Math.cos(a)];
       }
       function point(r, f, u) {
         var p = spin(r, f);
@@ -352,18 +370,22 @@
       function shape(points, fill, stroke, extra) {
         return '<polygon points="' + join(points) + '" fill="' + fill + '" stroke="' + stroke + '" ' + (extra || "") + "/>";
       }
-      /* A box: its top and the two sides that face you. */
+      /* A box: the sides that face you, then its top. */
       function box(r, f, u, wide, tall, colours, stroke, strokeWidth) {
-        var a = spin(r, f), b = spin(r + wide, f + wide);
-        var r0 = Math.min(a[0], b[0]), f0 = Math.min(a[1], b[1]), r1 = r0 + wide, f1 = f0 + wide, u1 = u + tall;
-        function at(pr, pf, pu) { return [(pr - pf) * HW, -(pr + pf) * HH - pu * CH]; }
+        var corners = [spin(r, f), spin(r + wide, f), spin(r + wide, f + wide), spin(r, f + wide)];
+        var middle = spin(r + wide / 2, f + wide / 2), far = middle[0] + middle[1], u1 = u + tall;
+        function at(p, pu) { return [(p[0] - p[1]) * HW, -(p[0] + p[1]) * HH - pu * CH]; }
         var extra = 'stroke-width="' + (strokeWidth || 0.8) + '" stroke-linejoin="round"';
-        return {
-          near: u - (r0 + f0),
-          svg: shape([at(r0, f0, u), at(r0, f1, u), at(r0, f1, u1), at(r0, f0, u1)], colours[1], stroke, extra) +
-               shape([at(r0, f0, u), at(r1, f0, u), at(r1, f0, u1), at(r0, f0, u1)], colours[2], stroke, extra) +
-               shape([at(r0, f0, u1), at(r1, f0, u1), at(r1, f1, u1), at(r0, f1, u1)], colours[0], stroke, extra)
-        };
+        var svg = "";
+        corners.forEach(function (one, index) {
+          var two = corners[(index + 1) % 4];
+          if ((one[0] + one[1] + two[0] + two[1]) / 2 >= far - 0.0001) { return; }    // this side faces away
+          var left = (one[0] - one[1] + two[0] - two[1]) / 2 < middle[0] - middle[1];
+          svg += shape([at(one, u), at(two, u), at(two, u1), at(one, u1)], colours[left ? 1 : 2], stroke, extra);
+        });
+        svg += shape(corners.map(function (corner) { return at(corner, u1); }), colours[0], stroke, extra);
+        // Draw order: height by height from the ground up, and inside one height from the back to the front.
+        return { near: Math.floor(u + 0.0001) * 1000 - far * 10 + u * 0.01, svg: svg };
       }
 
       var r0 = range.r[0], r1 = range.r[1] + 1, f0 = range.f[0], f1 = range.f[1] + 1;
@@ -378,13 +400,28 @@
       // Make room for the full height, also while nothing is built yet.
       join([point(r0, f0, range.h), point(r1, f0, range.h), point(r1, f1, range.h), point(r0, f1, range.h)]);
 
-      var items = [box(0.25, 0.25, 0, 0.5, 1.8, CUBE.player, "rgba(0,0,0,.45)")];
+      // The player, 2 blocks tall: legs, a blue shirt and a head with hair. The shirt is
+      // cut at height 1, so a block beside the player's head or legs hides the right part.
+      var edge = "rgba(0,0,0,.55)";
+      var items = [
+        box(0.31, 0.31, 0, 0.38, 0.8, ["#3949ab", "#1a237e", "#283593"], edge),
+        box(0.25, 0.25, 0.8, 0.5, 0.2, CUBE.player, edge),
+        box(0.25, 0.25, 1, 0.5, 0.45, CUBE.player, edge),
+        box(0.27, 0.27, 1.45, 0.46, 0.5, ["#5d4037", "#d09a6a", "#f2c9a0"], edge)
+      ];
       Object.keys(placed).forEach(function (key) {
         var spot = spotOf(exercise, key);
         var mark = marks && marks[key];
         var stroke = mark === "wrong" ? "#e53935" : mark === "right" ? "#2e7d32" : "rgba(0,0,0,.45)";
         items.push(box(spot.r, spot.f, spot.u, 1, 1, CUBE[placed[key]] || CUBE.stone, stroke, mark ? 2.2 : 0.8));
       });
+      if (pointed !== null) {
+        // The square you point at: a glowing see-through cube, drawn just over a block that stands there.
+        var here = spotOf(exercise, pointed);
+        var glow = box(here.r, here.f, here.u, 1, 1, ["rgba(255,224,102,.55)", "rgba(255,224,102,.28)", "rgba(255,224,102,.4)"], "#ffe066", 1.8);
+        glow.near += 0.05;
+        items.push(glow);
+      }
       items.sort(function (one, other) { return one.near - other.near; });
       svg += items.map(function (item) { return item.svg; }).join("");
       if (threeD) {
@@ -392,13 +429,16 @@
         svg += shape([point(r0, f0, layer), point(r1, f0, layer), point(r1, f1, layer), point(r0, f1, layer)],
                      "rgba(255,193,7,.10)", "#ffb300", 'stroke-width="1.4" stroke-dasharray="4 3"');
       }
-      // Keep the frame the same for every tilt, so the picture does not jump while it moves.
-      [-1, 1].forEach(function (lean) {
-        var hh = 10 + 4.5 * lean, ch = 21 - 3.5 * lean;
-        [r0, r1].forEach(function (cr) { [f0, f1].forEach(function (cf) { [0, Math.max(range.h, 2)].forEach(function (cu) {
-          var p = spin(cr, cf), x = (p[0] - p[1]) * HW, y = -(p[0] + p[1]) * hh - cu * ch;
-          minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-        }); }); });
+      // Keep the frame the same however the mouse turns and leans the picture, so it does not jump.
+      [-1, -0.5, 0, 0.5, 1].forEach(function (part) {
+        var angle = turn * Math.PI / 2 + part * MAX_YAW;
+        [-1, 1].forEach(function (lean) {
+          var hh = 10 + 4.5 * lean, ch = 21 - 3.5 * lean;
+          [r0, r1].forEach(function (cr) { [f0, f1].forEach(function (cf) { [0, Math.max(range.h, 2)].forEach(function (cu) {
+            var p = spin(cr, cf, angle), x = (p[0] - p[1]) * HW, y = -(p[0] + p[1]) * hh - cu * ch;
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+          }); }); });
+        });
       });
       var pad = 4;
       scene.innerHTML = '<svg viewBox="' + [minX - pad, minY - pad, maxX - minX + 2 * pad, maxY - minY + 2 * pad].map(function (n) { return n.toFixed(1); }).join(" ") +
@@ -437,6 +477,9 @@
         done[exercise.id] = true;
         saveDone(done);
         drawTabs();
+        // The task is finished: "Next" becomes the yellow button, so it is clear where to go.
+        checkButton.classList.remove("md-button--primary");
+        nextButton.classList.add("md-button--primary");
         nextButton.focus();
         return;
       }
@@ -494,6 +537,8 @@
     function choose(index) {
       stopReplay();
       current = index;
+      checkButton.classList.add("md-button--primary");
+      nextButton.classList.remove("md-button--primary");
       placed = {};
       clearMarks();
       // Other numbers than last time, so you have to read the program again.

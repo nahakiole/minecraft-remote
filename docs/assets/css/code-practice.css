@@ -1,0 +1,316 @@
+/* "Fix the broken build", "Finish the program", "Walk to the gold block" and
+   "Be the computer". These pages share the bp- classes of block-practice.css. */
+.cp {
+  --bp-cell: clamp(1.3rem, 4.2vh, 2rem);
+  margin: 0.6rem 0 1.5rem;
+  scroll-margin-top: 5.5rem;
+}
+.md-typeset .cp-task { margin: 0 0 0.5rem; font-size: 0.8rem; font-weight: 700; }
+.cp-right { overflow-x: visible; }
+
+/* Two pictures side by side. Each one is a container, so its squares shrink to fit. */
+.cp-boards { display: flex; flex-wrap: wrap; gap: 0.8rem 1rem; align-items: flex-start; }
+.cp-board { flex: 1 1 10.5rem; min-width: 0; container-type: inline-size; }
+/* Program above, pictures below: the whole line of code stays readable. */
+.cp-top { grid-column: 1 / -1; min-width: 0; }
+@media screen and (min-width: 60em) { .bp-main.cp-main--stacked { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } }
+/* On a wide page the pictures stand beside the program, so one exercise fits on the screen. */
+@media screen and (min-width: 76em) {
+  .bp-main.cp-main--stacked { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cp-main--stacked .cp-top { grid-column: 1; }
+  .cp-main--stacked .cp-right { grid-column: 2; grid-row: 1 / span 2; }
+  .cp-main--stacked .cp-code--gaps { font-size: 0.66rem; }
+  /* Predict the blocks: here even a wide board has room for the 3D picture beside it. */
+  .pp-panel .bp-stage--wide { flex-wrap: nowrap; --bp-beside: 8.2rem; }
+  .pp-panel .bp-stage--wide .bp-picture { flex: 1 1 0; }
+  .pp-panel .bp-stage--wide .bp-scene svg { max-height: 27vh; }
+}
+.cp-main--stacked .cp-choices { margin-top: 0; }
+.cp-main--stacked .bp-buttons { margin-top: 0.5rem; }
+.cp-main--stacked .bp-view { margin-top: 0.3rem; }
+.cp-board--waiting .bp-grid { opacity: 0.45; }
+.md-typeset .cp-board-name { margin: 0 0 0.3rem; font-size: 0.72rem; font-weight: 700; }
+.cp-cell { cursor: default; }
+.cp-cell--missing { outline: 2px dashed #2e7d32; outline-offset: -3px; }
+.cp-cell--extra { box-shadow: inset 0 0 0 3px #c62828; }
+.md-typeset .cp-error {
+  margin: 0.4rem 0 0; padding: 0.35rem 0.6rem; border-left: 4px solid #c62828; font-size: 0.68rem;
+  font-family: var(--md-code-font-family, monospace); background: rgba(198, 40, 40, 0.1);
+}
+
+/* Lines you can click, and how a line looks after it was judged. */
+button.bp-line {
+  min-width: 100%; width: max-content; text-align: left; font: inherit; color: inherit; background: transparent; cursor: pointer;
+  border: 0; border-left: 4px solid transparent;
+}
+.cp-line--pick:hover, .cp-line--pick:focus-visible { background: var(--md-accent-fg-color--transparent); border-left-color: var(--md-accent-fg-color); outline: 0; }
+.cp-line--fine { opacity: 0.55; }
+.cp-line--bug { background: rgba(198, 40, 40, 0.16); border-left-color: #c62828; }
+.cp-line--fixed { background: rgba(67, 160, 71, 0.2); border-left-color: #43a047; }
+.cp-choices { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.5rem; }
+.cp-choice {
+  padding: 0.35rem 0.7rem; text-align: left; cursor: pointer; border-radius: 0.3rem; color: var(--md-code-fg-color);
+  font-family: var(--md-code-font-family, monospace); font-size: 0.72rem; white-space: pre-wrap;
+  border: 2px solid var(--md-default-fg-color--lighter); background: var(--md-code-bg-color);
+}
+.cp-choice:hover:enabled, .cp-choice:focus-visible { border-color: var(--md-accent-fg-color); outline: 0; }
+.cp-choice--current { border-color: #43a047; }
+.cp-choice--wrong, .cp-choice--wrong.cp-choice--current { border-color: #c62828; }
+.cp-choice:disabled { cursor: default; opacity: 0.6; }
+.cp-choice--current:disabled { opacity: 1; }
+
+/* Gaps in a program. */
+.cp-code--gaps { line-height: 2; }
+.cp-gap {
+  margin: 0 0.1rem; padding: 0.05rem 0.2rem; border-radius: 0.25rem; cursor: pointer; max-width: 100%;
+  font-family: inherit; font-size: 0.8rem; font-weight: 700; color: var(--md-default-fg-color);
+  border: 2px dashed #ffa000; background: rgba(255, 193, 7, 0.2);
+}
+.cp-gap--set { border-style: solid; border-color: var(--md-accent-fg-color); background: var(--md-default-bg-color); }
+
+/* The map and the box to type a program in. */
+.cp-map {
+  display: grid; gap: 2px; width: max-content; max-width: 100%;
+  --cp-tile: max(1.2rem, min(2.6rem, 7.5vh, calc(100cqw / var(--bp-columns) - 2px)));
+  grid-template-columns: repeat(var(--bp-columns), var(--cp-tile));
+}
+.cp-tile {
+  width: var(--cp-tile); height: var(--cp-tile); border-radius: 3px; display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--cp-tile) * 0.55); line-height: 1; color: #fff;
+}
+.cp-tile--grass { background: #7cb342 radial-gradient(circle at 25% 30%, rgba(255,255,255,.22) 0 9%, transparent 10%), radial-gradient(circle at 70% 65%, rgba(0,0,0,.14) 0 9%, transparent 10%); background-color: #7cb342; }
+.cp-tile--stone { background: #6f6f6f radial-gradient(circle at 30% 30%, rgba(255,255,255,.28) 0 18%, transparent 20%), radial-gradient(circle at 70% 68%, rgba(0,0,0,.3) 0 20%, transparent 22%); background-color: #6f6f6f; }
+.cp-tile--water { background: #2f80d8 repeating-linear-gradient(0deg, transparent 0 34%, rgba(255,255,255,.3) 34% 42%); }
+.cp-tile--gold { background: #f2c230 repeating-linear-gradient(90deg, transparent 0 40%, rgba(255,255,255,.4) 40% 50%); box-shadow: inset 0 0 0 3px #b8860b; }
+.cp-tile--trail { box-shadow: inset 0 0 0 0.35rem rgba(255, 255, 255, 0.45); }
+.cp-tile.cp-tile--bump { background: #c62828; box-shadow: inset 0 0 0 2px #7f0000; }
+.cp-editor {
+  display: flex; border-radius: 0.3rem; overflow: hidden; background: var(--md-code-bg-color);
+  border: 2px solid var(--md-default-fg-color--lighter);
+}
+.cp-editor:focus-within { border-color: var(--md-accent-fg-color); }
+.cp-gutter, .cp-area { font-family: var(--md-code-font-family, monospace); font-size: 0.8rem; line-height: 1.5; padding: 0.5rem 0; }
+.cp-gutter { flex: none; min-width: 2rem; text-align: right; color: var(--md-default-fg-color--light); user-select: none; }
+.cp-gutter span { display: block; padding: 0 0.4rem; }
+.cp-gutter .cp-gutter--active { background: #ffa000; color: #000; font-weight: 700; }
+.cp-area {
+  flex: 1 1 auto; min-width: 0; padding-left: 0.5rem; padding-right: 0.5rem; resize: none; border: 0; outline: 0;
+  background: transparent; color: var(--md-code-fg-color); white-space: pre; overflow-x: auto; tab-size: 4;
+}
+.cp-inserts { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+.cp-insert {
+  padding: 0.15rem 0.55rem; border-radius: 1rem; cursor: pointer; font-size: 0.65rem; font-weight: 700; color: inherit;
+  border: 1px solid var(--md-default-fg-color--lighter); background: transparent;
+}
+.cp-insert:hover, .cp-insert:focus-visible { border-color: var(--md-accent-fg-color); color: var(--md-accent-fg-color); outline: 0; }
+.md-typeset .cp-counter { margin: 0.4rem 0 0.2rem; font-size: 0.68rem; color: var(--md-default-fg-color--light); }
+.md-typeset .cp-counter--over { color: #c62828; font-weight: 700; }
+[data-md-color-scheme="slate"] .md-typeset .cp-counter--over { color: #ef9a9a; }
+
+/* Be the computer: the question, what Python remembers, and the chat. */
+.cp-card { padding: 0.7rem 0.9rem; border-radius: 0.4rem; border: 2px solid var(--md-accent-fg-color); }
+.md-typeset .cp-where { margin: 0 0 0.3rem; font-size: 0.68rem; color: var(--md-default-fg-color--light); }
+.md-typeset .cp-one-line { padding: 0.4rem 0.7rem; margin-bottom: 0.6rem; white-space: pre-wrap; }
+.md-typeset .cp-question { display: block; margin: 0; font-size: 0.85rem; font-weight: 700; }
+.cp-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+.cp-form .md-button { margin: 0; font-size: 0.7rem; padding: 0.4em 1.1em; }
+.cp-input {
+  display: block; width: 11rem; max-width: 100%; margin-top: 0.4rem; padding: 0.3rem 0.5rem; border-radius: 0.3rem;
+  font-family: var(--md-code-font-family, monospace); font-size: 0.85rem; color: var(--md-default-fg-color);
+  border: 2px solid var(--md-default-fg-color--lighter); background: var(--md-default-bg-color);
+}
+.cp-input:focus { border-color: var(--md-accent-fg-color); outline: 0; }
+.cp-memory, .cp-chat { margin-top: 0.8rem; }
+.md-typeset .cp-memory-name { margin: 0 0 0.3rem; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--md-default-fg-color--light); }
+.md-typeset .cp-memory-empty { margin: 0; font-size: 0.7rem; color: var(--md-default-fg-color--light); }
+.cp-memory { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cp-memory .cp-memory-name, .cp-memory .cp-memory-empty { flex: 1 0 100%; }
+.cp-variable {
+  display: flex; flex-direction: column; align-items: center; min-width: 4rem; padding: 0.3rem 0.6rem; border-radius: 0.3rem;
+  border: 2px solid var(--md-default-fg-color--lighter); background: var(--md-code-bg-color);
+}
+.cp-variable code { font-size: 0.65rem; background: transparent; padding: 0; }
+.cp-variable-value { font-family: var(--md-code-font-family, monospace); font-size: 1rem; font-weight: 700; }
+.cp-variable--fresh { border-color: #ffa000; background: rgba(255, 193, 7, 0.22); }
+.md-typeset .cp-chat-line {
+  margin: 0 0 0.2rem; padding: 0.2rem 0.6rem; border-radius: 0.2rem; font-size: 0.72rem;
+  font-family: var(--md-code-font-family, monospace); background: #2b2b2b; color: #fff;
+}
+@media print { .cp-inserts, .cp-choices { display: none; } }
+
+/* The practice page: one kind of exercise at a time, picked with these buttons. */
+.pp-switch {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; margin: 0.5rem 0 0.6rem;
+  scroll-margin-top: 5.3rem;          /* stay clear of the sticky header */
+}
+@media screen and (max-width: 70em) { .pp-switch { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media screen and (max-width: 30em) { .pp-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pp-kind {
+  --pp-colour: #43a047;
+  display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.35rem 0.6rem 0.35rem 0.35rem; text-align: left;
+  border-radius: 0.5rem; cursor: pointer; font-size: 0.72rem; font-weight: 700; line-height: 1.15; color: var(--md-default-fg-color);
+  border: 2px solid var(--md-default-fg-color--lightest); background: var(--md-code-bg-color);
+  box-shadow: 0 3px 0 var(--md-default-fg-color--lightest); transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+.pp-kind--quiz { --pp-colour: #f9a825; }
+.pp-kind--predict { --pp-colour: #1e88e5; }
+.pp-kind--finish { --pp-colour: #8e24aa; }
+.pp-kind--fix { --pp-colour: #e53935; }
+.pp-kind--walk { --pp-colour: #43a047; }
+.pp-kind--computer { --pp-colour: #00897b; }
+.pp-kind-icon {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: 0.35rem;
+  background: var(--pp-colour); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22);
+}
+.pp-kind-icon svg { width: 1.2rem; height: 1.2rem; fill: #fff; }
+.pp-kind:hover { transform: translateY(-2px); border-color: var(--pp-colour); }
+.pp-kind:focus-visible { outline: 3px solid var(--md-accent-fg-color); outline-offset: 2px; }
+.pp-kind--current, .pp-kind--current:hover {
+  transform: translateY(2px); border-color: var(--pp-colour); box-shadow: 0 1px 0 var(--pp-colour);
+  background: color-mix(in srgb, var(--pp-colour) 18%, var(--md-default-bg-color));
+}
+.pp-panel[hidden] { display: none; }
+/* Keep the top of the page low, so a whole exercise fits on one screen. */
+/* The buttons are the top of this page: its title is only there for screen readers. */
+.md-typeset h1:has(~ .pp-panel) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.md-content__inner:has(.pp-panel) .md-content__button { display: none; }
+.md-content__inner:has(.pp-panel)::before { display: none; }
+.md-content__inner:has(.pp-panel) .pp-switch { margin-top: 0; }
+.md-typeset .pp-panel > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.md-typeset .pp-panel > h2 + p { margin: 0 0 0.5rem; font-size: 0.78rem; }
+.pp-panel .cp, .pp-panel #block-practice, .pp-panel .pq { margin-top: 0; }
+@media print { .pp-switch { display: none; } .pp-panel[hidden] { display: block; } }
+.pp-panel .pq-stage { padding-top: 0.8rem; padding-bottom: 0.9rem; }
+.pp-panel .pq-stage > :first-child { margin-top: 0.9rem; }
+
+/* ------------------------------------------------------------------
+   The game look of the speed quiz, for every other kind of practice:
+   a dark stage with a strip of grass and earth on top, chunky buttons.
+   The stage is always dark, so it sets the theme colours for itself.
+   ------------------------------------------------------------------ */
+.pp-panel :is(.cp, #block-practice) {
+  --md-default-fg-color: #f5f5f5;
+  --md-default-fg-color--light: #c9c9d4;
+  --md-default-fg-color--lighter: #6a6a78;
+  --md-default-fg-color--lightest: #3d3d49;
+  --md-default-bg-color: #2a2a33;
+  --md-code-bg-color: #15151a;
+  --md-code-fg-color: #f1f1f1;
+  --md-accent-fg-color: #9fe89a;
+  --md-accent-fg-color--transparent: rgba(159, 232, 154, 0.16);
+  --md-primary-fg-color: #2e7d32;
+  --md-code-hl-keyword-color: #7fb5ff;
+  --md-code-hl-string-color: #9fe89a;
+  --md-code-hl-number-color: #ffab91;
+  --md-code-hl-function-color: #d9a5ff;
+  position: relative; margin: 0 0 1.5rem; padding: 1.75rem 1.1rem 1.1rem; color: #f5f5f5;
+  border: 4px solid #1b1b1b; border-radius: 6px;
+  background: linear-gradient(#3d8b37 0 14px, #5b3a1e 14px 22px, #2a2a33 22px);
+  box-shadow: 0 6px 0 #111, 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+.pp-panel :is(.cp, #block-practice) :is(button, select, input, textarea) { font-family: var(--md-code-font-family, monospace); }
+
+/* The row of numbered exercises. */
+.pp-panel .bp-bar { background: #15151a; border: 2px solid #111; border-radius: 4px; }
+.pp-panel .bp-tab {
+  min-width: 1.7rem; height: 1.7rem; color: #f5f5f5; background: #45454f; border: 2px solid #1b1b1b; border-radius: 4px;
+  box-shadow: 0 3px 0 #111; font-family: var(--md-code-font-family, monospace);
+}
+.pp-panel .bp-tab:not(.bp-tab--current):not(.bp-tab--done):hover { background: #55555f; color: #fff; }
+.pp-panel .bp-tab--done:not(.bp-tab--current):hover { background: #388e3c; color: #fff; }
+.pp-panel .bp-tab--current:hover { background: #ffd54f; color: #1b1b1b; }
+.pp-panel .bp-tab--done { background: #2e7d32; border-color: #9fe89a; }
+.pp-panel .bp-tab--current, .pp-panel .bp-tab--current.bp-tab--done { background: #ffc107; color: #1b1b1b; border-color: #1b1b1b; box-shadow: 0 3px 0 #7a5c00; transform: none; }
+.pp-panel .bp-tab--current.bp-tab--done { box-shadow: 0 3px 0 #7a5c00, inset 0 0 0 2px #2e7d32; }
+.pp-panel .bp-solved, .pp-panel .bp-tab-label { color: #ffe066; font-family: var(--md-code-font-family, monospace); }
+
+/* Title, idea badge and the task line. */
+.md-typeset .pp-panel .bp-title { font-family: var(--md-code-font-family, monospace); font-weight: 800; color: #fff; }
+.md-typeset .pp-panel .bp-idea {
+  padding: 0.1rem 0.5rem; border-radius: 3px; font-family: var(--md-code-font-family, monospace); font-size: 0.6rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em; color: #1b1b1b; background: #9fe89a;
+}
+.md-typeset .pp-panel .cp-task { color: #ffe066; font-family: var(--md-code-font-family, monospace); font-size: 0.75rem; }
+.md-typeset .pp-panel .cp-board-name, .md-typeset .pp-panel .cp-memory-name, .pp-panel .bp-picture-head {
+  font-family: var(--md-code-font-family, monospace); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #9fe89a;
+}
+.pp-panel .bp-code, .pp-panel .cp-editor { border: 2px solid #111; border-radius: 4px; }
+.pp-panel .cp-editor:focus-within { border-color: #29b6f6; }
+.pp-panel .cp-area { caret-color: #ffe066; }
+
+/* Chunky buttons: yellow for the main one, grey for the rest. */
+.md-typeset .pp-panel :is(.bp-buttons, .cp-form) .md-button {
+  padding: 0.4rem 0.75rem; font-size: 0.68rem; font-weight: 700; color: #f5f5f5; background: #45454f;
+  border: 2px solid #1b1b1b; border-radius: 4px; box-shadow: 0 3px 0 #111; transition: none;
+}
+.md-typeset .pp-panel :is(.bp-buttons, .cp-form) .md-button:hover { background: #55555f; color: #fff; border-color: #1b1b1b; }
+.md-typeset .pp-panel :is(.bp-buttons, .cp-form) .md-button--primary { color: #1b1b1b; background: #ffc107; box-shadow: 0 3px 0 #7a5c00; font-weight: 800; }
+.md-typeset .pp-panel :is(.bp-buttons, .cp-form) .md-button--primary:hover { color: #1b1b1b; background: #ffd54f; }
+.md-typeset .pp-panel :is(.bp-buttons, .cp-form) .md-button:active:enabled,
+.pp-panel :is(.bp-tab, .cp-insert, .cp-choice, .bp-brush, .bp-layer, .bp-turn):active:enabled { transform: translateY(3px); box-shadow: 0 0 0 #111; }
+.pp-panel :is(.cp, #block-practice) button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.pp-panel :is(.cp-insert, .bp-turn) { color: #f5f5f5; background: #45454f; border: 2px solid #1b1b1b; border-radius: 4px; box-shadow: 0 3px 0 #111; }
+.pp-panel :is(.cp-insert, .bp-turn):hover { background: #55555f; color: #fff; border-color: #1b1b1b; }
+.pp-panel .cp-choice { border: 3px solid #1b1b1b; border-radius: 6px; box-shadow: 0 4px 0 #111; color: #1b1b1b; background: #e8e8ee; font-weight: 700; }
+.pp-panel .cp-choice :is(.bp-keyword, .bp-builtin, .bp-number, .bp-string) { color: inherit; }
+.pp-panel .cp-choice:hover:enabled { background: #fff; border-color: #1b1b1b; }
+.pp-panel .cp-choice--current { background: #7ddc5a; border-color: #1b1b1b; }
+.pp-panel .cp-choice--wrong, .pp-panel .cp-choice--wrong.cp-choice--current { background: #ef9a9a; border-color: #1b1b1b; }
+.pp-panel :is(.bp-brush, .bp-layer) { background: #45454f; border: 2px solid #1b1b1b; border-radius: 4px; box-shadow: 0 3px 0 #111; color: #f5f5f5; }
+.pp-panel .bp-brush--current { border-color: #9fe89a; background: #2e7d32; box-shadow: 0 3px 0 #111; }
+.pp-panel .bp-layer--current { border-color: #1b1b1b; background: #ffc107; color: #1b1b1b; }
+.pp-panel .cp-gap { color: #1b1b1b; background: #ffe066; border: 2px dashed #1b1b1b; border-radius: 4px; }
+.pp-panel .cp-gap--set { color: #1b1b1b; background: #e8e8ee; border-style: solid; }
+.pp-panel .cp-gap option { color: #1b1b1b; background: #fff; }
+
+/* Squares, messages and the small boxes. */
+/* Empty squares are dark, so the blocks and the player stand out. */
+.pp-panel .bp-cell { border-color: #4a4a58; }
+.pp-panel .bp-cell:not(.bp-block):not(.bp-cell--player) { background-color: #1f1f27; }
+.pp-panel .bp-cell.bp-block { border-color: #111; }
+.pp-panel .cp-cell--missing { outline-color: #9fe89a; }
+.md-typeset .pp-panel .bp-message { font-family: var(--md-code-font-family, monospace); }
+.pp-panel .bp-message--good { color: #9fe89a; font-size: 0.85rem; }
+.pp-panel .bp-message--try { color: #ffab91; }
+.md-typeset .pp-panel .bp-hint { color: #f1f1f1; background: #1d1d24; border: 2px solid #ffa000; border-radius: 4px; }
+.md-typeset .pp-panel .cp-error { color: #ffd0d0; background: #3a2326; border: 2px solid #ef5350; border-radius: 4px; }
+.md-typeset .pp-panel .cp-counter--over { color: #ffab91; }
+.pp-panel .cp-card { background: #1d1d24; border: 2px solid #29b6f6; border-radius: 4px; }
+.md-typeset .pp-panel .cp-question { font-family: var(--md-code-font-family, monospace); }
+.md-typeset .pp-panel .cp-question code, .pp-panel .cp-variable code { color: #ffe066; background: #15151a; }
+.pp-panel .cp-input { color: #f1f1f1; background: #15151a; border: 3px solid #29b6f6; border-radius: 4px; caret-color: #ffe066; }
+.pp-panel .cp-input:focus { border-color: #fff; }
+.pp-panel .cp-variable { border: 2px solid #111; border-radius: 4px; box-shadow: 0 3px 0 #111; }
+.pp-panel .cp-variable--fresh { border-color: #ffc107; background: #3d3520; }
+.pp-panel .cp-variable-value { color: #fff; }
+.pp-panel .cp-map { padding: 4px; background: #111; border-radius: 4px; }
+.pp-panel .bp-picture-head { font-size: 0.56rem; letter-spacing: 0; gap: 0.3rem; }
+.pp-panel .bp-turn { white-space: nowrap; font-size: 0.6rem; }
+
+/* Keep the stage low enough for one screen. */
+.pp-panel :is(.cp, #block-practice) { padding: 1.55rem 1rem 0.8rem; }
+.pp-panel .bp-bar { margin-bottom: 0.5rem; padding: 0.3rem 0.5rem; }
+.pp-panel #block-practice { --bp-cell: clamp(1.4rem, 4.1vh, 2.3rem); }
+/* On a low, wide screen the line above the stage goes: the stage says the same. */
+@media screen and (min-width: 76em) and (max-height: 56em) { .md-typeset .pp-panel > h2 + p { display: none; } }
+
+/* The player: a little figure instead of an arrow. Seen from above, its
+   white tip points the way it looks; seen from the side, it faces right. */
+.bp-cell--player { background: #24344d; border-color: #29b6f6; }
+.bp-cell--player-top::before, .cp-tile--player::before {
+  content: ""; width: 88%; height: 88%; background: center / contain no-repeat;
+}
+.bp-cell--player-top::before, .cp-tile--player::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2.5' y='9.5' width='19' height='9' rx='2.5' fill='%231e88e5' stroke='%230d2a55' stroke-width='1.2'/%3E%3Crect x='6.5' y='7' width='11' height='11' rx='2' fill='%235d4037' stroke='%232b1b14' stroke-width='1.2'/%3E%3Crect x='8' y='5.4' width='8' height='3.2' rx='1' fill='%23f2c9a0' stroke='%232b1b14' stroke-width='1'/%3E%3Cpath d='M12 0.6l3.4 3.6H8.6z' fill='%23fff' stroke='%23111' stroke-width='.8' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.cp-tile--look1::before { transform: rotate(90deg); }
+.cp-tile--look2::before { transform: rotate(180deg); }
+.cp-tile--look3::before { transform: rotate(270deg); }
+.cp-tile--player.cp-tile--grass, .cp-tile--player.cp-tile--gold { box-shadow: inset 0 0 0 2px #fff; }
+
+/* Seen from the side the player is two blocks tall: one figure across two squares. */
+.bp-cell--player-head::before, .bp-cell--player-legs::before {
+  content: ""; width: 100%; height: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 48'%3E%3Crect x='8' y='31' width='8' height='16.5' fill='%233949ab' stroke='%231a237e'/%3E%3Crect x='8' y='15' width='8' height='16.5' fill='%231e88e5' stroke='%230d2a55'/%3E%3Crect x='10.5' y='17.5' width='10' height='4' rx='1.2' fill='%23f2c9a0' stroke='%232b1b14' stroke-width='.8'/%3E%3Crect x='5.5' y='1' width='13' height='13.5' rx='1' fill='%23f2c9a0' stroke='%232b1b14'/%3E%3Cpath d='M5.5 1h13v4.2h-7.5v4.6H5.5z' fill='%235d4037'/%3E%3Crect x='14.3' y='7' width='2.6' height='2.8' fill='%231b1b1b'/%3E%3C/svg%3E") center top / auto 200% no-repeat;
+}
+.bp-cell--player-legs::before { background-position: center bottom; }
+.bp-cell--player-head { border-bottom-color: transparent; border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: -2px; }
+.bp-cell--player-legs { border-top-color: transparent; border-top-left-radius: 0; border-top-right-radius: 0; }

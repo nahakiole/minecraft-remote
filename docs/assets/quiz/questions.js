@@ -8041,6 +8041,3272 @@ window.PYTHON_QUIZ = {
    ]
   },
   {
+   "id": "basics-103",
+   "topic": "basics",
+   "level": 1,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "a = 9\nb = 4\nprint(a - b)",
+     "answer": "5",
+     "wrong": [
+      "13",
+      "-5",
+      "a - b"
+     ],
+     "why": "a is 9 and b is 4. 9 - 4 = 5.",
+     "steps": [
+      {
+       "code": "a = 9",
+       "sets": "a = 9"
+      },
+      {
+       "code": "b = 4",
+       "sets": "b = 4"
+      },
+      {
+       "code": "print(a - b)",
+       "prints": "5"
+      }
+     ]
+    },
+    {
+     "code": "a = 12\nb = 5\nprint(a - b)",
+     "answer": "7",
+     "wrong": [
+      "17",
+      "-7",
+      "a - b"
+     ],
+     "why": "a is 12 and b is 5. 12 - 5 = 7.",
+     "steps": [
+      {
+       "code": "a = 12",
+       "sets": "a = 12"
+      },
+      {
+       "code": "b = 5",
+       "sets": "b = 5"
+      },
+      {
+       "code": "print(a - b)",
+       "prints": "7"
+      }
+     ]
+    },
+    {
+     "code": "a = 7\nb = 6\nprint(a - b)",
+     "answer": "1",
+     "wrong": [
+      "13",
+      "-1",
+      "a - b"
+     ],
+     "why": "a is 7 and b is 6. 7 - 6 = 1.",
+     "steps": [
+      {
+       "code": "a = 7",
+       "sets": "a = 7"
+      },
+      {
+       "code": "b = 6",
+       "sets": "b = 6"
+      },
+      {
+       "code": "print(a - b)",
+       "prints": "1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "basics-104",
+   "topic": "basics",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "print(\"stone\".upper())",
+     "answer": "STONE",
+     "wrong": [
+      "stone",
+      "Stone",
+      "upper"
+     ],
+     "why": ".upper() gives back the text with every letter big.",
+     "steps": [
+      {
+       "code": "print(\"stone\".upper())",
+       "prints": "STONE"
+      }
+     ]
+    },
+    {
+     "code": "print(\"creeper\".upper())",
+     "answer": "CREEPER",
+     "wrong": [
+      "creeper",
+      "Creeper",
+      "upper"
+     ],
+     "why": ".upper() gives back the text with every letter big.",
+     "steps": [
+      {
+       "code": "print(\"creeper\".upper())",
+       "prints": "CREEPER"
+      }
+     ]
+    },
+    {
+     "code": "print(\"gold\".upper())",
+     "answer": "GOLD",
+     "wrong": [
+      "gold",
+      "Gold",
+      "upper"
+     ],
+     "why": ".upper() gives back the text with every letter big.",
+     "steps": [
+      {
+       "code": "print(\"gold\".upper())",
+       "prints": "GOLD"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "basics-105",
+   "topic": "basics",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "print(round(3.7))",
+     "answer": "4",
+     "wrong": [
+      "3.7",
+      "5",
+      "3"
+     ],
+     "why": "round goes to the nearest whole number. 3.7 is closest to 4.",
+     "steps": [
+      {
+       "code": "print(round(3.7))",
+       "prints": "4"
+      }
+     ]
+    },
+    {
+     "code": "print(round(5.2))",
+     "answer": "5",
+     "wrong": [
+      "5.2",
+      "6",
+      "4"
+     ],
+     "why": "round goes to the nearest whole number. 5.2 is closest to 5.",
+     "steps": [
+      {
+       "code": "print(round(5.2))",
+       "prints": "5"
+      }
+     ]
+    },
+    {
+     "code": "print(round(8.9))",
+     "answer": "9",
+     "wrong": [
+      "8.9",
+      "10",
+      "8"
+     ],
+     "why": "round goes to the nearest whole number. 8.9 is closest to 9.",
+     "steps": [
+      {
+       "code": "print(round(8.9))",
+       "prints": "9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "basics-106",
+   "topic": "basics",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "x = 5\nx += 2\nprint(x)",
+     "answer": "7",
+     "wrong": [
+      "5",
+      "2",
+      "52"
+     ],
+     "why": "x += 2 is the short way to write x = x + 2. 5 + 2 = 7.",
+     "steps": [
+      {
+       "code": "x = 5",
+       "sets": "x = 5"
+      },
+      {
+       "code": "x += 2",
+       "sets": "x = 7"
+      },
+      {
+       "code": "print(x)",
+       "prints": "7"
+      }
+     ]
+    },
+    {
+     "code": "x = 8\nx += 3\nprint(x)",
+     "answer": "11",
+     "wrong": [
+      "8",
+      "3",
+      "83"
+     ],
+     "why": "x += 3 is the short way to write x = x + 3. 8 + 3 = 11.",
+     "steps": [
+      {
+       "code": "x = 8",
+       "sets": "x = 8"
+      },
+      {
+       "code": "x += 3",
+       "sets": "x = 11"
+      },
+      {
+       "code": "print(x)",
+       "prints": "11"
+      }
+     ]
+    },
+    {
+     "code": "x = 4\nx += 6\nprint(x)",
+     "answer": "10",
+     "wrong": [
+      "4",
+      "6",
+      "46"
+     ],
+     "why": "x += 6 is the short way to write x = x + 6. 4 + 6 = 10.",
+     "steps": [
+      {
+       "code": "x = 4",
+       "sets": "x = 4"
+      },
+      {
+       "code": "x += 6",
+       "sets": "x = 10"
+      },
+      {
+       "code": "print(x)",
+       "prints": "10"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "basics-107",
+   "topic": "basics",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "blocks = 5\nprint(\"I have\", blocks, \"blocks\")",
+     "answer": "I have 5 blocks",
+     "wrong": [
+      "I have blocks blocks",
+      "I have5blocks",
+      "I have, 5, blocks"
+     ],
+     "why": "print shows each part and puts a space between them. blocks without quotes is the variable: 5.",
+     "steps": [
+      {
+       "code": "blocks = 5",
+       "sets": "blocks = 5"
+      },
+      {
+       "code": "print(\"I have\", blocks, \"blocks\")",
+       "prints": "I have 5 blocks"
+      }
+     ]
+    },
+    {
+     "code": "blocks = 12\nprint(\"I have\", blocks, \"blocks\")",
+     "answer": "I have 12 blocks",
+     "wrong": [
+      "I have blocks blocks",
+      "I have12blocks",
+      "I have, 12, blocks"
+     ],
+     "why": "print shows each part and puts a space between them. blocks without quotes is the variable: 12.",
+     "steps": [
+      {
+       "code": "blocks = 12",
+       "sets": "blocks = 12"
+      },
+      {
+       "code": "print(\"I have\", blocks, \"blocks\")",
+       "prints": "I have 12 blocks"
+      }
+     ]
+    },
+    {
+     "code": "blocks = 64\nprint(\"I have\", blocks, \"blocks\")",
+     "answer": "I have 64 blocks",
+     "wrong": [
+      "I have blocks blocks",
+      "I have64blocks",
+      "I have, 64, blocks"
+     ],
+     "why": "print shows each part and puts a space between them. blocks without quotes is the variable: 64.",
+     "steps": [
+      {
+       "code": "blocks = 64",
+       "sets": "blocks = 64"
+      },
+      {
+       "code": "print(\"I have\", blocks, \"blocks\")",
+       "prints": "I have 64 blocks"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "basics-108",
+   "topic": "basics",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "print((2 + 3) * 4)",
+     "answer": "20",
+     "wrong": [
+      "14",
+      "9",
+      "24"
+     ],
+     "why": "Brackets come first: 2 + 3 = 5. Then 5 * 4 = 20.",
+     "steps": [
+      {
+       "code": "print((2 + 3) * 4)",
+       "prints": "20"
+      }
+     ]
+    },
+    {
+     "code": "print((1 + 2) * 5)",
+     "answer": "15",
+     "wrong": [
+      "11",
+      "8",
+      "10"
+     ],
+     "why": "Brackets come first: 1 + 2 = 3. Then 3 * 5 = 15.",
+     "steps": [
+      {
+       "code": "print((1 + 2) * 5)",
+       "prints": "15"
+      }
+     ]
+    },
+    {
+     "code": "print((4 + 2) * 3)",
+     "answer": "18",
+     "wrong": [
+      "10",
+      "9",
+      "24"
+     ],
+     "why": "Brackets come first: 4 + 2 = 6. Then 6 * 3 = 18.",
+     "steps": [
+      {
+       "code": "print((4 + 2) * 3)",
+       "prints": "18"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "basics-109",
+   "topic": "basics",
+   "level": 3,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "print(str(3) + str(4))",
+     "answer": "34",
+     "wrong": [
+      "7",
+      "3 4",
+      "12"
+     ],
+     "why": "str turns a number into a text. Two texts are stuck together: \"3\" + \"4\" is \"34\".",
+     "steps": [
+      {
+       "code": "print(str(3) + str(4))",
+       "prints": "34"
+      }
+     ]
+    },
+    {
+     "code": "print(str(2) + str(5))",
+     "answer": "25",
+     "wrong": [
+      "7",
+      "2 5",
+      "10"
+     ],
+     "why": "str turns a number into a text. Two texts are stuck together: \"2\" + \"5\" is \"25\".",
+     "steps": [
+      {
+       "code": "print(str(2) + str(5))",
+       "prints": "25"
+      }
+     ]
+    },
+    {
+     "code": "print(str(6) + str(1))",
+     "answer": "61",
+     "wrong": [
+      "7",
+      "6 1",
+      "6"
+     ],
+     "why": "str turns a number into a text. Two texts are stuck together: \"6\" + \"1\" is \"61\".",
+     "steps": [
+      {
+       "code": "print(str(6) + str(1))",
+       "prints": "61"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "if-110",
+   "topic": "if",
+   "level": 1,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "print(4 == 4)",
+     "answer": "True",
+     "wrong": [
+      "False",
+      "4",
+      "="
+     ],
+     "why": "== asks: are the two equal? 4 == 4 is True. A single = would store a value instead.",
+     "steps": [
+      {
+       "code": "print(4 == 4)",
+       "prints": "True"
+      }
+     ]
+    },
+    {
+     "code": "print(4 == 7)",
+     "answer": "False",
+     "wrong": [
+      "True",
+      "4",
+      "="
+     ],
+     "why": "== asks: are the two equal? 4 == 7 is False. A single = would store a value instead.",
+     "steps": [
+      {
+       "code": "print(4 == 7)",
+       "prints": "False"
+      }
+     ]
+    },
+    {
+     "code": "print(6 == 6)",
+     "answer": "True",
+     "wrong": [
+      "False",
+      "6",
+      "="
+     ],
+     "why": "== asks: are the two equal? 6 == 6 is True. A single = would store a value instead.",
+     "steps": [
+      {
+       "code": "print(6 == 6)",
+       "prints": "True"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "if-111",
+   "topic": "if",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "x = 5\nif x >= 5:\n    print(\"yes\")\nelse:\n    print(\"no\")",
+     "answer": "yes",
+     "wrong": [
+      "no",
+      "x",
+      "5"
+     ],
+     "why": ">= means bigger than or equal. 5 >= 5 is True.",
+     "steps": [
+      {
+       "code": "x = 5",
+       "sets": "x = 5"
+      },
+      {
+       "code": "if x >= 5:"
+      },
+      {
+       "code": "print(\"yes\")",
+       "prints": "yes"
+      }
+     ]
+    },
+    {
+     "code": "x = 4\nif x >= 5:\n    print(\"yes\")\nelse:\n    print(\"no\")",
+     "answer": "no",
+     "wrong": [
+      "yes",
+      "x",
+      "4"
+     ],
+     "why": ">= means bigger than or equal. 4 >= 5 is False.",
+     "steps": [
+      {
+       "code": "x = 4",
+       "sets": "x = 4"
+      },
+      {
+       "code": "if x >= 5:"
+      },
+      {
+       "code": "print(\"no\")",
+       "prints": "no"
+      }
+     ]
+    },
+    {
+     "code": "x = 6\nif x >= 5:\n    print(\"yes\")\nelse:\n    print(\"no\")",
+     "answer": "yes",
+     "wrong": [
+      "no",
+      "x",
+      "6"
+     ],
+     "why": ">= means bigger than or equal. 6 >= 5 is True.",
+     "steps": [
+      {
+       "code": "x = 6",
+       "sets": "x = 6"
+      },
+      {
+       "code": "if x >= 5:"
+      },
+      {
+       "code": "print(\"yes\")",
+       "prints": "yes"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "if-112",
+   "topic": "if",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "print(\"log\" in \"oak_log\")",
+     "answer": "True",
+     "wrong": [
+      "False",
+      "log",
+      "oak_log"
+     ],
+     "why": "in asks: is \"log\" somewhere inside \"oak_log\"? That is True.",
+     "steps": [
+      {
+       "code": "print(\"log\" in \"oak_log\")",
+       "prints": "True"
+      }
+     ]
+    },
+    {
+     "code": "print(\"ore\" in \"stone\")",
+     "answer": "False",
+     "wrong": [
+      "True",
+      "ore",
+      "stone"
+     ],
+     "why": "in asks: is \"ore\" somewhere inside \"stone\"? That is False.",
+     "steps": [
+      {
+       "code": "print(\"ore\" in \"stone\")",
+       "prints": "False"
+      }
+     ]
+    },
+    {
+     "code": "print(\"an\" in \"sand\")",
+     "answer": "True",
+     "wrong": [
+      "False",
+      "an",
+      "sand"
+     ],
+     "why": "in asks: is \"an\" somewhere inside \"sand\"? That is True.",
+     "steps": [
+      {
+       "code": "print(\"an\" in \"sand\")",
+       "prints": "True"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "if-113",
+   "topic": "if",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "hungry = True\nhas_food = True\nif hungry and has_food:\n    print(\"eat\")\nelse:\n    print(\"wait\")",
+     "answer": "eat",
+     "wrong": [
+      "wait",
+      "True",
+      "hungry"
+     ],
+     "why": "and needs both to be True. hungry is True and has_food is True.",
+     "steps": [
+      {
+       "code": "hungry = True",
+       "sets": "hungry = True"
+      },
+      {
+       "code": "has_food = True",
+       "sets": "has_food = True"
+      },
+      {
+       "code": "if hungry and has_food:"
+      },
+      {
+       "code": "print(\"eat\")",
+       "prints": "eat"
+      }
+     ]
+    },
+    {
+     "code": "hungry = True\nhas_food = False\nif hungry and has_food:\n    print(\"eat\")\nelse:\n    print(\"wait\")",
+     "answer": "wait",
+     "wrong": [
+      "eat",
+      "True",
+      "hungry"
+     ],
+     "why": "and needs both to be True. hungry is True and has_food is False.",
+     "steps": [
+      {
+       "code": "hungry = True",
+       "sets": "hungry = True"
+      },
+      {
+       "code": "has_food = False",
+       "sets": "has_food = False"
+      },
+      {
+       "code": "if hungry and has_food:"
+      },
+      {
+       "code": "print(\"wait\")",
+       "prints": "wait"
+      }
+     ]
+    },
+    {
+     "code": "hungry = False\nhas_food = True\nif hungry and has_food:\n    print(\"eat\")\nelse:\n    print(\"wait\")",
+     "answer": "wait",
+     "wrong": [
+      "eat",
+      "True",
+      "hungry"
+     ],
+     "why": "and needs both to be True. hungry is False and has_food is True.",
+     "steps": [
+      {
+       "code": "hungry = False",
+       "sets": "hungry = False"
+      },
+      {
+       "code": "has_food = True",
+       "sets": "has_food = True"
+      },
+      {
+       "code": "if hungry and has_food:"
+      },
+      {
+       "code": "print(\"wait\")",
+       "prints": "wait"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "if-114",
+   "topic": "if",
+   "level": 3,
+   "ask": "How many lines does this print?",
+   "versions": [
+    {
+     "code": "x = 8\nif x > 3:\n    print(\"A\")\nif x > 6:\n    print(\"B\")",
+     "answer": "2",
+     "wrong": [
+      "1",
+      "0",
+      "3"
+     ],
+     "why": "These are two separate ifs, and each one is checked on its own. 8 > 3 is True, 8 > 6 is True.",
+     "steps": [
+      {
+       "code": "x = 8",
+       "sets": "x = 8"
+      },
+      {
+       "code": "if x > 3:"
+      },
+      {
+       "code": "print(\"A\")",
+       "prints": "A"
+      },
+      {
+       "code": "if x > 6:"
+      },
+      {
+       "code": "print(\"B\")",
+       "prints": "B"
+      }
+     ]
+    },
+    {
+     "code": "x = 5\nif x > 3:\n    print(\"A\")\nif x > 6:\n    print(\"B\")",
+     "answer": "1",
+     "wrong": [
+      "2",
+      "0",
+      "3"
+     ],
+     "why": "These are two separate ifs, and each one is checked on its own. 5 > 3 is True, 5 > 6 is False.",
+     "steps": [
+      {
+       "code": "x = 5",
+       "sets": "x = 5"
+      },
+      {
+       "code": "if x > 3:"
+      },
+      {
+       "code": "print(\"A\")",
+       "prints": "A"
+      },
+      {
+       "code": "if x > 6:"
+      }
+     ]
+    },
+    {
+     "code": "x = 2\nif x > 3:\n    print(\"A\")\nif x > 6:\n    print(\"B\")",
+     "answer": "0",
+     "wrong": [
+      "1",
+      "2",
+      "3"
+     ],
+     "why": "These are two separate ifs, and each one is checked on its own. 2 > 3 is False, 2 > 6 is False.",
+     "steps": [
+      {
+       "code": "x = 2",
+       "sets": "x = 2"
+      },
+      {
+       "code": "if x > 3:"
+      },
+      {
+       "code": "if x > 6:"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "if-115",
+   "topic": "if",
+   "level": 3,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "age = 8\nprint(age > 5 and age < 10)",
+     "answer": "True",
+     "wrong": [
+      "False",
+      "8",
+      "5"
+     ],
+     "why": "Both sides must be true. 8 > 5 is True, and 8 < 10 is True.",
+     "steps": [
+      {
+       "code": "age = 8",
+       "sets": "age = 8"
+      },
+      {
+       "code": "print(age > 5 and age < 10)",
+       "prints": "True"
+      }
+     ]
+    },
+    {
+     "code": "age = 12\nprint(age > 5 and age < 10)",
+     "answer": "False",
+     "wrong": [
+      "True",
+      "12",
+      "5"
+     ],
+     "why": "Both sides must be true. 12 > 5 is True, and 12 < 10 is False.",
+     "steps": [
+      {
+       "code": "age = 12",
+       "sets": "age = 12"
+      },
+      {
+       "code": "print(age > 5 and age < 10)",
+       "prints": "False"
+      }
+     ]
+    },
+    {
+     "code": "age = 3\nprint(age > 5 and age < 10)",
+     "answer": "False",
+     "wrong": [
+      "True",
+      "3",
+      "5"
+     ],
+     "why": "Both sides must be true. 3 > 5 is False, and 3 < 10 is True.",
+     "steps": [
+      {
+       "code": "age = 3",
+       "sets": "age = 3"
+      },
+      {
+       "code": "print(age > 5 and age < 10)",
+       "prints": "False"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "loops-116",
+   "topic": "loops",
+   "level": 1,
+   "ask": "How many lines does this print?",
+   "versions": [
+    {
+     "code": "for i in range(3):\n    print(\"hi\")",
+     "answer": "3",
+     "wrong": [
+      "2",
+      "4",
+      "1"
+     ],
+     "why": "range(3) makes the loop run 3 times, and every round prints one line.",
+     "steps": [
+      {
+       "code": "for i in range(3):",
+       "sets": "i = 0"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(3):",
+       "sets": "i = 1"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(3):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(3):"
+      }
+     ]
+    },
+    {
+     "code": "for i in range(4):\n    print(\"hi\")",
+     "answer": "4",
+     "wrong": [
+      "3",
+      "5",
+      "1"
+     ],
+     "why": "range(4) makes the loop run 4 times, and every round prints one line.",
+     "steps": [
+      {
+       "code": "for i in range(4):",
+       "sets": "i = 0"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(4):",
+       "sets": "i = 1"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(4):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(4):",
+       "sets": "i = 3"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(4):"
+      }
+     ]
+    },
+    {
+     "code": "for i in range(5):\n    print(\"hi\")",
+     "answer": "5",
+     "wrong": [
+      "4",
+      "6",
+      "1"
+     ],
+     "why": "range(5) makes the loop run 5 times, and every round prints one line.",
+     "steps": [
+      {
+       "code": "for i in range(5):",
+       "sets": "i = 0"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(5):",
+       "sets": "i = 1"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(5):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(5):",
+       "sets": "i = 3"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(5):",
+       "sets": "i = 4"
+      },
+      {
+       "code": "print(\"hi\")",
+       "prints": "hi"
+      },
+      {
+       "code": "for i in range(5):"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "loops-117",
+   "topic": "loops",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "for i in range(2, 5):\n    print(i)",
+     "answer": "2\n3\n4",
+     "wrong": [
+      "2\n3\n4\n5",
+      "3\n4",
+      "0\n1\n2\n3\n4"
+     ],
+     "why": "range(2, 5) starts at 2 and stops before 5: 2, 3, 4.",
+     "steps": [
+      {
+       "code": "for i in range(2, 5):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "print(i)",
+       "prints": "2"
+      },
+      {
+       "code": "for i in range(2, 5):",
+       "sets": "i = 3"
+      },
+      {
+       "code": "print(i)",
+       "prints": "3"
+      },
+      {
+       "code": "for i in range(2, 5):",
+       "sets": "i = 4"
+      },
+      {
+       "code": "print(i)",
+       "prints": "4"
+      },
+      {
+       "code": "for i in range(2, 5):"
+      }
+     ]
+    },
+    {
+     "code": "for i in range(1, 4):\n    print(i)",
+     "answer": "1\n2\n3",
+     "wrong": [
+      "1\n2\n3\n4",
+      "2\n3",
+      "0\n1\n2\n3"
+     ],
+     "why": "range(1, 4) starts at 1 and stops before 4: 1, 2, 3.",
+     "steps": [
+      {
+       "code": "for i in range(1, 4):",
+       "sets": "i = 1"
+      },
+      {
+       "code": "print(i)",
+       "prints": "1"
+      },
+      {
+       "code": "for i in range(1, 4):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "print(i)",
+       "prints": "2"
+      },
+      {
+       "code": "for i in range(1, 4):",
+       "sets": "i = 3"
+      },
+      {
+       "code": "print(i)",
+       "prints": "3"
+      },
+      {
+       "code": "for i in range(1, 4):"
+      }
+     ]
+    },
+    {
+     "code": "for i in range(3, 6):\n    print(i)",
+     "answer": "3\n4\n5",
+     "wrong": [
+      "3\n4\n5\n6",
+      "4\n5",
+      "0\n1\n2\n3\n4\n5"
+     ],
+     "why": "range(3, 6) starts at 3 and stops before 6: 3, 4, 5.",
+     "steps": [
+      {
+       "code": "for i in range(3, 6):",
+       "sets": "i = 3"
+      },
+      {
+       "code": "print(i)",
+       "prints": "3"
+      },
+      {
+       "code": "for i in range(3, 6):",
+       "sets": "i = 4"
+      },
+      {
+       "code": "print(i)",
+       "prints": "4"
+      },
+      {
+       "code": "for i in range(3, 6):",
+       "sets": "i = 5"
+      },
+      {
+       "code": "print(i)",
+       "prints": "5"
+      },
+      {
+       "code": "for i in range(3, 6):"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "loops-118",
+   "topic": "loops",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "total = 0\nfor n in [1, 2, 3]:\n    total = total + n\nprint(total)",
+     "answer": "6",
+     "wrong": [
+      "3",
+      "123",
+      "0"
+     ],
+     "why": "total grows in every round: 1 + 2 + 3 = 6.",
+     "steps": [
+      {
+       "code": "total = 0",
+       "sets": "total = 0"
+      },
+      {
+       "code": "for n in [1, 2, 3]:",
+       "sets": "n = 1"
+      },
+      {
+       "code": "total = total + n",
+       "sets": "total = 1"
+      },
+      {
+       "code": "for n in [1, 2, 3]:",
+       "sets": "n = 2"
+      },
+      {
+       "code": "total = total + n",
+       "sets": "total = 3"
+      },
+      {
+       "code": "for n in [1, 2, 3]:",
+       "sets": "n = 3"
+      },
+      {
+       "code": "total = total + n",
+       "sets": "total = 6"
+      },
+      {
+       "code": "for n in [1, 2, 3]:"
+      },
+      {
+       "code": "print(total)",
+       "prints": "6"
+      }
+     ]
+    },
+    {
+     "code": "total = 0\nfor n in [2, 4, 5]:\n    total = total + n\nprint(total)",
+     "answer": "11",
+     "wrong": [
+      "5",
+      "245",
+      "0"
+     ],
+     "why": "total grows in every round: 2 + 4 + 5 = 11.",
+     "steps": [
+      {
+       "code": "total = 0",
+       "sets": "total = 0"
+      },
+      {
+       "code": "for n in [2, 4, 5]:",
+       "sets": "n = 2"
+      },
+      {
+       "code": "total = total + n",
+       "sets": "total = 2"
+      },
+      {
+       "code": "for n in [2, 4, 5]:",
+       "sets": "n = 4"
+      },
+      {
+       "code": "total = total + n",
+       "sets": "total = 6"
+      },
+      {
+       "code": "for n in [2, 4, 5]:",
+       "sets": "n = 5"
+      },
+      {
+       "code": "total = total + n",
+       "sets": "total = 11"
+      },
+      {
+       "code": "for n in [2, 4, 5]:"
+      },
+      {
+       "code": "print(total)",
+       "prints": "11"
+      }
+     ]
+    },
+    {
+     "code": "total = 0\nfor n in [5, 5, 1]:\n    total = total + n\nprint(total)",
+     "answer": "11",
+     "wrong": [
+      "1",
+      "551",
+      "0"
+     ],
+     "why": "total grows in every round: 5 + 5 + 1 = 11.",
+     "steps": [
+      {
+       "code": "total = 0",
+       "sets": "total = 0"
+      },
+      {
+       "code": "for n in [5, 5, 1]:",
+       "sets": "n = 5"
+      },
+      {
+       "code": "total = total + n",
+       "sets": "total = 5"
+      },
+      {
+       "code": "for n in [5, 5, 1]:"
+      },
+      {
+       "code": "total = total + n",
+       "sets": "total = 10"
+      },
+      {
+       "code": "for n in [5, 5, 1]:",
+       "sets": "n = 1"
+      },
+      {
+       "code": "total = total + n",
+       "sets": "total = 11"
+      },
+      {
+       "code": "for n in [5, 5, 1]:"
+      },
+      {
+       "code": "print(total)",
+       "prints": "11"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "loops-119",
+   "topic": "loops",
+   "level": 2,
+   "ask": "How many lines does this print?",
+   "versions": [
+    {
+     "code": "for letter in \"axe\":\n    print(letter)",
+     "answer": "3",
+     "wrong": [
+      "1",
+      "2",
+      "4"
+     ],
+     "why": "A for loop over a text takes one letter at a time. axe has 3 letters.",
+     "steps": [
+      {
+       "code": "for letter in \"axe\":",
+       "sets": "letter = \"a\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "a"
+      },
+      {
+       "code": "for letter in \"axe\":",
+       "sets": "letter = \"x\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "x"
+      },
+      {
+       "code": "for letter in \"axe\":",
+       "sets": "letter = \"e\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "e"
+      },
+      {
+       "code": "for letter in \"axe\":"
+      }
+     ]
+    },
+    {
+     "code": "for letter in \"sand\":\n    print(letter)",
+     "answer": "4",
+     "wrong": [
+      "1",
+      "3",
+      "5"
+     ],
+     "why": "A for loop over a text takes one letter at a time. sand has 4 letters.",
+     "steps": [
+      {
+       "code": "for letter in \"sand\":",
+       "sets": "letter = \"s\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "s"
+      },
+      {
+       "code": "for letter in \"sand\":",
+       "sets": "letter = \"a\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "a"
+      },
+      {
+       "code": "for letter in \"sand\":",
+       "sets": "letter = \"n\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "n"
+      },
+      {
+       "code": "for letter in \"sand\":",
+       "sets": "letter = \"d\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "d"
+      },
+      {
+       "code": "for letter in \"sand\":"
+      }
+     ]
+    },
+    {
+     "code": "for letter in \"stone\":\n    print(letter)",
+     "answer": "5",
+     "wrong": [
+      "1",
+      "4",
+      "6"
+     ],
+     "why": "A for loop over a text takes one letter at a time. stone has 5 letters.",
+     "steps": [
+      {
+       "code": "for letter in \"stone\":",
+       "sets": "letter = \"s\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "s"
+      },
+      {
+       "code": "for letter in \"stone\":",
+       "sets": "letter = \"t\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "t"
+      },
+      {
+       "code": "for letter in \"stone\":",
+       "sets": "letter = \"o\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "o"
+      },
+      {
+       "code": "for letter in \"stone\":",
+       "sets": "letter = \"n\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "n"
+      },
+      {
+       "code": "for letter in \"stone\":",
+       "sets": "letter = \"e\""
+      },
+      {
+       "code": "print(letter)",
+       "prints": "e"
+      },
+      {
+       "code": "for letter in \"stone\":"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "loops-120",
+   "topic": "loops",
+   "level": 3,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "x = 1\nwhile x < 10:\n    x = x * 2\nprint(x)",
+     "answer": "16",
+     "wrong": [
+      "10",
+      "2",
+      "1"
+     ],
+     "why": "x doubles as long as it is smaller than 10. The loop stops at the first value that is not smaller.",
+     "steps": [
+      {
+       "code": "x = 1",
+       "sets": "x = 1"
+      },
+      {
+       "code": "while x < 10:"
+      },
+      {
+       "code": "x = x * 2",
+       "sets": "x = 2"
+      },
+      {
+       "code": "while x < 10:"
+      },
+      {
+       "code": "x = x * 2",
+       "sets": "x = 4"
+      },
+      {
+       "code": "while x < 10:"
+      },
+      {
+       "code": "x = x * 2",
+       "sets": "x = 8"
+      },
+      {
+       "code": "while x < 10:"
+      },
+      {
+       "code": "x = x * 2",
+       "sets": "x = 16"
+      },
+      {
+       "code": "while x < 10:"
+      },
+      {
+       "code": "print(x)",
+       "prints": "16"
+      }
+     ]
+    },
+    {
+     "code": "x = 3\nwhile x < 20:\n    x = x * 2\nprint(x)",
+     "answer": "24",
+     "wrong": [
+      "20",
+      "6",
+      "3"
+     ],
+     "why": "x doubles as long as it is smaller than 20. The loop stops at the first value that is not smaller.",
+     "steps": [
+      {
+       "code": "x = 3",
+       "sets": "x = 3"
+      },
+      {
+       "code": "while x < 20:"
+      },
+      {
+       "code": "x = x * 2",
+       "sets": "x = 6"
+      },
+      {
+       "code": "while x < 20:"
+      },
+      {
+       "code": "x = x * 2",
+       "sets": "x = 12"
+      },
+      {
+       "code": "while x < 20:"
+      },
+      {
+       "code": "x = x * 2",
+       "sets": "x = 24"
+      },
+      {
+       "code": "while x < 20:"
+      },
+      {
+       "code": "print(x)",
+       "prints": "24"
+      }
+     ]
+    },
+    {
+     "code": "x = 2\nwhile x < 9:\n    x = x * 2\nprint(x)",
+     "answer": "16",
+     "wrong": [
+      "9",
+      "4",
+      "2"
+     ],
+     "why": "x doubles as long as it is smaller than 9. The loop stops at the first value that is not smaller.",
+     "steps": [
+      {
+       "code": "x = 2",
+       "sets": "x = 2"
+      },
+      {
+       "code": "while x < 9:"
+      },
+      {
+       "code": "x = x * 2",
+       "sets": "x = 4"
+      },
+      {
+       "code": "while x < 9:"
+      },
+      {
+       "code": "x = x * 2",
+       "sets": "x = 8"
+      },
+      {
+       "code": "while x < 9:"
+      },
+      {
+       "code": "x = x * 2",
+       "sets": "x = 16"
+      },
+      {
+       "code": "while x < 9:"
+      },
+      {
+       "code": "print(x)",
+       "prints": "16"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "loops-121",
+   "topic": "loops",
+   "level": 3,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "for i in range(3, 0, -1):\n    print(i)",
+     "answer": "3\n2\n1",
+     "wrong": [
+      "1\n2\n3",
+      "3\n2\n1\n0",
+      "2\n1"
+     ],
+     "why": "The third number, -1, counts down. It starts at 3 and stops before 0: 3, 2, 1.",
+     "steps": [
+      {
+       "code": "for i in range(3, 0, -1):",
+       "sets": "i = 3"
+      },
+      {
+       "code": "print(i)",
+       "prints": "3"
+      },
+      {
+       "code": "for i in range(3, 0, -1):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "print(i)",
+       "prints": "2"
+      },
+      {
+       "code": "for i in range(3, 0, -1):",
+       "sets": "i = 1"
+      },
+      {
+       "code": "print(i)",
+       "prints": "1"
+      },
+      {
+       "code": "for i in range(3, 0, -1):"
+      }
+     ]
+    },
+    {
+     "code": "for i in range(4, 0, -1):\n    print(i)",
+     "answer": "4\n3\n2\n1",
+     "wrong": [
+      "1\n2\n3\n4",
+      "4\n3\n2\n1\n0",
+      "3\n2\n1"
+     ],
+     "why": "The third number, -1, counts down. It starts at 4 and stops before 0: 4, 3, 2, 1.",
+     "steps": [
+      {
+       "code": "for i in range(4, 0, -1):",
+       "sets": "i = 4"
+      },
+      {
+       "code": "print(i)",
+       "prints": "4"
+      },
+      {
+       "code": "for i in range(4, 0, -1):",
+       "sets": "i = 3"
+      },
+      {
+       "code": "print(i)",
+       "prints": "3"
+      },
+      {
+       "code": "for i in range(4, 0, -1):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "print(i)",
+       "prints": "2"
+      },
+      {
+       "code": "for i in range(4, 0, -1):",
+       "sets": "i = 1"
+      },
+      {
+       "code": "print(i)",
+       "prints": "1"
+      },
+      {
+       "code": "for i in range(4, 0, -1):"
+      }
+     ]
+    },
+    {
+     "code": "for i in range(5, 0, -1):\n    print(i)",
+     "answer": "5\n4\n3\n2\n1",
+     "wrong": [
+      "1\n2\n3\n4\n5",
+      "5\n4\n3\n2\n1\n0",
+      "4\n3\n2\n1"
+     ],
+     "why": "The third number, -1, counts down. It starts at 5 and stops before 0: 5, 4, 3, 2, 1.",
+     "steps": [
+      {
+       "code": "for i in range(5, 0, -1):",
+       "sets": "i = 5"
+      },
+      {
+       "code": "print(i)",
+       "prints": "5"
+      },
+      {
+       "code": "for i in range(5, 0, -1):",
+       "sets": "i = 4"
+      },
+      {
+       "code": "print(i)",
+       "prints": "4"
+      },
+      {
+       "code": "for i in range(5, 0, -1):",
+       "sets": "i = 3"
+      },
+      {
+       "code": "print(i)",
+       "prints": "3"
+      },
+      {
+       "code": "for i in range(5, 0, -1):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "print(i)",
+       "prints": "2"
+      },
+      {
+       "code": "for i in range(5, 0, -1):",
+       "sets": "i = 1"
+      },
+      {
+       "code": "print(i)",
+       "prints": "1"
+      },
+      {
+       "code": "for i in range(5, 0, -1):"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "loops-122",
+   "topic": "loops",
+   "level": 3,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "count = 0\nfor i in range(5):\n    if i % 2 == 0:\n        count = count + 1\nprint(count)",
+     "answer": "3",
+     "wrong": [
+      "5",
+      "4",
+      "0"
+     ],
+     "why": "i % 2 == 0 is true for the even numbers. range(5) counts 0, 1, 2, 3, 4, and 3 of them are even.",
+     "steps": [
+      {
+       "code": "count = 0",
+       "sets": "count = 0"
+      },
+      {
+       "code": "for i in range(5):",
+       "sets": "i = 0"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "code": "count = count + 1",
+       "sets": "count = 1"
+      },
+      {
+       "code": "for i in range(5):",
+       "sets": "i = 1"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "code": "for i in range(5):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "skip": 3
+      },
+      {
+       "code": "for i in range(5):",
+       "sets": "i = 4"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "code": "count = count + 1",
+       "sets": "count = 3"
+      },
+      {
+       "code": "for i in range(5):"
+      },
+      {
+       "code": "print(count)",
+       "prints": "3"
+      }
+     ]
+    },
+    {
+     "code": "count = 0\nfor i in range(6):\n    if i % 2 == 0:\n        count = count + 1\nprint(count)",
+     "answer": "3",
+     "wrong": [
+      "6",
+      "4",
+      "0"
+     ],
+     "why": "i % 2 == 0 is true for the even numbers. range(6) counts 0, 1, 2, 3, 4, 5, and 3 of them are even.",
+     "steps": [
+      {
+       "code": "count = 0",
+       "sets": "count = 0"
+      },
+      {
+       "code": "for i in range(6):",
+       "sets": "i = 0"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "code": "count = count + 1",
+       "sets": "count = 1"
+      },
+      {
+       "code": "for i in range(6):",
+       "sets": "i = 1"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "code": "for i in range(6):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "skip": 5
+      },
+      {
+       "code": "count = count + 1",
+       "sets": "count = 3"
+      },
+      {
+       "code": "for i in range(6):",
+       "sets": "i = 5"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "code": "for i in range(6):"
+      },
+      {
+       "code": "print(count)",
+       "prints": "3"
+      }
+     ]
+    },
+    {
+     "code": "count = 0\nfor i in range(7):\n    if i % 2 == 0:\n        count = count + 1\nprint(count)",
+     "answer": "4",
+     "wrong": [
+      "7",
+      "5",
+      "0"
+     ],
+     "why": "i % 2 == 0 is true for the even numbers. range(7) counts 0, 1, 2, 3, 4, 5, 6, and 4 of them are even.",
+     "steps": [
+      {
+       "code": "count = 0",
+       "sets": "count = 0"
+      },
+      {
+       "code": "for i in range(7):",
+       "sets": "i = 0"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "code": "count = count + 1",
+       "sets": "count = 1"
+      },
+      {
+       "code": "for i in range(7):",
+       "sets": "i = 1"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "code": "for i in range(7):",
+       "sets": "i = 2"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "skip": 8
+      },
+      {
+       "code": "for i in range(7):",
+       "sets": "i = 6"
+      },
+      {
+       "code": "if i % 2 == 0:"
+      },
+      {
+       "code": "count = count + 1",
+       "sets": "count = 4"
+      },
+      {
+       "code": "for i in range(7):"
+      },
+      {
+       "code": "print(count)",
+       "prints": "4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lists-123",
+   "topic": "lists",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "tools = [\"axe\", \"pickaxe\", \"shovel\"]\nprint(tools[-1])",
+     "answer": "shovel",
+     "wrong": [
+      "axe",
+      "pickaxe",
+      "-1"
+     ],
+     "why": "[-1] counts from the end: it is the last thing in the list.",
+     "steps": [
+      {
+       "code": "tools = [\"axe\", \"pickaxe\", \"shovel\"]",
+       "sets": "tools = [\"axe\", \"pickaxe\", \"shovel\"]"
+      },
+      {
+       "code": "print(tools[-1])",
+       "prints": "shovel"
+      }
+     ]
+    },
+    {
+     "code": "tools = [\"sword\", \"bow\", \"shield\"]\nprint(tools[-1])",
+     "answer": "shield",
+     "wrong": [
+      "sword",
+      "bow",
+      "-1"
+     ],
+     "why": "[-1] counts from the end: it is the last thing in the list.",
+     "steps": [
+      {
+       "code": "tools = [\"sword\", \"bow\", \"shield\"]",
+       "sets": "tools = [\"sword\", \"bow\", \"shield\"]"
+      },
+      {
+       "code": "print(tools[-1])",
+       "prints": "shield"
+      }
+     ]
+    },
+    {
+     "code": "tools = [\"bread\", \"apple\", \"carrot\"]\nprint(tools[-1])",
+     "answer": "carrot",
+     "wrong": [
+      "bread",
+      "apple",
+      "-1"
+     ],
+     "why": "[-1] counts from the end: it is the last thing in the list.",
+     "steps": [
+      {
+       "code": "tools = [\"bread\", \"apple\", \"carrot\"]",
+       "sets": "tools = [\"bread\", \"apple\", \"carrot\"]"
+      },
+      {
+       "code": "print(tools[-1])",
+       "prints": "carrot"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lists-124",
+   "topic": "lists",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "tools = [\"axe\", \"pickaxe\"]\ntools.append(\"shovel\")\nprint(tools[2])",
+     "answer": "shovel",
+     "wrong": [
+      "axe",
+      "pickaxe",
+      "2"
+     ],
+     "why": "append puts shovel at the end. The list now has places [0], [1] and [2].",
+     "steps": [
+      {
+       "code": "tools = [\"axe\", \"pickaxe\"]",
+       "sets": "tools = [\"axe\", \"pickaxe\"]"
+      },
+      {
+       "code": "tools.append(\"shovel\")",
+       "sets": "tools = [\"axe\", \"pickaxe\", \"shovel\"]"
+      },
+      {
+       "code": "print(tools[2])",
+       "prints": "shovel"
+      }
+     ]
+    },
+    {
+     "code": "tools = [\"sword\", \"bow\"]\ntools.append(\"shield\")\nprint(tools[2])",
+     "answer": "shield",
+     "wrong": [
+      "sword",
+      "bow",
+      "2"
+     ],
+     "why": "append puts shield at the end. The list now has places [0], [1] and [2].",
+     "steps": [
+      {
+       "code": "tools = [\"sword\", \"bow\"]",
+       "sets": "tools = [\"sword\", \"bow\"]"
+      },
+      {
+       "code": "tools.append(\"shield\")",
+       "sets": "tools = [\"sword\", \"bow\", \"shield\"]"
+      },
+      {
+       "code": "print(tools[2])",
+       "prints": "shield"
+      }
+     ]
+    },
+    {
+     "code": "tools = [\"bread\", \"apple\"]\ntools.append(\"carrot\")\nprint(tools[2])",
+     "answer": "carrot",
+     "wrong": [
+      "bread",
+      "apple",
+      "2"
+     ],
+     "why": "append puts carrot at the end. The list now has places [0], [1] and [2].",
+     "steps": [
+      {
+       "code": "tools = [\"bread\", \"apple\"]",
+       "sets": "tools = [\"bread\", \"apple\"]"
+      },
+      {
+       "code": "tools.append(\"carrot\")",
+       "sets": "tools = [\"bread\", \"apple\", \"carrot\"]"
+      },
+      {
+       "code": "print(tools[2])",
+       "prints": "carrot"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lists-125",
+   "topic": "lists",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "nums = [1, 2, 4]\nprint(sum(nums))",
+     "answer": "7",
+     "wrong": [
+      "3",
+      "124",
+      "4"
+     ],
+     "why": "sum adds up everything in the list: 1 + 2 + 4 = 7.",
+     "steps": [
+      {
+       "code": "nums = [1, 2, 4]",
+       "sets": "nums = [1, 2, 4]"
+      },
+      {
+       "code": "print(sum(nums))",
+       "prints": "7"
+      }
+     ]
+    },
+    {
+     "code": "nums = [5, 5, 2]\nprint(sum(nums))",
+     "answer": "12",
+     "wrong": [
+      "3",
+      "552",
+      "5"
+     ],
+     "why": "sum adds up everything in the list: 5 + 5 + 2 = 12.",
+     "steps": [
+      {
+       "code": "nums = [5, 5, 2]",
+       "sets": "nums = [5, 5, 2]"
+      },
+      {
+       "code": "print(sum(nums))",
+       "prints": "12"
+      }
+     ]
+    },
+    {
+     "code": "nums = [2, 6, 1]\nprint(sum(nums))",
+     "answer": "9",
+     "wrong": [
+      "3",
+      "261",
+      "6"
+     ],
+     "why": "sum adds up everything in the list: 2 + 6 + 1 = 9.",
+     "steps": [
+      {
+       "code": "nums = [2, 6, 1]",
+       "sets": "nums = [2, 6, 1]"
+      },
+      {
+       "code": "print(sum(nums))",
+       "prints": "9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lists-126",
+   "topic": "lists",
+   "level": 1,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "nums = [1, 2, 4]\nprint(max(nums))",
+     "answer": "4",
+     "wrong": [
+      "1",
+      "7",
+      "3"
+     ],
+     "why": "max gives back the biggest thing in the list.",
+     "steps": [
+      {
+       "code": "nums = [1, 2, 4]",
+       "sets": "nums = [1, 2, 4]"
+      },
+      {
+       "code": "print(max(nums))",
+       "prints": "4"
+      }
+     ]
+    },
+    {
+     "code": "nums = [5, 8, 2]\nprint(max(nums))",
+     "answer": "8",
+     "wrong": [
+      "2",
+      "15",
+      "3"
+     ],
+     "why": "max gives back the biggest thing in the list.",
+     "steps": [
+      {
+       "code": "nums = [5, 8, 2]",
+       "sets": "nums = [5, 8, 2]"
+      },
+      {
+       "code": "print(max(nums))",
+       "prints": "8"
+      }
+     ]
+    },
+    {
+     "code": "nums = [9, 6, 1]\nprint(max(nums))",
+     "answer": "9",
+     "wrong": [
+      "1",
+      "16",
+      "3"
+     ],
+     "why": "max gives back the biggest thing in the list.",
+     "steps": [
+      {
+       "code": "nums = [9, 6, 1]",
+       "sets": "nums = [9, 6, 1]"
+      },
+      {
+       "code": "print(max(nums))",
+       "prints": "9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lists-127",
+   "topic": "lists",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "tools = [\"axe\", \"pickaxe\", \"shovel\"]\nprint(\"pickaxe\" in tools)",
+     "answer": "True",
+     "wrong": [
+      "False",
+      "pickaxe",
+      "1"
+     ],
+     "why": "in asks: is this thing in the list? pickaxe is there, so the answer is True.",
+     "steps": [
+      {
+       "code": "tools = [\"axe\", \"pickaxe\", \"shovel\"]",
+       "sets": "tools = [\"axe\", \"pickaxe\", \"shovel\"]"
+      },
+      {
+       "code": "print(\"pickaxe\" in tools)",
+       "prints": "True"
+      }
+     ]
+    },
+    {
+     "code": "tools = [\"sword\", \"bow\", \"shield\"]\nprint(\"bow\" in tools)",
+     "answer": "True",
+     "wrong": [
+      "False",
+      "bow",
+      "1"
+     ],
+     "why": "in asks: is this thing in the list? bow is there, so the answer is True.",
+     "steps": [
+      {
+       "code": "tools = [\"sword\", \"bow\", \"shield\"]",
+       "sets": "tools = [\"sword\", \"bow\", \"shield\"]"
+      },
+      {
+       "code": "print(\"bow\" in tools)",
+       "prints": "True"
+      }
+     ]
+    },
+    {
+     "code": "tools = [\"bread\", \"apple\", \"carrot\"]\nprint(\"apple\" in tools)",
+     "answer": "True",
+     "wrong": [
+      "False",
+      "apple",
+      "1"
+     ],
+     "why": "in asks: is this thing in the list? apple is there, so the answer is True.",
+     "steps": [
+      {
+       "code": "tools = [\"bread\", \"apple\", \"carrot\"]",
+       "sets": "tools = [\"bread\", \"apple\", \"carrot\"]"
+      },
+      {
+       "code": "print(\"apple\" in tools)",
+       "prints": "True"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lists-128",
+   "topic": "lists",
+   "level": 3,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "tools = [\"axe\", \"pickaxe\", \"shovel\"]\ntools.remove(\"axe\")\nprint(tools[0])",
+     "answer": "pickaxe",
+     "wrong": [
+      "axe",
+      "shovel",
+      "0"
+     ],
+     "why": "remove takes axe out. Everything behind it moves one place forward, so pickaxe is now at [0].",
+     "steps": [
+      {
+       "code": "tools = [\"axe\", \"pickaxe\", \"shovel\"]",
+       "sets": "tools = [\"axe\", \"pickaxe\", \"shovel\"]"
+      },
+      {
+       "code": "tools.remove(\"axe\")",
+       "sets": "tools = [\"pickaxe\", \"shovel\"]"
+      },
+      {
+       "code": "print(tools[0])",
+       "prints": "pickaxe"
+      }
+     ]
+    },
+    {
+     "code": "tools = [\"sword\", \"bow\", \"shield\"]\ntools.remove(\"sword\")\nprint(tools[0])",
+     "answer": "bow",
+     "wrong": [
+      "sword",
+      "shield",
+      "0"
+     ],
+     "why": "remove takes sword out. Everything behind it moves one place forward, so bow is now at [0].",
+     "steps": [
+      {
+       "code": "tools = [\"sword\", \"bow\", \"shield\"]",
+       "sets": "tools = [\"sword\", \"bow\", \"shield\"]"
+      },
+      {
+       "code": "tools.remove(\"sword\")",
+       "sets": "tools = [\"bow\", \"shield\"]"
+      },
+      {
+       "code": "print(tools[0])",
+       "prints": "bow"
+      }
+     ]
+    },
+    {
+     "code": "tools = [\"bread\", \"apple\", \"carrot\"]\ntools.remove(\"bread\")\nprint(tools[0])",
+     "answer": "apple",
+     "wrong": [
+      "bread",
+      "carrot",
+      "0"
+     ],
+     "why": "remove takes bread out. Everything behind it moves one place forward, so apple is now at [0].",
+     "steps": [
+      {
+       "code": "tools = [\"bread\", \"apple\", \"carrot\"]",
+       "sets": "tools = [\"bread\", \"apple\", \"carrot\"]"
+      },
+      {
+       "code": "tools.remove(\"bread\")",
+       "sets": "tools = [\"apple\", \"carrot\"]"
+      },
+      {
+       "code": "print(tools[0])",
+       "prints": "apple"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lists-129",
+   "topic": "lists",
+   "level": 3,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "nums = [1, 2, 4]\nnums[1] = 9\nprint(nums)",
+     "answer": "[1, 9, 4]",
+     "wrong": [
+      "[1, 2, 4]",
+      "[9, 2, 4]",
+      "[1, 2, 4, 9]"
+     ],
+     "why": "nums[1] is the second place, because counting starts at 0. The 2 there is replaced by 9.",
+     "steps": [
+      {
+       "code": "nums = [1, 2, 4]",
+       "sets": "nums = [1, 2, 4]"
+      },
+      {
+       "code": "nums[1] = 9",
+       "sets": "nums = [1, 9, 4]"
+      },
+      {
+       "code": "print(nums)",
+       "prints": "[1, 9, 4]"
+      }
+     ]
+    },
+    {
+     "code": "nums = [5, 8, 2]\nnums[1] = 0\nprint(nums)",
+     "answer": "[5, 0, 2]",
+     "wrong": [
+      "[5, 8, 2]",
+      "[0, 8, 2]",
+      "[5, 8, 2, 0]"
+     ],
+     "why": "nums[1] is the second place, because counting starts at 0. The 8 there is replaced by 0.",
+     "steps": [
+      {
+       "code": "nums = [5, 8, 2]",
+       "sets": "nums = [5, 8, 2]"
+      },
+      {
+       "code": "nums[1] = 0",
+       "sets": "nums = [5, 0, 2]"
+      },
+      {
+       "code": "print(nums)",
+       "prints": "[5, 0, 2]"
+      }
+     ]
+    },
+    {
+     "code": "nums = [3, 6, 7]\nnums[1] = 1\nprint(nums)",
+     "answer": "[3, 1, 7]",
+     "wrong": [
+      "[3, 6, 7]",
+      "[1, 6, 7]",
+      "[3, 6, 7, 1]"
+     ],
+     "why": "nums[1] is the second place, because counting starts at 0. The 6 there is replaced by 1.",
+     "steps": [
+      {
+       "code": "nums = [3, 6, 7]",
+       "sets": "nums = [3, 6, 7]"
+      },
+      {
+       "code": "nums[1] = 1",
+       "sets": "nums = [3, 1, 7]"
+      },
+      {
+       "code": "print(nums)",
+       "prints": "[3, 1, 7]"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "functions-130",
+   "topic": "functions",
+   "level": 1,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "def double(n):\n    return n * 2\n\nprint(double(4))",
+     "answer": "8",
+     "wrong": [
+      "4",
+      "6",
+      "n * 2"
+     ],
+     "why": "n becomes 4. The function gives back 4 * 2 = 8.",
+     "steps": [
+      {
+       "code": "def double(n):"
+      },
+      {
+       "code": "print(double(4))"
+      },
+      {
+       "code": "def double(n):",
+       "starts": "n = 4"
+      },
+      {
+       "code": "return n * 2",
+       "gives": "8"
+      },
+      {
+       "code": "print(double(4))",
+       "prints": "8"
+      }
+     ]
+    },
+    {
+     "code": "def double(n):\n    return n * 2\n\nprint(double(7))",
+     "answer": "14",
+     "wrong": [
+      "7",
+      "9",
+      "n * 2"
+     ],
+     "why": "n becomes 7. The function gives back 7 * 2 = 14.",
+     "steps": [
+      {
+       "code": "def double(n):"
+      },
+      {
+       "code": "print(double(7))"
+      },
+      {
+       "code": "def double(n):",
+       "starts": "n = 7"
+      },
+      {
+       "code": "return n * 2",
+       "gives": "14"
+      },
+      {
+       "code": "print(double(7))",
+       "prints": "14"
+      }
+     ]
+    },
+    {
+     "code": "def double(n):\n    return n * 2\n\nprint(double(5))",
+     "answer": "10",
+     "wrong": [
+      "5",
+      "7",
+      "n * 2"
+     ],
+     "why": "n becomes 5. The function gives back 5 * 2 = 10.",
+     "steps": [
+      {
+       "code": "def double(n):"
+      },
+      {
+       "code": "print(double(5))"
+      },
+      {
+       "code": "def double(n):",
+       "starts": "n = 5"
+      },
+      {
+       "code": "return n * 2",
+       "gives": "10"
+      },
+      {
+       "code": "print(double(5))",
+       "prints": "10"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "functions-131",
+   "topic": "functions",
+   "level": 1,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "def greet(name):\n    print(\"Hi\", name)\n\ngreet(\"Alex\")",
+     "answer": "Hi Alex",
+     "wrong": [
+      "Hi name",
+      "Alex",
+      "greet"
+     ],
+     "why": "The call puts \"Alex\" into name. Then the function prints Hi and the name.",
+     "steps": [
+      {
+       "code": "def greet(name):"
+      },
+      {
+       "code": "greet(\"Alex\")"
+      },
+      {
+       "code": "def greet(name):",
+       "starts": "name = \"Alex\""
+      },
+      {
+       "code": "print(\"Hi\", name)",
+       "prints": "Hi Alex"
+      }
+     ]
+    },
+    {
+     "code": "def greet(name):\n    print(\"Hi\", name)\n\ngreet(\"Sam\")",
+     "answer": "Hi Sam",
+     "wrong": [
+      "Hi name",
+      "Sam",
+      "greet"
+     ],
+     "why": "The call puts \"Sam\" into name. Then the function prints Hi and the name.",
+     "steps": [
+      {
+       "code": "def greet(name):"
+      },
+      {
+       "code": "greet(\"Sam\")"
+      },
+      {
+       "code": "def greet(name):",
+       "starts": "name = \"Sam\""
+      },
+      {
+       "code": "print(\"Hi\", name)",
+       "prints": "Hi Sam"
+      }
+     ]
+    },
+    {
+     "code": "def greet(name):\n    print(\"Hi\", name)\n\ngreet(\"Mia\")",
+     "answer": "Hi Mia",
+     "wrong": [
+      "Hi name",
+      "Mia",
+      "greet"
+     ],
+     "why": "The call puts \"Mia\" into name. Then the function prints Hi and the name.",
+     "steps": [
+      {
+       "code": "def greet(name):"
+      },
+      {
+       "code": "greet(\"Mia\")"
+      },
+      {
+       "code": "def greet(name):",
+       "starts": "name = \"Mia\""
+      },
+      {
+       "code": "print(\"Hi\", name)",
+       "prints": "Hi Mia"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "functions-132",
+   "topic": "functions",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "def bigger(a, b):\n    if a > b:\n        return a\n    return b\n\nprint(bigger(3, 8))",
+     "answer": "8",
+     "wrong": [
+      "3",
+      "11",
+      "a"
+     ],
+     "why": "3 > 8 is False, so the function gives back 8. return also ends the function.",
+     "steps": [
+      {
+       "code": "def bigger(a, b):"
+      },
+      {
+       "code": "print(bigger(3, 8))"
+      },
+      {
+       "code": "def bigger(a, b):",
+       "starts": "a = 3, b = 8"
+      },
+      {
+       "code": "if a > b:"
+      },
+      {
+       "code": "return b",
+       "gives": "8"
+      },
+      {
+       "code": "print(bigger(3, 8))",
+       "prints": "8"
+      }
+     ]
+    },
+    {
+     "code": "def bigger(a, b):\n    if a > b:\n        return a\n    return b\n\nprint(bigger(9, 4))",
+     "answer": "9",
+     "wrong": [
+      "4",
+      "13",
+      "a"
+     ],
+     "why": "9 > 4 is True, so the function gives back 9. return also ends the function.",
+     "steps": [
+      {
+       "code": "def bigger(a, b):"
+      },
+      {
+       "code": "print(bigger(9, 4))"
+      },
+      {
+       "code": "def bigger(a, b):",
+       "starts": "a = 9, b = 4"
+      },
+      {
+       "code": "if a > b:"
+      },
+      {
+       "code": "return a",
+       "gives": "9"
+      },
+      {
+       "code": "print(bigger(9, 4))",
+       "prints": "9"
+      }
+     ]
+    },
+    {
+     "code": "def bigger(a, b):\n    if a > b:\n        return a\n    return b\n\nprint(bigger(5, 6))",
+     "answer": "6",
+     "wrong": [
+      "5",
+      "11",
+      "a"
+     ],
+     "why": "5 > 6 is False, so the function gives back 6. return also ends the function.",
+     "steps": [
+      {
+       "code": "def bigger(a, b):"
+      },
+      {
+       "code": "print(bigger(5, 6))"
+      },
+      {
+       "code": "def bigger(a, b):",
+       "starts": "a = 5, b = 6"
+      },
+      {
+       "code": "if a > b:"
+      },
+      {
+       "code": "return b",
+       "gives": "6"
+      },
+      {
+       "code": "print(bigger(5, 6))",
+       "prints": "6"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "functions-133",
+   "topic": "functions",
+   "level": 2,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "def twice(text):\n    return text + text\n\nprint(twice(\"ha\"))",
+     "answer": "haha",
+     "wrong": [
+      "ha",
+      "ha ha",
+      "text + text"
+     ],
+     "why": "text becomes \"ha\". + sticks it to itself: \"haha\".",
+     "steps": [
+      {
+       "code": "def twice(text):"
+      },
+      {
+       "code": "print(twice(\"ha\"))"
+      },
+      {
+       "code": "def twice(text):",
+       "starts": "text = \"ha\""
+      },
+      {
+       "code": "return text + text",
+       "gives": "\"haha\""
+      },
+      {
+       "code": "print(twice(\"ha\"))",
+       "prints": "haha"
+      }
+     ]
+    },
+    {
+     "code": "def twice(text):\n    return text + text\n\nprint(twice(\"go\"))",
+     "answer": "gogo",
+     "wrong": [
+      "go",
+      "go go",
+      "text + text"
+     ],
+     "why": "text becomes \"go\". + sticks it to itself: \"gogo\".",
+     "steps": [
+      {
+       "code": "def twice(text):"
+      },
+      {
+       "code": "print(twice(\"go\"))"
+      },
+      {
+       "code": "def twice(text):",
+       "starts": "text = \"go\""
+      },
+      {
+       "code": "return text + text",
+       "gives": "\"gogo\""
+      },
+      {
+       "code": "print(twice(\"go\"))",
+       "prints": "gogo"
+      }
+     ]
+    },
+    {
+     "code": "def twice(text):\n    return text + text\n\nprint(twice(\"la\"))",
+     "answer": "lala",
+     "wrong": [
+      "la",
+      "la la",
+      "text + text"
+     ],
+     "why": "text becomes \"la\". + sticks it to itself: \"lala\".",
+     "steps": [
+      {
+       "code": "def twice(text):"
+      },
+      {
+       "code": "print(twice(\"la\"))"
+      },
+      {
+       "code": "def twice(text):",
+       "starts": "text = \"la\""
+      },
+      {
+       "code": "return text + text",
+       "gives": "\"lala\""
+      },
+      {
+       "code": "print(twice(\"la\"))",
+       "prints": "lala"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "functions-134",
+   "topic": "functions",
+   "level": 3,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "def make():\n    print(\"A\")\n    return \"B\"\n\nx = make()",
+     "answer": "A",
+     "wrong": [
+      "B",
+      "A\nB",
+      "x"
+     ],
+     "why": "The function prints A. It gives back B, and B is kept in x, but nobody prints x.",
+     "steps": [
+      {
+       "code": "def make():"
+      },
+      {
+       "code": "x = make()"
+      },
+      {
+       "code": "def make():",
+       "starts": "no inputs"
+      },
+      {
+       "code": "print(\"A\")",
+       "prints": "A"
+      },
+      {
+       "code": "return \"B\"",
+       "gives": "\"B\""
+      },
+      {
+       "code": "x = make()",
+       "sets": "x = \"B\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "functions-135",
+   "topic": "functions",
+   "level": 3,
+   "ask": "What does this print?",
+   "versions": [
+    {
+     "code": "def add_one(n):\n    return n + 1\n\nprint(add_one(add_one(3)))",
+     "answer": "5",
+     "wrong": [
+      "4",
+      "3",
+      "6"
+     ],
+     "why": "The inner call runs first and gives 4. The outer call adds 1 again: 5.",
+     "steps": [
+      {
+       "code": "def add_one(n):"
+      },
+      {
+       "code": "print(add_one(add_one(3)))"
+      },
+      {
+       "code": "def add_one(n):",
+       "starts": "n = 3"
+      },
+      {
+       "code": "return n + 1",
+       "gives": "4"
+      },
+      {
+       "code": "def add_one(n):",
+       "starts": "n = 4"
+      },
+      {
+       "code": "return n + 1",
+       "gives": "5"
+      },
+      {
+       "code": "print(add_one(add_one(3)))",
+       "prints": "5"
+      }
+     ]
+    },
+    {
+     "code": "def add_one(n):\n    return n + 1\n\nprint(add_one(add_one(6)))",
+     "answer": "8",
+     "wrong": [
+      "7",
+      "6",
+      "9"
+     ],
+     "why": "The inner call runs first and gives 7. The outer call adds 1 again: 8.",
+     "steps": [
+      {
+       "code": "def add_one(n):"
+      },
+      {
+       "code": "print(add_one(add_one(6)))"
+      },
+      {
+       "code": "def add_one(n):",
+       "starts": "n = 6"
+      },
+      {
+       "code": "return n + 1",
+       "gives": "7"
+      },
+      {
+       "code": "def add_one(n):",
+       "starts": "n = 7"
+      },
+      {
+       "code": "return n + 1",
+       "gives": "8"
+      },
+      {
+       "code": "print(add_one(add_one(6)))",
+       "prints": "8"
+      }
+     ]
+    },
+    {
+     "code": "def add_one(n):\n    return n + 1\n\nprint(add_one(add_one(9)))",
+     "answer": "11",
+     "wrong": [
+      "10",
+      "9",
+      "12"
+     ],
+     "why": "The inner call runs first and gives 10. The outer call adds 1 again: 11.",
+     "steps": [
+      {
+       "code": "def add_one(n):"
+      },
+      {
+       "code": "print(add_one(add_one(9)))"
+      },
+      {
+       "code": "def add_one(n):",
+       "starts": "n = 9"
+      },
+      {
+       "code": "return n + 1",
+       "gives": "10"
+      },
+      {
+       "code": "def add_one(n):",
+       "starts": "n = 10"
+      },
+      {
+       "code": "return n + 1",
+       "gives": "11"
+      },
+      {
+       "code": "print(add_one(add_one(9)))",
+       "prints": "11"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "errors-136",
+   "topic": "errors",
+   "level": 2,
+   "ask": "Which error does this give?",
+   "versions": [
+    {
+     "code": "number = \"3\"\nprint(number - 1)",
+     "answer": "TypeError",
+     "wrong": [
+      "NameError",
+      "SyntaxError",
+      "ValueError"
+     ],
+     "why": "number is the text \"3\", and you cannot subtract from a text. The kind of value does not fit.",
+     "example": "number = \"3\"\nprint(int(number) - 1)",
+     "example_prints": "2"
+    }
+   ]
+  },
+  {
+   "id": "errors-137",
+   "topic": "errors",
+   "level": 1,
+   "ask": "Which error does this give?",
+   "versions": [
+    {
+     "code": "if 3 > 2\n    print(\"yes\")",
+     "answer": "SyntaxError",
+     "wrong": [
+      "NameError",
+      "TypeError",
+      "IndentationError"
+     ],
+     "why": "The colon at the end of the if line is missing. A missing sign is a SyntaxError.",
+     "example": "if 3 > 2:\n    print(\"yes\")",
+     "example_prints": "yes"
+    }
+   ]
+  },
+  {
+   "id": "errors-138",
+   "topic": "errors",
+   "level": 2,
+   "ask": "Which error does this give?",
+   "versions": [
+    {
+     "code": "word = \"stone\"\nprint(word[9])",
+     "answer": "IndexError",
+     "wrong": [
+      "NameError",
+      "TypeError",
+      "ValueError"
+     ],
+     "why": "stone has only 5 letters, at [0] to [4]. There is nothing at [9].",
+     "example": "word = \"stone\"\nprint(word[0])",
+     "example_prints": "s"
+    }
+   ]
+  },
+  {
+   "id": "errors-139",
+   "topic": "errors",
+   "level": 3,
+   "ask": "Which error does this give?",
+   "versions": [
+    {
+     "code": "numbers = [1, 2]\nnumbers.add(3)",
+     "answer": "AttributeError",
+     "wrong": [
+      "NameError",
+      "IndexError",
+      "SyntaxError"
+     ],
+     "why": "A list has no command called add. The command is called append.",
+     "example": "numbers = [1, 2]\nnumbers.append(3)\nprint(numbers)",
+     "example_prints": "[1, 2, 3]"
+    }
+   ]
+  },
+  {
+   "id": "errors-140",
+   "topic": "errors",
+   "level": 3,
+   "ask": "Which error does this give?",
+   "versions": [
+    {
+     "code": "print(len(5))",
+     "answer": "TypeError",
+     "wrong": [
+      "ValueError",
+      "NameError",
+      "IndexError"
+     ],
+     "why": "len counts the things in a text or a list. A number has nothing to count: the kind of value does not fit.",
+     "example": "print(len(\"5\"))",
+     "example_prints": "1"
+    }
+   ]
+  },
+  {
+   "id": "errors-141",
+   "topic": "errors",
+   "level": 2,
+   "ask": "Which error does this give?",
+   "versions": [
+    {
+     "code": "def hello():\nprint(\"hi\")",
+     "answer": "IndentationError",
+     "wrong": [
+      "SyntaxError",
+      "NameError",
+      "TypeError"
+     ],
+     "why": "The line under def must be moved in by 4 spaces.",
+     "example": "def hello():\n    print(\"hi\")\n\nhello()",
+     "example_prints": "hi"
+    }
+   ]
+  },
+  {
+   "id": "minecraft-142",
+   "topic": "minecraft",
+   "level": 1,
+   "ask": "Which line writes Hello into the game chat?",
+   "versions": [
+    {
+     "code": "",
+     "answer": "mc.chat(\"Hello\")",
+     "wrong": [
+      "print(\"Hello\")",
+      "mc.say(Hello)",
+      "chat.mc(\"Hello\")"
+     ],
+     "why": "mc.chat writes into the Minecraft chat. print only writes into the terminal.",
+     "example": "mc.chat(\"Hello\")   # shows in Minecraft\nprint(\"Hello\")     # shows in the terminal"
+    }
+   ]
+  },
+  {
+   "id": "minecraft-143",
+   "topic": "minecraft",
+   "level": 1,
+   "ask": "Where does your player look after this?",
+   "versions": [
+    {
+     "code": "mc.turn_right()\nmc.turn_left()",
+     "answer": "The same way as before",
+     "wrong": [
+      "The opposite way",
+      "To the right of before",
+      "To the left of before"
+     ],
+     "why": "A quarter turn to the right and one back to the left: the two cancel out.",
+     "example": "mc.turn_right()    # a quarter turn to the right\nmc.turn_left()     # and back again\n# now you look the same way as at the start"
+    }
+   ]
+  },
+  {
+   "id": "minecraft-144",
+   "topic": "minecraft",
+   "level": 2,
+   "ask": "What does your player do?",
+   "versions": [
+    {
+     "code": "tree = mc.nearest_block(\"*_log\")\nmc.walk_to(tree)",
+     "answer": "Walks to the nearest log",
+     "wrong": [
+      "Chops down a tree",
+      "Plants a tree",
+      "Counts the logs"
+     ],
+     "why": "nearest_block finds the closest log, and walk_to walks there. Nothing is chopped yet.",
+     "example": "tree = mc.nearest_block(\"*_log\")   # find it\nmc.walk_to(tree)                   # walk there\nmc.mine_block(tree)                # only this chops it"
+    }
+   ]
+  },
+  {
+   "id": "minecraft-145",
+   "topic": "minecraft",
+   "level": 2,
+   "ask": "How many blocks does this place?",
+   "versions": [
+    {
+     "code": "for step in range(1, 4):\n    spot = mc.position_ahead(step)\n    mc.place_block(spot, block=\"stone\")",
+     "answer": "3",
+     "wrong": [
+      "4",
+      "5",
+      "1"
+     ],
+     "why": "range(1, 4) counts 1, 2, 3: that is 3 rounds, with one block each.",
+     "example": "# range(1, 4) counts 1, 2, 3\n# step 1: one block\n# step 2: one block\n# step 3: one block\n# 3 blocks in all"
+    },
+    {
+     "code": "for step in range(1, 5):\n    spot = mc.position_ahead(step)\n    mc.place_block(spot, block=\"stone\")",
+     "answer": "4",
+     "wrong": [
+      "5",
+      "6",
+      "1"
+     ],
+     "why": "range(1, 5) counts 1, 2, 3, 4: that is 4 rounds, with one block each.",
+     "example": "# range(1, 4) counts 1, 2, 3\n# step 1: one block\n# step 2: one block\n# step 3: one block\n# 3 blocks in all"
+    },
+    {
+     "code": "for step in range(1, 6):\n    spot = mc.position_ahead(step)\n    mc.place_block(spot, block=\"stone\")",
+     "answer": "5",
+     "wrong": [
+      "6",
+      "7",
+      "1"
+     ],
+     "why": "range(1, 6) counts 1, 2, 3, 4, 5: that is 5 rounds, with one block each.",
+     "example": "# range(1, 4) counts 1, 2, 3\n# step 1: one block\n# step 2: one block\n# step 3: one block\n# 3 blocks in all"
+    }
+   ]
+  },
+  {
+   "id": "minecraft-146",
+   "topic": "minecraft",
+   "level": 2,
+   "ask": "Which number says how high the spot is?",
+   "versions": [
+    {
+     "code": "spot = mc.position_ahead(3, up=2, right=1)",
+     "answer": "2",
+     "wrong": [
+      "3",
+      "1",
+      "0"
+     ],
+     "why": "up=2 is the height. The first number, 3, is how far forward, and right=1 is one to the side.",
+     "example": "mc.position_ahead(3)                   # 3 forward, on the ground\nmc.position_ahead(3, up=2)             # 3 forward, 2 high\nmc.position_ahead(3, up=2, right=1)    # and 1 to the right"
+    }
+   ]
+  },
+  {
+   "id": "minecraft-147",
+   "topic": "minecraft",
+   "level": 3,
+   "ask": "You carry 3 oak logs. What does the chat show?",
+   "versions": [
+    {
+     "code": "if mc.count(\"oak_log\") >= 4:\n    mc.chat(\"Enough\")\nelse:\n    mc.chat(\"More\")",
+     "answer": "More",
+     "wrong": [
+      "Enough",
+      "3",
+      "Nothing"
+     ],
+     "why": "count gives 3. 3 >= 4 is False, so the else part runs.",
+     "example": "logs = mc.count(\"oak_log\")   # a number, such as 3\nif logs >= 4:\n    mc.chat(\"Enough\")\nelse:\n    mc.chat(\"More\")"
+    }
+   ]
+  },
+  {
    "id": "write-1",
    "topic": "write",
    "kind": "write",
@@ -9252,6 +12518,175 @@ window.PYTHON_QUIZ = {
      ],
      "why": "What you type in chat is a text. int turns it into a number that walk_forward can use.",
      "hint": "Line 1: answer = mc.ask(\"Steps?\") Line 2: number = int(answer) Line 3: mc.walk_forward(number)"
+    }
+   ]
+  },
+  {
+   "id": "write-34",
+   "topic": "write",
+   "kind": "write",
+   "level": 1,
+   "ask": "Write the code",
+   "versions": [
+    {
+     "task": "Make your player turn right.",
+     "given": "",
+     "answers": [
+      "mc.turn_right()",
+      "mc.turn_right(90)"
+     ],
+     "why": "mc.turn_right() makes a quarter turn. The brackets stay empty.",
+     "hint": "The command is called turn_right. Do not forget mc. in front and the brackets ( ) at the end."
+    }
+   ]
+  },
+  {
+   "id": "write-35",
+   "topic": "write",
+   "kind": "write",
+   "level": 2,
+   "ask": "Write the code",
+   "versions": [
+    {
+     "task": "Take 2 away from the variable logs.",
+     "given": "logs = 10",
+     "answers": [
+      "logs = logs - 2",
+      "logs -= 2"
+     ],
+     "why": "Take the old value, subtract 2, and put the result back into logs.",
+     "hint": "Start with: logs = logs ..."
+    },
+    {
+     "task": "Take 4 away from the variable logs.",
+     "given": "logs = 10",
+     "answers": [
+      "logs = logs - 4",
+      "logs -= 4"
+     ],
+     "why": "Take the old value, subtract 4, and put the result back into logs.",
+     "hint": "Start with: logs = logs ..."
+    },
+    {
+     "task": "Take 7 away from the variable logs.",
+     "given": "logs = 10",
+     "answers": [
+      "logs = logs - 7",
+      "logs -= 7"
+     ],
+     "why": "Take the old value, subtract 7, and put the result back into logs.",
+     "hint": "Start with: logs = logs ..."
+    }
+   ]
+  },
+  {
+   "id": "write-36",
+   "topic": "write",
+   "kind": "write",
+   "level": 2,
+   "ask": "Write the code",
+   "versions": [
+    {
+     "task": "Make a list called tools with the two texts axe and hoe.",
+     "given": "",
+     "answers": [
+      "tools = [\"axe\", \"hoe\"]"
+     ],
+     "why": "A list stands in square brackets, with a comma between its things. Texts need quotes.",
+     "hint": "tools = [ ... ] with square brackets. Put each text in quotes and a comma between them."
+    },
+    {
+     "task": "Make a list called tools with the two texts bow and rod.",
+     "given": "",
+     "answers": [
+      "tools = [\"bow\", \"rod\"]"
+     ],
+     "why": "A list stands in square brackets, with a comma between its things. Texts need quotes.",
+     "hint": "tools = [ ... ] with square brackets. Put each text in quotes and a comma between them."
+    },
+    {
+     "task": "Make a list called tools with the two texts map and bed.",
+     "given": "",
+     "answers": [
+      "tools = [\"map\", \"bed\"]"
+     ],
+     "why": "A list stands in square brackets, with a comma between its things. Texts need quotes.",
+     "hint": "tools = [ ... ] with square brackets. Put each text in quotes and a comma between them."
+    }
+   ]
+  },
+  {
+   "id": "write-37",
+   "topic": "write",
+   "kind": "write",
+   "level": 3,
+   "ask": "Write the code",
+   "versions": [
+    {
+     "task": "Write a loop that repeats 4 times. Call the loop variable side. Inside the loop, walk forward 3 blocks and then turn right.",
+     "given": "",
+     "answers": [
+      "for side in range(4):\n    mc.walk_forward(3)\n    mc.turn_right()",
+      "for side in range(0, 4):\n    mc.walk_forward(3)\n    mc.turn_right()"
+     ],
+     "why": "Both lines inside the loop are moved in by 4 spaces, so both are repeated 4 times.",
+     "hint": "Line 1: for side in range( ): with a colon. Lines 2 and 3: 4 spaces each, then mc.walk_forward( ) and mc.turn_right()"
+    },
+    {
+     "task": "Write a loop that repeats 4 times. Call the loop variable side. Inside the loop, walk forward 5 blocks and then turn right.",
+     "given": "",
+     "answers": [
+      "for side in range(4):\n    mc.walk_forward(5)\n    mc.turn_right()",
+      "for side in range(0, 4):\n    mc.walk_forward(5)\n    mc.turn_right()"
+     ],
+     "why": "Both lines inside the loop are moved in by 4 spaces, so both are repeated 4 times.",
+     "hint": "Line 1: for side in range( ): with a colon. Lines 2 and 3: 4 spaces each, then mc.walk_forward( ) and mc.turn_right()"
+    },
+    {
+     "task": "Write a loop that repeats 2 times. Call the loop variable side. Inside the loop, walk forward 6 blocks and then turn right.",
+     "given": "",
+     "answers": [
+      "for side in range(2):\n    mc.walk_forward(6)\n    mc.turn_right()",
+      "for side in range(0, 2):\n    mc.walk_forward(6)\n    mc.turn_right()"
+     ],
+     "why": "Both lines inside the loop are moved in by 4 spaces, so both are repeated 2 times.",
+     "hint": "Line 1: for side in range( ): with a colon. Lines 2 and 3: 4 spaces each, then mc.walk_forward( ) and mc.turn_right()"
+    }
+   ]
+  },
+  {
+   "id": "write-38",
+   "topic": "write",
+   "kind": "write",
+   "level": 3,
+   "ask": "Write the code",
+   "versions": [
+    {
+     "task": "If x is equal to 7, print the text yes. Otherwise print the text no.",
+     "given": "x = 7",
+     "answers": [
+      "if x == 7:\n    print(\"yes\")\nelse:\n    print(\"no\")"
+     ],
+     "why": "Comparing needs two equal signs: ==. else has no test, only a colon.",
+     "hint": "Four lines: if x == ...: then a print with 4 spaces, then else: and another print with 4 spaces."
+    },
+    {
+     "task": "If x is equal to 5, print the text yes. Otherwise print the text no.",
+     "given": "x = 7",
+     "answers": [
+      "if x == 5:\n    print(\"yes\")\nelse:\n    print(\"no\")"
+     ],
+     "why": "Comparing needs two equal signs: ==. else has no test, only a colon.",
+     "hint": "Four lines: if x == ...: then a print with 4 spaces, then else: and another print with 4 spaces."
+    },
+    {
+     "task": "If x is equal to 9, print the text yes. Otherwise print the text no.",
+     "given": "x = 7",
+     "answers": [
+      "if x == 9:\n    print(\"yes\")\nelse:\n    print(\"no\")"
+     ],
+     "why": "Comparing needs two equal signs: ==. else has no test, only a colon.",
+     "hint": "Four lines: if x == ...: then a print with 4 spaces, then else: and another print with 4 spaces."
     }
    ]
   }

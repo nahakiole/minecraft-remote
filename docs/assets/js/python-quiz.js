@@ -232,6 +232,21 @@
       stage.appendChild(muteButton());
     }
 
+    /* On a wide page the question stands on the left and the answers on the
+       right. This sorts what is on the stage into those two halves. */
+    function sideBySide() {
+      var parts = Array.prototype.slice.call(stage.children);
+      var from = parts.indexOf(stage.querySelector(".pq-timer")) + 1, split = parts.length;
+      parts.forEach(function (part, index) {
+        if (index < split && /pq-answers|pq-given-label|pq-editor-wrap/.test(part.className)) { split = index; }
+      });
+      var columns = element("div", "pq-cols"), left = element("div", "pq-left"), right = element("div", "pq-right");
+      parts.slice(from, split).forEach(function (part) { left.appendChild(part); });
+      parts.slice(split).forEach(function (part) { right.appendChild(part); });
+      columns.appendChild(left); columns.appendChild(right);
+      stage.appendChild(columns);
+    }
+
     /* ---------------- one round ---------------- */
     function startRound() {
       var pool = data.questions.filter(function (question) {
@@ -292,6 +307,10 @@
       var streak = element("span", "pq-streak" + (game.streak >= 3 ? " pq-streak--hot" : ""), game.streak >= 2 ? "🔥 " + game.streak + " in a row" : "");
       top.appendChild(streak);
       top.appendChild(element("span", "pq-count", game.solved + " / " + game.total + " solved"));
+      // A way out in the middle of a round: back to the start screen, no score is kept.
+      var quit = button("✕ Stop the round", "pq-quit", function () { sounds.tick(); showMenu(); });
+      quit.title = "Stop this round and go back to the start. No score is saved.";
+      top.appendChild(quit);
       stage.appendChild(top);
 
       var progress = element("div", "pq-progress");
@@ -330,6 +349,7 @@ if (game.missed[question.id]) {
       var note = element("div", "pq-note");
       note.setAttribute("role", "status");
       stage.appendChild(note);
+      sideBySide();
 
       var lastWhole = Math.ceil(game.left);
       clock = window.setInterval(function () {
@@ -393,7 +413,10 @@ if (game.missed[question.id]) {
       note.appendChild(element("span", "", "The answer is "));
       note.appendChild(element("code", "pq-inline", question.answer.replace(/\n/g, " ↵ ")));
       note.appendChild(element("p", "pq-why", question.why));
-      note.appendChild(explain(question));
+      // On a wide page the worked example goes under the question, where there is room.
+      var beside = stage.querySelector(".pq-left");
+      var wide = beside && window.matchMedia && window.matchMedia("(min-width: 60em)").matches;
+      (wide ? beside : note).appendChild(explain(question));
       note.appendChild(element("p", "pq-back", question.many ? "This question will come back, with other values." : "This question will come back."));
       var go = button("Got it → (Enter)", "pq-next", next);
       note.appendChild(go);
@@ -552,6 +575,7 @@ if (game.missed[question.id]) {
       var note = element("div", "pq-note");
       note.setAttribute("role", "status");
       stage.appendChild(note);
+      sideBySide();
 
       function insert(text) {
         var start = box.selectionStart, end = box.selectionEnd;
@@ -793,7 +817,7 @@ if (game.missed[question.id]) {
     }
 
     document.addEventListener("keydown", function (event) {
-      if (!game || !document.body.contains(root) || event.ctrlKey || event.metaKey || event.altKey) { return; }
+      if (!game || !document.body.contains(root) || root.closest("[hidden]") || event.ctrlKey || event.metaKey || event.altKey) { return; }
       if (!game.waiting && game.current && game.current.kind !== "write" && /^[1-4]$/.test(event.key)) { event.preventDefault(); choose(Number(event.key) - 1); }
     });
 

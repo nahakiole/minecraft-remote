@@ -70,8 +70,9 @@ set everything up and run it.
 <h3>I want to practise and play</h3>
 <p>Games and puzzles that train your Python.</p>
 <ul>
-<li><a href="tutorials/quiz/">Speed quiz</a></li>
-<li><a href="tutorials/practice/">Predict the blocks</a></li>
+<li><a href="tutorials/practice/#quiz">Speed quiz</a></li>
+<li><a href="tutorials/practice/#predict">Predict the blocks</a></li>
+<li><a href="tutorials/practice/#walk">Walk to the gold block</a></li>
 <li><a href="tutorials/maze/">Escape the maze</a></li>
 <li><a href="tutorials/challenges/">Challenges</a></li>
 </ul>
