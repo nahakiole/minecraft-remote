@@ -89,14 +89,14 @@ Run these commands one at a time:
 ```sh
 uv init --bare minecraft-python
 cd minecraft-python
-uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.1.zip"
+uv add "minecraft-remote @ https://github.com/nahakiole/minecraft-remote/archive/refs/tags/v0.9.2.zip"
 ```
 
 Here is what each command did:
 
 1. `uv init` made a folder named `minecraft-python`.
 2. `cd` moved the terminal into that folder.
-3. `uv add` installed Minecraft Remote version `0.9.1` and recorded it as a
+3. `uv add` installed Minecraft Remote version `0.9.2` and recorded it as a
    project dependency.
 4. uv prepared a private Python environment inside the folder.
 
@@ -157,7 +157,7 @@ At the end, you should see an `Installed` message and the location of the mod.
 5. Leave the world open.
 
 When the world opens, Minecraft should show a chat message like
-`Minecraft Remote v0.9.1 loaded`. This version comes from the installed mod
+`Minecraft Remote v0.9.2 loaded`. This version comes from the installed mod
 JAR, so it is a quick way to confirm that Minecraft loaded the release you
 expected. The same message is also written to the Minecraft log.
 
@@ -183,10 +183,10 @@ for each. When everything is ready, it looks roughly like this:
 
 ```text
 Checking your Minecraft Remote setup...
-OK       Python SDK: version 0.9.1
+OK       Python SDK: version 0.9.2
 OK       Minecraft folder: /Users/alex/Library/Application Support/minecraft
 OK       Fabric: fabric-loader-0.19.3-26.2
-OK       Minecraft Remote mod: minecraft-remote-0.9.1.jar
+OK       Minecraft Remote mod: minecraft-remote-0.9.2.jar
 OK       Connection: Minecraft answered at ws://127.0.0.1:8765
 OK       World: a world is open
 OK       Game paused: yes, the pause menu is open
