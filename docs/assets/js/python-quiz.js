@@ -355,13 +355,53 @@ if (game.missed[question.id]) {
         }
         if (!text.trim()) { return; }
         var indent = text.length - text.replace(/^ +/, "").length;
-        var body = text.trim().split(/("[^"]*")/).map(function (part, index) { return index % 2 ? part : part.replace(/\s+/g, ""); }).join("");
+        var body = sameMeaning(text.trim());
         lines.push({ indent: indent, body: body, raw: text.trim() });
       });
       var widths = lines.map(function (line) { return line.indent; }).filter(function (value, index, all) { return all.indexOf(value) === index; });
       widths.sort(function (one, other) { return one - other; });
       lines.forEach(function (line) { line.level = widths.indexOf(line.indent); });
       return lines;
+    }
+
+    /* Write one line in a standard way, so that code which means the same
+       compares as equal: range(0, 3) and range(3), x = x + 1 and x += 1,
+       3 < logs and logs > 3, number * 2 and 2 * number, and so on. */
+    function sameMeaning(line) {
+      var texts = [];
+      var code = line.replace(/"[^"]*"/g, function (text) { texts.push(text); return '"' + (texts.length - 1) + '"'; });
+      code = code.replace(/\s+/g, " ").replace(/ ?([^\w "]) ?/g, "$1").trim().replace(/;+$/, "");
+      // range(0, n) is range(n); a step of 1 is the normal step.
+      code = code.replace(/range\(([^,()]+),([^,()]+),1\)/g, "range($1,$2)").replace(/range\(0,([^,()]+)\)/g, "range($1)");
+      // A quarter turn is the normal turn.
+      code = code.replace(/turn_(left|right)\(90\)/g, "turn_$1()");
+      // "== True" adds nothing.
+      code = code.replace(/==True\b/g, "").replace(/!=False\b/g, "");
+      // Brackets around the whole question of an if or while.
+      var wrapped = code.match(/^(if|elif|while) ?\((.*)\):$/);
+      if (wrapped) {
+        var depth = 0, whole = true;
+        for (var i = 0; i < wrapped[2].length; i += 1) {
+          if (wrapped[2][i] === "(") { depth += 1; }
+          if (wrapped[2][i] === ")") { depth -= 1; if (depth < 0) { whole = false; } }
+        }
+        if (whole && depth === 0) { code = wrapped[1] + " " + wrapped[2] + ":"; }
+      }
+      // 3 < logs is logs > 3: put the plain number on the right.
+      var turned = { "<": ">", ">": "<", "<=": ">=", ">=": "<=", "==": "==", "!=": "!=" };
+      code = code.replace(/^(if|elif|while) (-?\d+(?:\.\d+)?)(<=|>=|==|!=|<|>)([^<>=!:]+):$/, function (all, word, number, sign, rest) {
+        return word + " " + rest + turned[sign] + number + ":";
+      });
+      // a + b is b + a, and a * b is b * a (only for two plain names or numbers).
+      code = code.replace(/(^|[=(,]|return )([\w.]+)([*+])([\w.]+)(?=$|[),:])/g, function (all, before, one, sign, other) {
+        var pair = [one, other].sort();
+        return before + pair[0] + sign + pair[1];
+      });
+      // x = x + 1 is x += 1.
+      code = code.replace(/^(\w+)=(?:\1([+*-])(.+)|(.+)([+*])\1)$/, function (all, name, sign, rest, restFirst, signFirst) {
+        return name + (sign || signFirst) + "=" + (rest || restFirst);
+      });
+      return code.replace(/"(\d+)"/g, function (all, index) { return texts[Number(index)]; });
     }
 
     function sameCode(one, other) {
@@ -625,6 +665,9 @@ if (game.missed[question.id]) {
       if (!game || !document.body.contains(root) || event.ctrlKey || event.metaKey || event.altKey) { return; }
       if (!game.waiting && game.current && game.current.kind !== "write" && /^[1-4]$/.test(event.key)) { event.preventDefault(); choose(Number(event.key) - 1); }
     });
+
+    // For checking the checker from the browser console.
+    data.sameCode = function (one, other) { return sameCode(tidy(one), tidy(other)); };
 
     showMenu();
   }
