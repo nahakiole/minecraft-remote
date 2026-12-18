@@ -128,6 +128,7 @@ nav:
       - Documentation: development.md
 
 extra_css:
+  - assets/css/home.css
   - assets/css/block-practice.css
   - assets/css/print-cheat-sheet.css
   - assets/css/python-quiz.css
