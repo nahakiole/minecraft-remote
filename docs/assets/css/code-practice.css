@@ -518,3 +518,19 @@ body:has(.pp-panel) .md-main__inner.md-grid { max-width: none; }
 .pg-step-none { color: #9a9aa8; }
 @keyframes pg-step-new { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .pg-step-name--new { animation: none; } }
+/* Step by step: speed, stop points and the stop condition. */
+.pg-editor .cp-gutter span { cursor: pointer; position: relative; }
+.pg-editor .cp-gutter span:hover { color: #fff; }
+.pg-editor .cp-gutter .pg-gutter--stop::before { content: ""; position: absolute; left: 0.15rem; top: 50%; width: 0.5rem; height: 0.5rem; margin-top: -0.25rem; border-radius: 50%; background: #ff5252; box-shadow: 0 0 0 1px #111; }
+.pg-editor .cp-gutter { min-width: 2.6rem; }
+.md-typeset .pg-step-speed { flex: none; width: auto; padding: 0.15rem 0.4rem; border-radius: 1rem; font-size: 0.65rem; font-weight: 700; color: inherit; background: #15151a; border: 1px solid var(--md-default-fg-color--lighter); }
+.pg-step-when { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.5rem; font-size: 0.7rem; font-weight: 700; }
+.md-typeset .pg-step-condition { flex: 1 1 10rem; min-width: 0; max-width: 22rem; padding: 0.2rem 0.5rem; border-radius: 4px; font-family: var(--md-code-font-family, monospace); font-size: 0.72rem; color: #f1f1f1; background: #15151a; border: 1px solid #55556a; }
+.md-typeset .pg-step-tip { margin: 0.35rem 0 0; font-size: 0.65rem; color: #b9b9c6; }
+.md-typeset .pg-step-info--stop { color: #ff8a80; }
+.pg:not(.pg--stepping) :is(.pg-step-speed, .pg-step-when, .pg-step-tip) { display: none; }
+/* Code inside a hint: shown as code, with a copy button behind the longer pieces. */
+.mr-code { display: inline-flex; align-items: stretch; max-width: 100%; margin: 0.05rem 0.1rem; vertical-align: baseline; border-radius: 4px; border: 1px solid #3a3a46; background: #15151a; overflow: hidden; }
+.md-typeset .mr-code code { padding: 0.05rem 0.4rem; border-radius: 0; background: transparent; box-shadow: none; color: #f1f1f1; font-family: var(--md-code-font-family, monospace); font-size: 0.85em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.md-typeset .mr-copy { flex: none; padding: 0 0.4rem; border: 0; border-left: 1px solid #3a3a46; background: #2a2a34; color: #ffe082; font-size: 0.85em; line-height: 1; cursor: pointer; }
+.md-typeset .mr-copy:hover, .md-typeset .mr-copy:focus-visible { background: #ffe082; color: #1b1b1b; }

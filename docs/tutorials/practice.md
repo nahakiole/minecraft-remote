@@ -308,7 +308,14 @@ program does something you did not expect:
 - Under the buttons you see every variable and its value. A variable that
   just changed has an orange edge.
 - The picture shows the blocks placed so far.
-- **Play** runs the steps one after another.
+- **Play** runs the steps one after another. The list next to it sets the
+  speed: slow, normal or fast.
+- Click a line number to set a **stop point**. It gets a red dot. Play stops
+  when it reaches that line. Click the number again to take the dot away.
+- **Stop Play when** takes a condition, for example `row == 2`. Play stops at
+  the step where it turns true.
+- The speed **To the next stop** jumps straight to the next stop point or to
+  the step where your condition turns true.
 
 **Start again** in a challenge asks first when you changed the program. If
 you press it by mistake, Ctrl + Z (Cmd + Z on a Mac) brings your program

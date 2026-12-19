@@ -144,8 +144,8 @@
       id: "explore-emeralds", title: "Count the emeralds", idea: "counting with a variable",
       text: "Some squares of the hallway are emerald blocks. Walk to the gold block and count the emerald blocks you step on. " +
         "At the end, tell the number with mc.chat( ).",
-      hint: "Start with count = 0. After every step, look at the block under you: mc.block_at(mc.position_ahead(0, up=-1)).name " +
-        "If it == \"emerald_block\", add 1 to count. After the loop: mc.chat(count)",
+      hint: "Start with `count = 0`. After every step, look at the block under you: mc.block_at(mc.position_ahead(0, up=-1)).name " +
+        "If it `== \"emerald_block\"`, add 1 to count. After the loop: mc.chat(count)",
       solution: "count = 0\nwhile " + AHEAD + ":\n    mc.walk_forward(1)\n" +
         "    if mc.block_at(mc.position_ahead(0, up=-1)).name == \"emerald_block\":\n        count = count + 1\nmc.chat(count)",
       make: function (rng) { return hallway(rng, 5, 10, true); },
@@ -155,7 +155,7 @@
       id: "explore-lava", title: "Across the lava", idea: "looking at the floor",
       text: "The path leads through lava, and nothing stands in your way: every square looks free. Look at the floor before you step. " +
         "Walk only when the floor ahead is not lava.",
-      hint: "The floor ahead is mc.block_at(mc.position_ahead(1, up=-1)). Its .name is \"lava\" or not. Use the three cases of the path map: " +
+      hint: "The floor ahead is mc.block_at(mc.position_ahead(1, up=-1)). Its `.name` is `\"lava\"` or not. Use the three cases of the path map: " +
         "ahead, then right with mc.position_ahead(0, up=-1, right=1), else turn left.",
       solution: "while True:\n    if mc.block_at(mc.position_ahead(1, up=-1)).name != \"lava\":\n        mc.walk_forward(1)\n" +
         "    elif mc.block_at(mc.position_ahead(0, up=-1, right=1)).name != \"lava\":\n        mc.turn_right()\n    else:\n        mc.turn_left()",

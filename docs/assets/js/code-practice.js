@@ -297,7 +297,7 @@
     var pre = element("pre", "bp-code cp-code--gaps"), message = element("p", "bp-message"), hint = element("p", "bp-hint");
     var buttons = element("div", "bp-buttons"), boards = element("div", "cp-boards");
     message.setAttribute("role", "status");
-    hint.textContent = version.hint; hint.hidden = true;
+    window.MinecraftRemoteEditor.rich(hint, version.hint); hint.hidden = true;
     var picks = {}, selects = {}, result = null, runs = 0;
     parts.top.appendChild(task); parts.top.appendChild(pre);
     parts.left.appendChild(buttons); parts.left.appendChild(message); parts.left.appendChild(hint);
@@ -497,7 +497,7 @@
     var inserts = element("div", "cp-inserts"), counter = element("p", "cp-counter"), message = element("p", "bp-message");
     var hint = element("p", "bp-hint"), buttons = element("div", "bp-buttons"), map = element("div", "cp-map");
     message.setAttribute("role", "status");
-    hint.textContent = level.hint; hint.hidden = true;
+    window.MinecraftRemoteEditor.rich(hint, level.hint); hint.hidden = true;
     area.spellcheck = false;
     area.setAttribute("aria-label", "Your program");
     area.setAttribute("autocapitalize", "off"); area.setAttribute("autocomplete", "off");

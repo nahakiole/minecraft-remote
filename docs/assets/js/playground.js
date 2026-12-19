@@ -701,6 +701,12 @@
   /* With a host, the commands of mc go to host.command(name, given, line) instead of the
      playground's own world: Walk to the gold block runs its explorer maps this way. A host
      ends the program early by throwing { walkStop: true }. */
+  /* Is this condition true for these variables? "row == 2" for example. A condition
+     that cannot be worked out yet (a name that does not exist so far) counts as not true. */
+  function holds(text, names) {
+    try { return truthy(new Reader(tokens(text, 0), 0, new World(), Object.assign({}, names)).value()); } catch (error) { return false; }
+  }
+
   /* pause, if given, is { at: n }: the run halts before the step after step n. It then
      holds the line that would run next and the variables. pause.count counts the steps. */
   function run(text, host, pause) {
@@ -812,7 +818,7 @@
   /* Challenges: a build to copy. The solution is run to get the target, so the two always fit. */
   var CHALLENGES = [
     { id: "row", title: "A row", text: "Put 5 stone blocks in a row, 2 blocks in front of you. The middle one is straight ahead.",
-      hint: "Use a for loop with range(5). right=i - 2 goes from -2 to 2.",
+      hint: "Use a for loop with range(5). `right=i - 2` goes from -2 to 2.",
       solution: "from minecraft_remote.easy import mc\n\nfor i in range(5):\n    mc.create_block(mc.position_ahead(2, right=i - 2), block=\"stone\")" },
     { id: "tower", title: "A tower", text: "Build a tower of cobblestone, 4 blocks high, 2 blocks in front of you.",
       hint: "The loop variable is the height: up=height.",
@@ -824,10 +830,10 @@
       hint: "One loop is enough: position_ahead(step + 2, up=step).",
       solution: "from minecraft_remote.easy import mc\n\nfor step in range(5):\n    mc.create_block(mc.position_ahead(step + 2, up=step), block=\"oak_planks\")" },
     { id: "checker", title: "A checkerboard", text: "Lay a floor of 4 by 4 blocks, 2 blocks ahead, 2 to the left and 2 to the right of you. White and black wool take turns. The corner closest to you on the left is white_wool.",
-      hint: "(row + column) % 2 == 0 is True for every second square.",
+      hint: "`(row + column) % 2 == 0` is True for every second square.",
       solution: "from minecraft_remote.easy import mc\n\nfor row in range(4):\n    for column in range(4):\n        spot = mc.position_ahead(row + 2, right=column - 2)\n        if (row + column) % 2 == 0:\n            mc.create_block(spot, block=\"white_wool\")\n        else:\n            mc.create_block(spot, block=\"black_wool\")" },
     { id: "rainbow", title: "A rainbow", text: "Put 6 wool blocks in a row, 3 blocks ahead, from left to right: red, orange, yellow, lime, blue, purple. The row starts 3 blocks to your left.",
-      hint: "Make a list of the names, like colours = [\"red_wool\", \"orange_wool\", ...], and use colours[i].",
+      hint: "Make a list of the names, like `colours = [\"red_wool\", \"orange_wool\", ...]`, and use `colours[i]`.",
       solution: "from minecraft_remote.easy import mc\n\ncolours = [\"red_wool\", \"orange_wool\", \"yellow_wool\", \"lime_wool\", \"blue_wool\", \"purple_wool\"]\nfor i in range(len(colours)):\n    mc.create_block(mc.position_ahead(3, right=i - 3), block=colours[i])" },
     { id: "window", title: "A wall with a window", text: "Build a wall of stone_bricks, 5 wide and 4 high, 3 blocks ahead with its middle straight in front of you. In its middle is a window of glass, 3 wide and 2 high.",
       hint: "Build the whole wall first. Then put glass over the middle: rows 1 and 2, right from -1 to 1.",
@@ -842,7 +848,7 @@
       hint: "Make the leaves first with mc.sphere, then the trunk, so the trunk is not covered by leaves.",
       solution: "from minecraft_remote.easy import mc\n\ntrunk = mc.position_ahead(4)\nmc.create_blocks(mc.sphere(trunk.up(5), 2), \"oak_leaves\")\nmc.create_blocks(mc.line(trunk, trunk.up(3)), \"oak_log\")" },
     { id: "well", title: "A well", text: "Build a well. A square of cobblestone, 3 by 3, lies on the ground from 3 to 5 blocks ahead. Its middle is water. On each corner stands an oak_fence, 2 blocks high. On top is a roof of oak_slab, 3 by 3.",
-      hint: "mc.fill(a, b, block) fills a box between two corners. a.up(3) is the spot 3 blocks above a.",
+      hint: "mc.fill(a, b, block) fills a box between two corners. `a.up(3)` is the spot 3 blocks above a.",
       solution: "from minecraft_remote.easy import mc\n\na = mc.position_ahead(3, right=-1)\nb = mc.position_ahead(5, right=1)\nmc.fill(a, b, \"cobblestone\")\nmc.create_block(mc.position_ahead(4), block=\"water\")\nfor forward in [3, 5]:\n    for side in [-1, 1]:\n        for height in [1, 2]:\n            mc.create_block(mc.position_ahead(forward, up=height, right=side), block=\"oak_fence\")\nmc.fill(a.up(3), b.up(3), \"oak_slab\")" },
     { id: "fountain", title: "A fountain", text: "Build a fountain around the spot 7 blocks ahead. A round pool of water with a radius of 4 lies on the ground, and its edge is a ring of stone_bricks. In the middle stands a pillar of quartz_block, 3 blocks high, with one block of water on top.",
       hint: "mc.circle(center, 4) is the whole disc. mc.circle(center, 4, hollow=True) is only the ring. Put the water first and the ring over it.",
@@ -851,10 +857,10 @@
       hint: "Fill the deck with mc.fill. A rail is a line: mc.line(start, end). Each pillar is 3 blocks high.",
       solution: "from minecraft_remote.easy import mc\n\nmc.fill(mc.position_ahead(3, up=3, right=-1), mc.position_ahead(11, up=3, right=1), \"oak_planks\")\nfor side in [-1, 1]:\n    rail = mc.line(mc.position_ahead(3, up=4, right=side), mc.position_ahead(11, up=4, right=side))\n    mc.create_blocks(rail, \"oak_fence\")\n    for forward in [3, 11]:\n        pillar = mc.position_ahead(forward, right=side)\n        mc.create_blocks(mc.line(pillar, pillar.up(2)), \"cobblestone\")" },
     { id: "lighthouse", title: "A lighthouse", text: "Build a lighthouse around the spot 6 blocks ahead: a hollow round tower with a radius of 2, 8 blocks high. The first two rings are red_wool, the next two white_wool, and so on. On top of the tower lies a glowstone in the middle, and above it a round roof of red_wool with a radius of 2.",
-      hint: "Build ring by ring: mc.circle(center.up(level), 2, hollow=True). level // 2 % 2 == 0 is True for levels 0, 1, 4, 5.",
+      hint: "Build ring by ring: mc.circle(center.up(level), 2, hollow=True). `level // 2 % 2 == 0` is True for levels 0, 1, 4, 5.",
       solution: "from minecraft_remote.easy import mc\n\ncenter = mc.position_ahead(6)\nfor level in range(8):\n    colour = \"white_wool\"\n    if level // 2 % 2 == 0:\n        colour = \"red_wool\"\n    mc.create_blocks(mc.circle(center.up(level), 2, hollow=True), colour)\nmc.create_block(center.up(8), block=\"glowstone\")\nmc.create_blocks(mc.circle(center.up(9), 2), \"red_wool\")" },
     { id: "castle", title: "A castle", text: "Build a castle. Its walls of stone_bricks are 4 blocks high and stand around a yard from 4 to 14 blocks ahead and from 5 to the left to 5 to the right. On top of the walls, between the towers, are battlements: one more stone_bricks on every second block. The front and back wall have them at -2, 0 and 2 to the right, the side walls at 7, 9 and 11 blocks ahead. In the front wall is a gate, 1 wide and 2 high, straight ahead of you. On each of the four corners stands a round tower of cobblestone with a radius of 2, 6 blocks high, with a pointed roof of red_wool, 3 blocks tall.",
-      hint: "Fill the whole box with stone_bricks, then empty its inside with mc.clear_area, one block in from every side. For the battlements use range(-2, 3, 2) and range(7, 12, 2) at up=4. A tower is mc.cylinder(corner, 2, 6), its roof is mc.pyramid(corner.up(6), 3).",
+      hint: "Fill the whole box with stone_bricks, then empty its inside with mc.clear_area, one block in from every side. For the battlements use range(-2, 3, 2) and range(7, 12, 2) at `up=4`. A tower is mc.cylinder(corner, 2, 6), its roof is mc.pyramid(corner.up(6), 3).",
       solution: "from minecraft_remote.easy import mc\n\na = mc.position_ahead(4, right=-5)\nb = mc.position_ahead(14, up=3, right=5)\nmc.fill(a, b, \"stone_bricks\")\nmc.clear_area(mc.position_ahead(5, right=-4), mc.position_ahead(13, up=3, right=4))\nmc.clear_area(mc.position_ahead(4), mc.position_ahead(4, up=1))\nfor side in range(-2, 3, 2):\n    mc.create_block(mc.position_ahead(4, up=4, right=side), block=\"stone_bricks\")\n    mc.create_block(mc.position_ahead(14, up=4, right=side), block=\"stone_bricks\")\nfor forward in range(7, 12, 2):\n    mc.create_block(mc.position_ahead(forward, up=4, right=-5), block=\"stone_bricks\")\n    mc.create_block(mc.position_ahead(forward, up=4, right=5), block=\"stone_bricks\")\nfor forward in [4, 14]:\n    for side in [-5, 5]:\n        corner = mc.position_ahead(forward, right=side)\n        mc.create_blocks(mc.cylinder(corner, 2, 6), \"cobblestone\")\n        mc.create_blocks(mc.pyramid(corner.up(6), 3), \"red_wool\")" }
   ];
 
@@ -956,7 +962,7 @@
       root.classList.toggle("pg--challenge", Boolean(challenge));
       if (challenge) {
         task.textContent = (index + 1) + ". " + challenge.title + ": " + challenge.text;
-        hint.textContent = challenge.hint;
+        window.MinecraftRemoteEditor.rich(hint, challenge.hint);
         hint.hidden = true;
       }
       drawGoalButton();
@@ -1019,7 +1025,7 @@
       var lines = area.value.split("\n").length, bad = result && result.problem ? result.problem.line : 0;
       gutter.textContent = "";
       for (var line = 1; line <= lines; line += 1) {
-        gutter.appendChild(element("span", line === bad ? "pg-gutter--bad" : stepping && line === stepLine ? "cp-gutter--active" : "", String(line)));
+        gutter.appendChild(element("span", (line === bad ? "pg-gutter--bad" : stepping && line === stepLine ? "cp-gutter--active" : "") + (stops[line] ? " pg-gutter--stop" : ""), String(line)));
       }
       gutter.scrollTop = area.scrollTop;
     }
@@ -1032,6 +1038,7 @@
     var stepBar = element("div", "pg-step"), stepButtons = element("div", "pg-step-buttons");
     var stepInfo = element("p", "pg-step-info"), stepNames = element("div", "pg-step-names");
     var stepping = false, stepAt = 0, stepTotal = 0, stepLine = 0, stepBefore = {}, playing = null;
+    var stops = {}, stepNamesNow = {}, stepWhy = "";      // stops: the line numbers with a stop point
     function stepButton(label, title, action) {
       var node = element("button", "cp-insert pg-step-button", label);
       node.type = "button"; node.title = title;
@@ -1046,11 +1053,67 @@
     var stepPlay = stepButton("▶▶ Play", "Run the steps one after another", function () {
       if (playing) { pause(); return; }
       if (stepAt >= stepTotal) { go(0); }
+      var wait = Number(stepSpeed.value);
+      if (!wait) { toNextStop(); return; }
       stepPlay.textContent = "⏸ Pause";
-      playing = window.setInterval(function () { if (stepAt >= stepTotal) { pause(); } else { go(stepAt + 1); } }, 450);
+      playing = window.setInterval(function () {
+        if (stepAt >= stepTotal) { pause(); return; }
+        var was = stepNamesNow;
+        go(stepAt + 1);
+        var why = stopReason(stepLine, stepNamesNow, was);
+        if (why) { pause(); stepWhy = why; showInfo(); }
+      }, wait);
     });
     var stepLast = stepButton("⏭", "Run to the end", function () { pause(); go(stepTotal); });
+    /* How fast Play runs, and when it stops by itself. */
+    var stepSpeed = element("select", "pg-step-speed");
+    [["Slow", 1000], ["Normal", 450], ["Fast", 120], ["To the next stop", 0]].forEach(function (pair) {
+      var option = element("option", "", pair[0]);
+      option.value = String(pair[1]);
+      stepSpeed.appendChild(option);
+    });
+    stepSpeed.value = read(STORE + "-speed") || "450";
+    if (!stepSpeed.value) { stepSpeed.value = "450"; }
+    stepSpeed.setAttribute("aria-label", "Speed of Play");
+    stepSpeed.title = "How fast Play runs";
+    stepSpeed.addEventListener("change", function () { write(STORE + "-speed", stepSpeed.value); if (playing) { pause(); stepPlay.click(); } });
+    stepButtons.insertBefore(stepSpeed, stepLast);
+    var stepWhen = element("label", "pg-step-when"), stepCondition = element("input", "pg-step-condition");
+    stepCondition.type = "text"; stepCondition.spellcheck = false;
+    stepCondition.placeholder = "for example: row == 2";
+    stepCondition.setAttribute("autocapitalize", "off"); stepCondition.setAttribute("autocomplete", "off");
+    stepWhen.appendChild(element("span", "", "Stop Play when:"));
+    stepWhen.appendChild(stepCondition);
+    stepCondition.addEventListener("keydown", function (event) { event.stopPropagation(); });
+    var stepTip = element("p", "pg-step-tip", "Click a line number to set a stop point. Play stops there.");
+    /* Why Play must stop here, or "" to go on. A condition stops Play when it turns true. */
+    function stopReason(line, names, before) {
+      if (line && stops[line]) { return "Stopped at the stop point on line " + line + "."; }
+      var condition = stepCondition.value.trim();
+      if (condition && holds(condition, names) && !holds(condition, before)) { return "Stopped: " + condition + " is now true."; }
+      return "";
+    }
+    /* Speed "To the next stop": run on without showing every step. */
+    function toNextStop() {
+      var began = Date.now(), at = stepAt, before = stepNamesNow, why = "";
+      while (at < stepTotal && !why && Date.now() - began < 1500) {
+        at += 1;
+        var stop = { at: at };
+        run(area.value, null, stop);
+        why = stopReason(stop.line, stop.names || {}, before);
+        before = stop.names || {};
+      }
+      go(at);
+      stepWhy = why; showInfo();
+    }
+    gutter.addEventListener("click", function (event) {
+      var line = Number(event.target && event.target.textContent);
+      if (!line || event.target === gutter) { return; }
+      if (stops[line]) { delete stops[line]; } else { stops[line] = true; }
+      drawGutter();
+    });
     stepBar.appendChild(stepButtons); stepBar.appendChild(stepInfo); stepBar.appendChild(stepNames);
+    stepBar.appendChild(stepWhen); stepBar.appendChild(stepTip);
     left.insertBefore(stepBar, examples);
     stepInfo.setAttribute("role", "status");
     stepButtons.addEventListener("keydown", function (event) {
@@ -1058,6 +1121,12 @@
       if (event.key === "ArrowRight") { event.preventDefault(); pause(); go(stepAt + 1); }
       if (event.key === "ArrowLeft") { event.preventDefault(); pause(); go(stepAt - 1); }
     });
+    function showInfo() {
+      stepInfo.textContent = "Step " + stepAt + " of " + stepTotal + ". " + (result.problem
+        ? "The program stops here: " + (result.problem.line ? "line " + result.problem.line + ": " : "") + result.problem.text
+        : !stepLine ? "The program is finished." : (stepWhy ? stepWhy + " " : "") + "Line " + stepLine + " runs next.");
+      stepInfo.className = "pg-step-info" + (result.problem ? " pg-step-info--bad" : stepWhy ? " pg-step-info--stop" : "");
+    }
     function pause() { if (playing) { window.clearInterval(playing); playing = null; } stepPlay.textContent = "▶▶ Play"; }
     function written(value) { return typeof value === "string" ? JSON.stringify(value) : show(value); }
     function stepOn() {
@@ -1081,12 +1150,10 @@
       result = run(area.value, null, stop);
       var ended = !stop.line, names = stop.names || {};
       stepLine = ended ? 0 : stop.line;
+      stepNamesNow = names; stepWhy = "";
       stepFirst.disabled = stepBack.disabled = stepAt === 0;
       stepNext.disabled = stepLast.disabled = stepAt >= stepTotal;
-      stepInfo.textContent = "Step " + stepAt + " of " + stepTotal + ". " + (result.problem
-        ? "The program stops here: " + (result.problem.line ? "line " + result.problem.line + ": " : "") + result.problem.text
-        : ended ? "The program is finished." : "Line " + stepLine + " runs next.");
-      stepInfo.className = "pg-step-info" + (result.problem ? " pg-step-info--bad" : "");
+      showInfo();
       // The variables, the ones that just changed marked.
       stepNames.textContent = "";
       var keys = Object.keys(names);

@@ -555,7 +555,8 @@
       turn = 0;
       title.textContent = (current + 1) + ". " + exercise.title;
       idea.textContent = "Python idea: " + exercise.idea;
-      hint.textContent = "Hint: " + exercise.hint;
+      if (window.MinecraftRemoteEditor && window.MinecraftRemoteEditor.rich) { window.MinecraftRemoteEditor.rich(hint, "Hint: " + exercise.hint); }
+      else { hint.textContent = "Hint: " + exercise.hint; }
       hint.hidden = true;
       viewName.textContent = VIEW_TEXT[exercise.view].name + ". " + VIEW_TEXT[exercise.view].help;
       message.textContent = "";

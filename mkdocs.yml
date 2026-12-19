@@ -141,6 +141,7 @@ extra_javascript:
   - assets/practice/exercises.js
   - assets/js/block-practice.js
   - assets/practice/code-exercises.js
+  - assets/js/fresh-version.js
   - assets/js/editor-keys.js
   - assets/js/indent-sound.js
   - assets/js/party.js

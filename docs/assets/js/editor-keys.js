@@ -159,5 +159,71 @@
     draw();
   }
 
-  window.MinecraftRemoteEditor = { put: put, tab: tab, flag: flag, colour: colour, paint: paint };
+  /* ---- Text with code in it, for hints. Code is shown as code, and longer pieces get
+     a copy button. Code is found in two ways: anything between `backticks`, and what
+     clearly is code: mc.walk_forward(2), range(1, 5), up=0, while True: ---- */
+  var CODE_START = /\bfor \w+ in range\([^)]*\):|\bwhile True:|\bmc\.[a-z_]+|\b(?:range|position_ahead)(?=\()|\b[a-z_]+=-?\w+\b/g;
+
+  function codeEnd(text, end) {                           // take the brackets and what hangs on them: (1, up=2).name
+    for (;;) {
+      if (text[end] === "(") {
+        var depth = 0, at = end;
+        for (; at < text.length; at += 1) {
+          if (text[at] === "(") { depth += 1; }
+          if (text[at] === ")") { depth -= 1; if (!depth) { break; } }
+        }
+        if (at >= text.length) { return end; }
+        end = at + 1;
+      } else {
+        var more = /^\.[a-z_]+/.exec(text.slice(end));
+        if (!more) { return end; }
+        end += more[0].length;
+      }
+    }
+  }
+
+  function copyText(text, button) {
+    function done() { button.textContent = "✓"; window.setTimeout(function () { button.textContent = "⧉"; }, 1200); }
+    function byHand() {
+      var box = document.createElement("textarea");
+      box.value = text; box.style.position = "fixed"; box.style.opacity = "0";
+      document.body.appendChild(box); box.select();
+      try { document.execCommand("copy"); done(); } catch (error) { /* no clipboard: nothing to do */ }
+      box.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, byHand); } else { byHand(); }
+  }
+
+  function rich(node, text) {
+    node.textContent = "";
+    function plain(words) { if (words) { node.appendChild(document.createTextNode(words)); } }
+    function code(words) {
+      var holder = document.createElement("span"), shown = document.createElement("code");
+      holder.className = "mr-code";
+      shown.innerHTML = paint(words);
+      holder.appendChild(shown);
+      if (words.length >= 8 || /[(:]/.test(words)) {      // short names like up=0 are quicker typed than copied
+        var button = document.createElement("button");
+        button.type = "button"; button.className = "mr-copy"; button.textContent = "⧉";
+        button.title = "Copy this code"; button.setAttribute("aria-label", "Copy " + words);
+        button.addEventListener("click", function () { copyText(words, button); });
+        holder.appendChild(button);
+      }
+      node.appendChild(holder);
+    }
+    String(text).split(/`([^`]+)`/).forEach(function (part, index) {
+      if (index % 2 === 1) { code(part); return; }
+      var from = 0, match;
+      CODE_START.lastIndex = 0;
+      while ((match = CODE_START.exec(part)) !== null) {
+        var end = /^(mc\.|range$|position_ahead$)/.test(match[0]) ? codeEnd(part, match.index + match[0].length) : match.index + match[0].length;
+        plain(part.slice(from, match.index));
+        code(part.slice(match.index, end));
+        from = end; CODE_START.lastIndex = end;
+      }
+      plain(part.slice(from));
+    });
+  }
+
+  window.MinecraftRemoteEditor = { put: put, tab: tab, flag: flag, colour: colour, paint: paint, rich: rich };
 })();
