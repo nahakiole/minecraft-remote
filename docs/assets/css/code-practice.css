@@ -536,3 +536,12 @@ body:has(.pp-panel) .md-main__inner.md-grid { max-width: none; }
 .md-typeset .mr-copy:hover, .md-typeset .mr-copy:focus-visible { background: #ffe082; color: #1b1b1b; }
 /* A message that is scrolled onto the screen keeps a little room around it. */
 .bp-message, .pg-step-info { scroll-margin: 7rem 0 1.2rem; }
+/* Autocomplete: the list under the cursor. */
+.mr-auto { position: fixed; z-index: 20; min-width: 9rem; max-width: min(26rem, 92vw); max-height: 11.5rem; overflow-y: auto; padding: 0.2rem; border-radius: 4px; border: 2px solid #29b6f6; background: #1b1b22; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55); font-family: var(--md-code-font-family, monospace); font-size: 0.72rem; line-height: 1.5; color: #f1f1f1; }
+.mr-auto[hidden] { display: none; }
+.mr-auto-row { display: flex; gap: 0.6rem; justify-content: space-between; padding: 0.05rem 0.45rem; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+.mr-auto-row--command { color: #82b1ff; } .mr-auto-row--block { color: #a5d6a7; } .mr-auto-row--name { color: #ffe082; }
+.mr-auto-row--part { color: #b39ddb; } .mr-auto-row--python { color: #ff80ab; } .mr-auto-row--word { color: #ffb74d; }
+.mr-auto-note { color: #8b8b9a; overflow: hidden; text-overflow: ellipsis; }
+.mr-auto-row--on, .mr-auto-row:hover { background: #2f3b52; }
+.mr-auto-row--on { box-shadow: inset 3px 0 0 #ffe066; }

@@ -507,6 +507,13 @@
     var saved = load(store).code;
     area.value = typeof saved === "string" ? saved : START;
     window.MinecraftRemoteEditor.colour(area);
+    window.MinecraftRemoteEditor.complete(area, {
+      commands: [{ name: "walk_forward", note: "(squares)" }, { name: "turn_left", end: "()" }, { name: "turn_right", end: "()" }, { name: "turn_around", end: "()" }]
+        .concat(level.explore ? [{ name: "position_ahead", note: "(squares, up=0, right=0)" }, { name: "block_at", note: "(spot)" }, { name: "chat", note: "(text)" }] : []),
+      members: level.explore ? [{ name: "is_air" }, { name: "name" }] : [],
+      blocks: level.explore ? ["gold_block", "emerald_block", "lava", "grass_block", "stone"] : null,
+      words: level.explore ? ["up=", "right="] : []
+    });
     var player, timer = null, activeLine = 0, trail = {};
     /* An explorer map is made new again and again, so `made` holds the map of this run. */
     var explorer = level.explore ? window.WALK_EXPLORER : null, made = level, round = 0;

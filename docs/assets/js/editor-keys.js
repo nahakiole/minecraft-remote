@@ -236,5 +236,129 @@
     }
   }
 
-  window.MinecraftRemoteEditor = { reveal: reveal, put: put, tab: tab, flag: flag, colour: colour, paint: paint, rich: rich };
+  /* ---- Autocomplete: a small list under the cursor with what fits here.
+     After "mc." the commands, after another dot what a spot or a block has, inside
+     quotes the block names, and for a plain word the program's own variables.
+     Arrow keys choose, Enter or Tab takes it, Esc closes the list.
+     options: { commands: [{ name, note, end }], members: [...], blocks: [names], words: [names] } ---- */
+  var WORDS = ["mc", "range(", "print(", "len(", "True", "False", "None", "while ", "for ", "if ", "elif ", "else:", "break", "continue", "not ", "and ", "or ", "in "];
+
+  function complete(area, options) {
+    var list = document.createElement("div"), items = [], chosen = 0, from = 0, open = false;
+    list.className = "mr-auto"; list.hidden = true;
+    list.setAttribute("role", "listbox");
+    document.body.appendChild(list);
+
+    function close() { open = false; list.hidden = true; }
+    function variables() {
+      var found = {}, match, finder = /(?:^|\n)[ \t]*([A-Za-z_]\w*)[ \t]*(?:[-+*\/%]|\/\/)?=(?!=)|\bfor[ \t]+([A-Za-z_]\w*)[ \t]+in\b/g;
+      while ((match = finder.exec(area.value)) !== null) { found[match[1] || match[2]] = true; }
+      return Object.keys(found);
+    }
+    /* What fits at the cursor: { from, items } or null. */
+    function find() {
+      var caret = area.selectionStart, text = area.value;
+      if (caret !== area.selectionEnd) { return null; }
+      var lineStart = text.lastIndexOf("\n", caret - 1) + 1, before = text.slice(lineStart, caret), next = text.charAt(caret);
+      if (/[A-Za-z0-9_]/.test(next)) { return null; }      // in the middle of a word: leave it alone
+      var code = before.replace(/\\./g, "__"), quote = "", at;
+      for (at = 0; at < code.length; at += 1) {
+        if (quote) { if (code[at] === quote) { quote = ""; } }
+        else if (code[at] === '"' || code[at] === "'") { quote = code[at]; }
+        else if (code[at] === "#") { return null; }         // a comment
+      }
+      var match, made;
+      if (quote) {
+        match = /[a-z_]*$/.exec(before);
+        if (!options.blocks || before.charAt(before.length - match[0].length - 1) !== quote) { return null; }
+        made = options.blocks.filter(function (name) { return name.indexOf(match[0]) === 0; })
+          .concat(options.blocks.filter(function (name) { return match[0] && name.indexOf(match[0]) > 0; }))
+          .map(function (name) { return { show: name, text: name + (next === quote ? "" : quote), kind: "block" }; });
+        return { from: caret - match[0].length, items: made, exact: false };
+      }
+      if ((match = /\bmc\.([a-z_]*)$/.exec(before))) {
+        made = options.commands.filter(function (one) { return one.name.indexOf(match[1]) === 0; })
+          .map(function (one) { return { show: one.name, note: one.note || "", text: one.name + (one.end || "("), kind: "command" }; });
+        return { from: caret - match[1].length, items: made };
+      }
+      if ((match = /[\w)\]]\.([a-z_]*)$/.exec(before))) {
+        made = (options.members || []).filter(function (one) { return one.name.indexOf(match[1]) === 0; })
+          .map(function (one) { return { show: one.name, note: one.note || "", text: one.name + (one.end || ""), kind: "part" }; });
+        return { from: caret - match[1].length, items: made };
+      }
+      if ((match = /(^|[^\w.])([A-Za-z_]\w*)$/.exec(before))) {
+        var word = match[2], names = variables().filter(function (name) { return name !== word || text.split(name).length > 2; });
+        var inBrackets = before.split("(").length > before.split(")").length;
+        var all = names.map(function (name) { return { show: name, text: name, kind: "name" }; })
+          .concat(inBrackets ? (options.words || []).map(function (name) { return { show: name, text: name, kind: "word" }; }) : [])
+          .concat(WORDS.map(function (name) { return { show: name.trim(), text: name, kind: "python" }; }));
+        made = all.filter(function (one) { return one.show.indexOf(word) === 0; });
+        if (made.some(function (one) { return one.show === word || one.text === word; })) { return null; }   // already a whole word
+        return { from: caret - word.length, items: made };
+      }
+      return null;
+    }
+    function place() {
+      var style = window.getComputedStyle(area), box = area.getBoundingClientRect();
+      var text = area.value.slice(0, from), line = text.split("\n").length - 1, column = text.length - (text.lastIndexOf("\n") + 1);
+      var canvas = complete.canvas || (complete.canvas = document.createElement("canvas")), pen = canvas.getContext("2d");
+      pen.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+      var wide = pen.measureText("0").width, high = parseFloat(style.lineHeight) || 18;
+      var x = box.left + area.clientLeft + parseFloat(style.paddingLeft) + column * wide - area.scrollLeft;
+      var y = box.top + area.clientTop + parseFloat(style.paddingTop) + (line + 1) * high - area.scrollTop;
+      list.style.left = Math.max(4, Math.min(x, window.innerWidth - list.offsetWidth - 8)) + "px";
+      list.style.top = (y + list.offsetHeight > window.innerHeight - 4 ? y - high - list.offsetHeight : y) + "px";
+    }
+    function draw() {
+      list.textContent = "";
+      items.forEach(function (item, index) {
+        var row = document.createElement("div");
+        row.className = "mr-auto-row mr-auto-row--" + item.kind + (index === chosen ? " mr-auto-row--on" : "");
+        row.setAttribute("role", "option");
+        row.appendChild(document.createTextNode(item.show));
+        if (item.note) { var note = document.createElement("span"); note.className = "mr-auto-note"; note.textContent = item.note; row.appendChild(note); }
+        row.addEventListener("mousedown", function (event) { event.preventDefault(); chosen = index; take(); });
+        list.appendChild(row);
+      });
+      var on = list.children[chosen];
+      if (on && on.scrollIntoView) { on.scrollIntoView({ block: "nearest" }); }
+    }
+    function look() {
+      var found = find();
+      if (!found || !found.items.length) { close(); return; }
+      items = found.items.slice(0, 40); from = found.from; chosen = 0; open = true;
+      list.hidden = false;
+      draw(); place();
+    }
+    function take() {
+      var item = items[chosen];
+      close();
+      if (item) { complete.taking = true; put(area, from, area.selectionStart, item.text); complete.taking = false; }
+    }
+    area.addEventListener("input", function (event) {
+      // Only while typing or deleting letters, not after a paste or an undo.
+      if (event.inputType && !/^(insertText|deleteContentBackward|insertCompositionText)$/.test(event.inputType)) { close(); return; }
+      if (complete.taking) { return; }
+      look();
+    });
+    area.addEventListener("keydown", function (event) {
+      if (!open) { return; }
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        chosen = (chosen + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+        draw();
+      } else if (event.key === "Enter" || event.key === "Tab") {
+        if (event.shiftKey) { close(); return; }
+        take();
+      } else if (event.key === "Escape") { close(); }
+      else { if (/^(ArrowLeft|ArrowRight|Home|End|PageUp|PageDown)$/.test(event.key)) { close(); } return; }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+    area.addEventListener("blur", close);
+    // The page may move while you type (an error message scrolls into view): the list moves along.
+    window.addEventListener("scroll", function (event) { if (open && !list.contains(event.target)) { place(); } }, true);
+    window.addEventListener("resize", close);
+  }
+
+  window.MinecraftRemoteEditor = { complete: complete, reveal: reveal, put: put, tab: tab, flag: flag, colour: colour, paint: paint, rich: rich };
 })();

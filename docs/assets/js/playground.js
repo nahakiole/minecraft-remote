@@ -1031,6 +1031,21 @@
     }
     area.addEventListener("scroll", function () { gutter.scrollTop = area.scrollTop; });
     window.MinecraftRemoteEditor.colour(area);
+    window.MinecraftRemoteEditor.complete(area, {
+      commands: [
+        { name: "create_block", note: '(spot, block="stone")' }, { name: "create_blocks", note: '(spots, "stone")' },
+        { name: "position_ahead", note: "(blocks, up=0, right=0)" }, { name: "place_block" }, { name: "remove_block" }, { name: "remove_blocks" },
+        { name: "build" }, { name: "fill", note: "(a, b, block)" }, { name: "clear_area" }, { name: "replace_blocks" }, { name: "offset" },
+        { name: "box" }, { name: "line", note: "(start, end)" }, { name: "sphere", note: "(center, radius)" }, { name: "dome" },
+        { name: "circle", note: "(center, radius)" }, { name: "cylinder", note: "(center, radius, height)" }, { name: "pyramid", note: "(spot, height)" },
+        { name: "walk_forward", note: "(blocks)" }, { name: "walk_back", note: "(blocks)" },
+        { name: "turn_left", end: "()" }, { name: "turn_right", end: "()" }, { name: "turn_around", end: "()" }, { name: "chat", note: "(text)" }
+      ],
+      members: [{ name: "up", end: "(", note: "(blocks)" }, { name: "down", end: "(", note: "(blocks)" }, { name: "north", end: "(" }, { name: "south", end: "(" },
+        { name: "east", end: "(" }, { name: "west", end: "(" }, { name: "x" }, { name: "y" }, { name: "z" }],
+      blocks: Object.keys(BLOCKS).concat(Object.keys(SHAPES)).sort(),
+      words: ["up=", "right=", "block=", "hollow=True"]
+    });
 
     /* ---- Step by step: run the program one line at a time and watch the variables.
        Every step runs the program again from the start and stops it at that step, so

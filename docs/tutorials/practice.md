@@ -299,6 +299,10 @@ lighthouse and a castle:
 Your programs stay in your browser, one for free play and one for each
 challenge.
 
+While you type, a small list shows what fits: the commands after `mc.`,
+the block names inside quotes, and your own variables. The arrow keys choose,
+Enter or Tab takes the marked line, Esc closes the list.
+
 **Step by step** runs your program one line at a time. It helps when a
 program does something you did not expect:
 
