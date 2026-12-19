@@ -356,5 +356,7 @@ button.bp-line {
 .pg--challenge .pg-scene { background: rgba(0, 0, 0, 0.18); border-radius: 4px; }
 .pg--challenge .pg-scene svg { max-height: clamp(11rem, 40vh, 21rem); }
 .pg-view-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.3rem; margin-top: 0.4rem; }
-/* Walk to the gold block: 2, 3, 4, 5 right after the walk button, as one group. */
-.cp-insert--steps { min-width: 1.6rem; padding-left: 0.3rem; padding-right: 0.3rem; margin-left: -0.15rem; text-align: center; }
+/* Walk to the gold block: 2, 3, 4, 5 joined onto the walk button, as one bar. */
+.cp-insert--steps { min-width: 1.6rem; padding-left: 0.3rem; padding-right: 0.3rem; margin-left: calc(-0.3rem - 2px); text-align: center; }
+.pp-panel .cp-insert:has(+ .cp-insert--steps) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.pp-panel .cp-insert--steps { border-top-left-radius: 0; border-bottom-left-radius: 0; }
