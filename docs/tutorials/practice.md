@@ -233,6 +233,7 @@ Python runs a program one line at a time and remembers its variables. Here
 ## Playground
 
 Type any program you like. The picture shows at once which blocks it places.
+Or pick a numbered challenge and build what it shows.
 
 <div id="pg-playground">
 <noscript>This page needs JavaScript to show the playground.</noscript>
@@ -240,9 +241,28 @@ Type any program you like. The picture shows at once which blocks it places.
 
 ### Good to know
 
-There is no task here and nothing to solve. Change a number, look at the
-picture, change it again. Your program stays in your browser until you
-replace it.
+In **Free play** there is no task and nothing to solve. Change a number,
+look at the picture, change it again.
+
+The numbers are **challenges**, from a row of stone to a fountain, a
+lighthouse and a castle:
+
+- A challenge has two pictures side by side. **The goal** shows the finished
+  build. **Your build** shows what your program places. They turn together
+  when you drag one.
+- In your build, see-through blocks show what is still missing.
+- The program starts with one line for each kind of block you need, so you
+  have the right block names. Change the spots and add your loops.
+- A block that does not belong gets a red edge.
+- **Hide missing blocks** takes the see-through blocks and red edges away, so
+  you see only your own build. **Show missing blocks** brings them back.
+- The line under the program counts how many blocks are right.
+- Any program that builds the right blocks solves it. There is more than one
+  way.
+- A green number means you solved that challenge.
+
+Your programs stay in your browser, one for free play and one for each
+challenge.
 
 These commands work in the playground. They are the same as in Minecraft:
 

@@ -760,6 +760,7 @@
   /* The page                                                         */
   /* ---------------------------------------------------------------- */
   var STORE = "minecraft-remote-playground-code";
+  var START = "from minecraft_remote.easy import mc\n\n";
   var EXAMPLES = [
     { name: "Wall", code: 'from minecraft_remote.easy import mc\n\nfor row in range(3):\n    for column in range(5):\n        spot = mc.position_ahead(3, up=row, right=column)\n        mc.place_block(spot, block="stone")' },
     { name: "Stairs", code: 'from minecraft_remote.easy import mc\n\nfor step in range(6):\n    spot = mc.position_ahead(step + 1, up=step)\n    mc.place_block(spot, block="oak_planks")' },
@@ -770,8 +771,57 @@
     { name: "Walk and build", code: 'from minecraft_remote.easy import mc\n\ncolours = ["red_wool", "yellow_wool", "lime_wool", "blue_wool"]\nfor side in range(4):\n    for step in range(4):\n        mc.place_block(mc.position_ahead(1, right=-1), block=colours[side])\n        mc.walk_forward(1)\n    mc.turn_right()' }
   ];
 
+  /* Challenges: a build to copy. The solution is run to get the target, so the two always fit. */
+  var CHALLENGES = [
+    { id: "row", title: "A row", text: "Put 5 stone blocks in a row, 2 blocks in front of you. The middle one is straight ahead.",
+      hint: "Use a for loop with range(5). right=i - 2 goes from -2 to 2.",
+      solution: "from minecraft_remote.easy import mc\n\nfor i in range(5):\n    mc.place_block(mc.position_ahead(2, right=i - 2), block=\"stone\")" },
+    { id: "tower", title: "A tower", text: "Build a tower of cobblestone, 4 blocks high, 2 blocks in front of you.",
+      hint: "The loop variable is the height: up=height.",
+      solution: "from minecraft_remote.easy import mc\n\nfor height in range(4):\n    mc.place_block(mc.position_ahead(2, up=height), block=\"cobblestone\")" },
+    { id: "wall", title: "A wall", text: "Build a wall of bricks, 4 wide and 3 high. It stands 3 blocks ahead and starts straight in front of you, going to the right.",
+      hint: "Two loops inside each other: one for the rows (up), one for the columns (right).",
+      solution: "from minecraft_remote.easy import mc\n\nfor row in range(3):\n    for column in range(4):\n        mc.place_block(mc.position_ahead(3, up=row, right=column), block=\"bricks\")" },
+    { id: "stairs", title: "Stairs", text: "Build stairs of oak_planks with 5 steps. The first step is 2 blocks ahead on the ground. Every step is one further and one higher.",
+      hint: "One loop is enough: position_ahead(step + 2, up=step).",
+      solution: "from minecraft_remote.easy import mc\n\nfor step in range(5):\n    mc.place_block(mc.position_ahead(step + 2, up=step), block=\"oak_planks\")" },
+    { id: "checker", title: "A checkerboard", text: "Lay a floor of 4 by 4 blocks, 2 blocks ahead, 2 to the left and 2 to the right of you. White and black wool take turns. The corner closest to you on the left is white_wool.",
+      hint: "(row + column) % 2 == 0 is True for every second square.",
+      solution: "from minecraft_remote.easy import mc\n\nfor row in range(4):\n    for column in range(4):\n        spot = mc.position_ahead(row + 2, right=column - 2)\n        if (row + column) % 2 == 0:\n            mc.place_block(spot, block=\"white_wool\")\n        else:\n            mc.place_block(spot, block=\"black_wool\")" },
+    { id: "rainbow", title: "A rainbow", text: "Put 6 wool blocks in a row, 3 blocks ahead, from left to right: red, orange, yellow, lime, blue, purple. The row starts 3 blocks to your left.",
+      hint: "Make a list of the names, like colours = [\"red_wool\", \"orange_wool\", ...], and use colours[i].",
+      solution: "from minecraft_remote.easy import mc\n\ncolours = [\"red_wool\", \"orange_wool\", \"yellow_wool\", \"lime_wool\", \"blue_wool\", \"purple_wool\"]\nfor i in range(len(colours)):\n    mc.place_block(mc.position_ahead(3, right=i - 3), block=colours[i])" },
+    { id: "window", title: "A wall with a window", text: "Build a wall of stone_bricks, 5 wide and 4 high, 3 blocks ahead with its middle straight in front of you. In its middle is a window of glass, 3 wide and 2 high.",
+      hint: "Build the whole wall first. Then put glass over the middle: rows 1 and 2, right from -1 to 1.",
+      solution: "from minecraft_remote.easy import mc\n\nfor row in range(4):\n    for column in range(-2, 3):\n        mc.place_block(mc.position_ahead(3, up=row, right=column), block=\"stone_bricks\")\nfor row in range(1, 3):\n    for column in range(-1, 2):\n        mc.create_block(mc.position_ahead(3, up=row, right=column), block=\"glass\")" },
+    { id: "pyramid", title: "A pyramid", text: "Build a pyramid of sand, 4 blocks tall. Its tip is above the spot 6 blocks ahead of you.",
+      hint: "mc.pyramid(spot, 4) gives all the spots. mc.create_blocks(spots, \"sand\") fills them.",
+      solution: "from minecraft_remote.easy import mc\n\nmc.create_blocks(mc.pyramid(mc.position_ahead(6), 4), \"sand\")" },
+    { id: "ball", title: "A glass ball", text: "Build a hollow ball of glass with a radius of 4. Its middle is 7 blocks ahead and 5 blocks up.",
+      hint: "mc.sphere(center, 4, hollow=True) gives only the shell.",
+      solution: "from minecraft_remote.easy import mc\n\ncenter = mc.position_ahead(7, up=5)\nmc.create_blocks(mc.sphere(center, 4, hollow=True), \"glass\")" },
+    { id: "tree", title: "A tree", text: "Plant a tree 4 blocks ahead: a trunk of oak_log, 4 blocks high, and a ball of oak_leaves with a radius of 2 around the spot 5 blocks up. The trunk goes up into the leaves.",
+      hint: "Make the leaves first with mc.sphere, then the trunk, so the trunk is not covered by leaves.",
+      solution: "from minecraft_remote.easy import mc\n\ntrunk = mc.position_ahead(4)\nmc.create_blocks(mc.sphere(trunk.up(5), 2), \"oak_leaves\")\nmc.create_blocks(mc.line(trunk, trunk.up(3)), \"oak_log\")" },
+    { id: "well", title: "A well", text: "Build a well. A square of cobblestone, 3 by 3, lies on the ground from 3 to 5 blocks ahead. Its middle is water. On each corner stands an oak_fence, 2 blocks high. On top is a roof of oak_slab, 3 by 3.",
+      hint: "mc.fill(a, b, block) fills a box between two corners. a.up(3) is the spot 3 blocks above a.",
+      solution: "from minecraft_remote.easy import mc\n\na = mc.position_ahead(3, right=-1)\nb = mc.position_ahead(5, right=1)\nmc.fill(a, b, \"cobblestone\")\nmc.create_block(mc.position_ahead(4), block=\"water\")\nfor forward in [3, 5]:\n    for side in [-1, 1]:\n        for height in [1, 2]:\n            mc.create_block(mc.position_ahead(forward, up=height, right=side), block=\"oak_fence\")\nmc.fill(a.up(3), b.up(3), \"oak_slab\")" },
+    { id: "fountain", title: "A fountain", text: "Build a fountain around the spot 7 blocks ahead. A round pool of water with a radius of 4 lies on the ground, and its edge is a ring of stone_bricks. In the middle stands a pillar of quartz_block, 3 blocks high, with one block of water on top.",
+      hint: "mc.circle(center, 4) is the whole disc. mc.circle(center, 4, hollow=True) is only the ring. Put the water first and the ring over it.",
+      solution: "from minecraft_remote.easy import mc\n\ncenter = mc.position_ahead(7)\nmc.create_blocks(mc.circle(center, 4), \"water\")\nmc.create_blocks(mc.circle(center, 4, hollow=True), \"stone_bricks\")\nmc.create_blocks(mc.line(center, center.up(2)), \"quartz_block\")\nmc.create_block(center.up(3), block=\"water\")" },
+    { id: "bridge", title: "A bridge", text: "Build a bridge. Its deck of oak_planks is 3 wide and 9 long, 3 blocks up, from 3 to 11 blocks ahead. On both edges of the deck runs a rail of oak_fence. Under the four corners stand pillars of cobblestone from the ground up to the deck.",
+      hint: "Fill the deck with mc.fill. A rail is a line: mc.line(start, end). Each pillar is 3 blocks high.",
+      solution: "from minecraft_remote.easy import mc\n\nmc.fill(mc.position_ahead(3, up=3, right=-1), mc.position_ahead(11, up=3, right=1), \"oak_planks\")\nfor side in [-1, 1]:\n    rail = mc.line(mc.position_ahead(3, up=4, right=side), mc.position_ahead(11, up=4, right=side))\n    mc.create_blocks(rail, \"oak_fence\")\n    for forward in [3, 11]:\n        pillar = mc.position_ahead(forward, right=side)\n        mc.create_blocks(mc.line(pillar, pillar.up(2)), \"cobblestone\")" },
+    { id: "lighthouse", title: "A lighthouse", text: "Build a lighthouse around the spot 6 blocks ahead: a hollow round tower with a radius of 2, 8 blocks high. The first two rings are red_wool, the next two white_wool, and so on. On top of the tower lies a glowstone in the middle, and above it a round roof of red_wool with a radius of 2.",
+      hint: "Build ring by ring: mc.circle(center.up(level), 2, hollow=True). level // 2 % 2 == 0 is True for levels 0, 1, 4, 5.",
+      solution: "from minecraft_remote.easy import mc\n\ncenter = mc.position_ahead(6)\nfor level in range(8):\n    colour = \"white_wool\"\n    if level // 2 % 2 == 0:\n        colour = \"red_wool\"\n    mc.create_blocks(mc.circle(center.up(level), 2, hollow=True), colour)\nmc.create_block(center.up(8), block=\"glowstone\")\nmc.create_blocks(mc.circle(center.up(9), 2), \"red_wool\")" },
+    { id: "castle", title: "A castle", text: "Build a castle. Its walls of stone_bricks are 4 blocks high and stand around a yard from 4 to 14 blocks ahead and from 5 to the left to 5 to the right. On top of the walls, between the towers, are battlements: one more stone_bricks on every second block. The front and back wall have them at -2, 0 and 2 to the right, the side walls at 7, 9 and 11 blocks ahead. In the front wall is a gate, 1 wide and 2 high, straight ahead of you. On each of the four corners stands a round tower of cobblestone with a radius of 2, 6 blocks high, with a pointed roof of red_wool, 3 blocks tall.",
+      hint: "Fill the whole box with stone_bricks, then empty its inside with mc.clear_area, one block in from every side. For the battlements use range(-2, 3, 2) and range(7, 12, 2) at up=4. A tower is mc.cylinder(corner, 2, 6), its roof is mc.pyramid(corner.up(6), 3).",
+      solution: "from minecraft_remote.easy import mc\n\na = mc.position_ahead(4, right=-5)\nb = mc.position_ahead(14, up=3, right=5)\nmc.fill(a, b, \"stone_bricks\")\nmc.clear_area(mc.position_ahead(5, right=-4), mc.position_ahead(13, up=3, right=4))\nmc.clear_area(mc.position_ahead(4), mc.position_ahead(4, up=1))\nfor side in range(-2, 3, 2):\n    mc.create_block(mc.position_ahead(4, up=4, right=side), block=\"stone_bricks\")\n    mc.create_block(mc.position_ahead(14, up=4, right=side), block=\"stone_bricks\")\nfor forward in range(7, 12, 2):\n    mc.create_block(mc.position_ahead(forward, up=4, right=-5), block=\"stone_bricks\")\n    mc.create_block(mc.position_ahead(forward, up=4, right=5), block=\"stone_bricks\")\nfor forward in [4, 14]:\n    for side in [-5, 5]:\n        corner = mc.position_ahead(forward, right=side)\n        mc.create_blocks(mc.cylinder(corner, 2, 6), \"cobblestone\")\n        mc.create_blocks(mc.pyramid(corner.up(6), 3), \"red_wool\")" }
+  ];
+
   /* For the tests, which run this file without a page. */
-  if (typeof module !== "undefined" && module.exports) { module.exports = { run: run, BLOCKS: BLOCKS, SHAPES: SHAPES, EXAMPLES: EXAMPLES }; }
+  if (typeof module !== "undefined" && module.exports) { module.exports = { run: run, BLOCKS: BLOCKS, SHAPES: SHAPES, EXAMPLES: EXAMPLES, CHALLENGES: CHALLENGES }; }
   if (typeof document === "undefined") { return; }
 
   function element(tag, className, text) {
@@ -796,14 +846,85 @@
     var examples = element("div", "pg-examples"), message = element("p", "bp-message pg-message");
     var scene = element("div", "pg-scene"), said = element("pre", "pg-said"), head = element("div", "bp-picture-head");
     var result = null, yaw = 0, tilt = 0, timer = null;
+    /* Free play (mode -1) or one of the challenges. Every one keeps its own program. */
+    var mode = -1, target = null, goal = null, done = {}, showGoal = true;
+    var top = element("div", "pg-top"), bar = element("div", "bp-bar"), tabs = element("div", "bp-list"), solved = element("span", "bp-solved");
+    var task = element("p", "cp-task pg-task"), hint = element("p", "bp-hint"), buttons = element("div", "bp-buttons pg-buttons");
+    function read(key) { try { return window.localStorage.getItem(key); } catch (error) { return null; } }
+    function write(key, value) { try { window.localStorage.setItem(key, value); } catch (error) { /* private mode: nothing is kept */ } }
+    /* What a challenge starts with: one line for each kind of block it needs, so nobody
+       has to guess a block name. The spots are only a start: they have to be changed. */
+    function starter(challenge) {
+      var names = [], found, pattern = /"([a-z_]+)"/g;
+      while ((found = pattern.exec(challenge.solution)) !== null) {
+        if (known(found[1]) && names.indexOf(found[1]) < 0) { names.push(found[1]); }
+      }
+      var command = challenge.solution.indexOf("mc.place_block") >= 0 ? "mc.place_block" : "mc.create_block";
+      return START + "# The blocks you need. Change the spots and add your loops.\n" + names.map(function (name, index) {
+        return command + "(mc.position_ahead(2, right=" + index + "), block=\"" + name + "\")";
+      }).join("\n") + "\n";
+    }
+    function codeKey() { return mode < 0 ? STORE : STORE + "-" + CHALLENGES[mode].id; }
+    try { done = JSON.parse(read(STORE + "-done") || "{}") || {}; } catch (error) { done = {}; }
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", "Free play or a challenge");
+    var tabNodes = [-1].concat(CHALLENGES.map(function (challenge, index) { return index; })).map(function (index) {
+      var tab = element("button", "bp-tab" + (index < 0 ? " pg-free" : ""), index < 0 ? "Free play" : String(index + 1));
+      tab.type = "button";
+      tab.setAttribute("role", "tab");
+      tab.title = index < 0 ? "Build whatever you like" : "Challenge " + (index + 1) + ": " + CHALLENGES[index].title;
+      tab.addEventListener("click", function () { choose(index); });
+      tabs.appendChild(tab);
+      return tab;
+    });
+    function drawTabs() {
+      tabNodes.forEach(function (tab, place) {
+        var index = place - 1;
+        tab.classList.toggle("bp-tab--current", index === mode);
+        tab.classList.toggle("bp-tab--done", index >= 0 && Boolean(done[CHALLENGES[index].id]));
+        tab.setAttribute("aria-selected", index === mode ? "true" : "false");
+      });
+      var count = CHALLENGES.filter(function (challenge) { return done[challenge.id]; }).length;
+      solved.textContent = count + " of " + CHALLENGES.length + " challenges solved";
+    }
+    function plain(label, className, action) {
+      var node = element("button", "md-button " + (className || ""), label);
+      node.type = "button";
+      node.addEventListener("click", action);
+      buttons.appendChild(node);
+      return node;
+    }
+    plain("Give me a hint", "", function () { hint.hidden = false; });
+    plain("Start again", "", function () { area.value = starter(CHALLENGES[mode]); changed(); area.focus(); });
+    var nextButton = plain("→ Next challenge", "bp-next", function () { choose((mode + 1) % CHALLENGES.length); });
+    function choose(index) {
+      mode = index;
+      write(STORE + "-mode", index < 0 ? "" : CHALLENGES[index].id);
+      var challenge = index < 0 ? null : CHALLENGES[index], saved = read(codeKey());
+      goal = challenge ? run(challenge.solution) : null;
+      target = goal ? goal.blocks : null;
+      goalPart.hidden = !challenge;
+      area.value = typeof saved === "string" && saved.trim() ? saved : challenge ? starter(challenge) : EXAMPLES[0].code;
+      task.hidden = hint.hidden = buttons.hidden = !challenge;
+      examples.hidden = Boolean(challenge);
+      root.classList.toggle("pg--challenge", Boolean(challenge));
+      if (challenge) {
+        task.textContent = (index + 1) + ". " + challenge.title + ": " + challenge.text;
+        hint.textContent = challenge.hint;
+        hint.hidden = true;
+      }
+      drawGoalButton();
+      nextButton.classList.remove("md-button--primary");
+      yaw = 0; tilt = 0;
+      drawTabs();
+      area.scrollTop = 0; area.scrollLeft = 0;
+      update();
+    }
 
     area.spellcheck = false;
     area.setAttribute("aria-label", "Your program");
     area.setAttribute("autocapitalize", "off"); area.setAttribute("autocomplete", "off"); area.setAttribute("autocorrect", "off");
     message.setAttribute("role", "status");
-    var saved = null;
-    try { saved = window.localStorage.getItem(STORE); } catch (error) { saved = null; }
-    area.value = typeof saved === "string" && saved.trim() ? saved : EXAMPLES[0].code;
 
     examples.appendChild(element("span", "pg-examples-name", "Examples:"));
     EXAMPLES.forEach(function (example) {
@@ -818,15 +939,35 @@
     var reset = element("button", "bp-turn", "↺ Reset view");
     reset.type = "button";
     reset.addEventListener("click", function () { yaw = 0; tilt = 0; draw(); });
-    head.appendChild(element("span", "", "What your program builds"));
-    head.appendChild(reset);
+    var headName = element("span", "", "What your program builds");
+    head.appendChild(headName);
+    var goalButton = element("button", "bp-turn pg-goal", "");
+    goalButton.type = "button";
+    goalButton.addEventListener("click", function () { showGoal = !showGoal; write(STORE + "-goal", showGoal ? "" : "hidden"); drawGoalButton(); draw(); });
+    function drawGoalButton() {
+      goalButton.hidden = !target;
+      goalButton.textContent = showGoal ? "Hide missing blocks" : "Show missing blocks";
+      goalButton.title = showGoal ? "Hide the see-through blocks and the red edges in your build" : "Show in your build what is still missing";
+      headName.textContent = !target ? "What your program builds" : "Your build";
+    }
+    showGoal = read(STORE + "-goal") !== "hidden";
+    var viewButtons = element("div", "pg-view-buttons");
+    viewButtons.appendChild(goalButton); viewButtons.appendChild(reset);
 
     editor.appendChild(gutter); editor.appendChild(area);
-    left.appendChild(editor); left.appendChild(examples); left.appendChild(message);
-    right.appendChild(head); right.appendChild(scene);
-    right.appendChild(element("p", "bp-picture-note", "The figure is your player. The arrow shows where it looks. Drag the picture to look around."));
+    bar.appendChild(tabs); bar.appendChild(solved);
+    top.appendChild(bar); top.appendChild(task);
+    left.appendChild(editor); left.appendChild(examples); left.appendChild(buttons); left.appendChild(message); left.appendChild(hint);
+    var goalPart = element("div", "pg-goal-part"), goalHead = element("div", "bp-picture-head"), goalScene = element("div", "pg-scene");
+    goalHead.appendChild(element("span", "", "The goal: build this"));
+    goalPart.appendChild(goalHead); goalPart.appendChild(goalScene);
+    var views = element("div", "pg-views"), ownPart = element("div", "pg-own-part");
+    ownPart.appendChild(head); ownPart.appendChild(scene);
+    views.appendChild(goalPart); views.appendChild(ownPart);
+    right.appendChild(views); right.appendChild(viewButtons);
+    right.appendChild(element("p", "bp-picture-note", "The figure is your player. The arrow shows where it looks. Drag a picture to look around."));
     right.appendChild(said);
-    root.appendChild(left); root.appendChild(right);
+    root.appendChild(top); root.appendChild(left); root.appendChild(right);
 
     function drawGutter() {
       var lines = area.value.split("\n").length, bad = result && result.problem ? result.problem.line : 0;
@@ -839,13 +980,33 @@
     area.addEventListener("scroll", function () { gutter.scrollTop = area.scrollTop; });
 
     /* The 3D picture: every block as a cube. Drag turns it around its middle. */
-    function draw() {
+    /* One 3D picture. `view` says where to draw, which blocks, and whether it is the goal. */
+    function paint(view) {
       var HW = 20, HH = 10 + 4.5 * tilt, CH = 21 - 3.5 * tilt;
-      var player = result.player, keys = Object.keys(result.blocks);
-      var spots = keys.map(function (key) { var n = key.split(",").map(Number); return { r: n[0], f: n[1], u: n[2], block: result.blocks[key], way: result.ways[key] || 0 }; });
+      var player = view.player, keys = Object.keys(view.blocks);
+      var spots = keys.map(function (key) { var n = key.split(",").map(Number); return { r: n[0], f: n[1], u: n[2], block: view.blocks[key], way: view.ways[key] || 0 }; });
       // The ground shown: a field around the player, grown to hold every block.
       var r0 = Math.min(-3, player.r - 1), r1 = Math.max(4, player.r + 2), f0 = Math.min(-1, player.f - 1), f1 = Math.max(7, player.f + 2), top = 2, low = 0;
-      spots.forEach(function (spot) {
+      // In a challenge: the blocks still missing, shown see-through.
+      var ghosts = [];
+      if (target && showGoal && !view.goal) {
+        Object.keys(target).forEach(function (key) {
+          if (view.blocks[key] === target[key]) { return; }
+          var n = key.split(",").map(Number);
+          ghosts.push({ r: n[0], f: n[1], u: n[2], block: target[key], way: 0, ghost: true });
+        });
+      }
+      // Both pictures of a challenge share one frame, so they turn as one and are easy to compare.
+      var others = [];
+      if (target) {
+        [target, result.blocks].forEach(function (blocks) {
+          Object.keys(blocks).forEach(function (key) { var n = key.split(",").map(Number); others.push({ r: n[0], f: n[1], u: n[2], block: blocks[key] }); });
+        });
+        [result.player, goal.player].forEach(function (one) {
+          r0 = Math.min(r0, one.r - 1); r1 = Math.max(r1, one.r + 2); f0 = Math.min(f0, one.f - 1); f1 = Math.max(f1, one.f + 2);
+        });
+      }
+      spots.concat(ghosts, others).forEach(function (spot) {
         r0 = Math.min(r0, spot.r); r1 = Math.max(r1, spot.r + 1); f0 = Math.min(f0, spot.f); f1 = Math.max(f1, spot.f + 1);
         top = Math.max(top, spot.u + (/_door$/.test(spot.block) ? 2 : 1)); low = Math.min(low, spot.u);
       });
@@ -857,16 +1018,16 @@
       function at(p, u) { return [(p[0] - p[1]) * HW, -(p[0] + p[1]) * HH - u * CH]; }
       function join(points) { return points.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "); }
       function shape(points, fill, stroke, extra) { return '<polygon points="' + join(points) + '" fill="' + fill + '" stroke="' + stroke + '" ' + (extra || "") + "/>"; }
-      function box(r, f, u, wide, deep, tall, colours, stroke) {
+      function box(r, f, u, wide, deep, tall, colours, stroke, thick) {
         var corners = [spin(r, f), spin(r + wide, f), spin(r + wide, f + deep), spin(r, f + deep)];
         var middle = spin(r + wide / 2, f + deep / 2), far = middle[0] + middle[1], u1 = u + tall, svg = "";
         corners.forEach(function (one, index) {
           var two = corners[(index + 1) % 4];
           if ((one[0] + one[1] + two[0] + two[1]) / 2 >= far - 0.0001) { return; }
           var onLeft = (one[0] - one[1] + two[0] - two[1]) / 2 < middle[0] - middle[1];
-          svg += shape([at(one, u), at(two, u), at(two, u1), at(one, u1)], colours[onLeft ? 1 : 2], stroke, 'stroke-width="0.8" stroke-linejoin="round"');
+          svg += shape([at(one, u), at(two, u), at(two, u1), at(one, u1)], colours[onLeft ? 1 : 2], stroke, 'stroke-width="' + (thick || 0.8) + '" stroke-linejoin="round"');
         });
-        svg += shape(corners.map(function (corner) { return at(corner, u1); }), colours[0], stroke, 'stroke-width="0.8" stroke-linejoin="round"');
+        svg += shape(corners.map(function (corner) { return at(corner, u1); }), colours[0], stroke, 'stroke-width="' + (thick || 0.8) + '" stroke-linejoin="round"');
         return { near: Math.floor(u + 0.0001) * 1000 - far * 10 + u * 0.01, svg: svg };
       }
       var ground = [spin(r0, f0), spin(r1, f0), spin(r1, f1), spin(r0, f1)].map(function (p) { return at(p, 0); });
@@ -887,7 +1048,7 @@
         box(player.r + 0.27, player.f + 0.27, 1.45, 0.46, 0.46, 0.5, ["#5d4037", "#d09a6a", "#f2c9a0"], edge)
       ];
       function solid(r, f, u) {
-        var there = result.blocks[r + "," + f + "," + u];
+        var there = view.blocks[r + "," + f + "," + u];
         return there !== undefined && there in BLOCKS && BLOCKS[there].charAt(0) === "#";
       }
       spots.forEach(function (spot) {
@@ -899,7 +1060,19 @@
           // Turn the part the way the player looked: a door stands across the player's path.
           var pr = part[0], pf = part[1], wide = part[3], deep = part[4];
           for (var turns = 0; turns < spot.way; turns += 1) { var old = pr; pr = pf; pf = 1 - old - wide; old = wide; wide = deep; deep = old; }
-          items.push(box(spot.r + pr, spot.f + pf, spot.u + part[2], wide, deep, part[5], [part[6], shade(part[6], 0.62), shade(part[6], 0.8)], "rgba(0,0,0,.45)"));
+          // In a challenge a block that does not belong gets a red edge.
+          var wrong = target && showGoal && !view.goal && target[spot.r + "," + spot.f + "," + spot.u] !== spot.block;
+          items.push(box(spot.r + pr, spot.f + pf, spot.u + part[2], wide, deep, part[5], [part[6], shade(part[6], 0.62), shade(part[6], 0.8)],
+            wrong ? "#ff5252" : "rgba(0,0,0,.45)", wrong ? 2 : 0.8));
+        });
+      });
+      ghosts.forEach(function (spot) {
+        (SHAPES[spot.block] || [[0, 0, 0, 1, 1, 1, BLOCKS[spot.block]]]).forEach(function (part) {
+          var item = box(spot.r + part[0], spot.f + part[1], spot.u + part[2], part[3], part[4], part[5],
+            [part[6], shade(part[6], 0.62), shade(part[6], 0.8)], "rgba(255,255,255,.9)", 0.6);
+          item.svg = '<g opacity="0.3">' + item.svg + "</g>";
+          item.near += 0.02;
+          items.push(item);
         });
       });
       items.sort(function (one, other) { return one.near - other.near; });
@@ -907,8 +1080,14 @@
       // One frame for every angle, so the picture does not jump while it turns.
       var reach = Math.sqrt(Math.pow(r1 - mr, 2) + Math.pow(f1 - mf, 2)) * Math.SQRT2;
       var x0 = -reach * HW, x1 = reach * HW, y0 = -reach * 14.5 - top * 24.5, y1 = reach * 14.5 - Math.min(low, 0) * 24.5, pad = 4;
-      scene.innerHTML = '<svg viewBox="' + [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad].map(function (n) { return n.toFixed(1); }).join(" ") +
-        '" role="img" aria-label="3D picture of the ' + keys.length + ' blocks your program places">' + svg + "</svg>";
+      view.node.innerHTML = '<svg viewBox="' + [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad].map(function (n) { return n.toFixed(1); }).join(" ") +
+        '" role="img" aria-label="3D picture of the ' + keys.length + " blocks " + (view.goal ? "of the goal" : "your program places") +
+        (target && !view.goal && showGoal ? ". " + ghosts.length + " blocks of the challenge are still missing" : "") + '">' + svg + "</svg>";
+    }
+
+    function draw() {
+      paint({ node: scene, blocks: result.blocks, ways: result.ways, player: result.player, goal: false });
+      if (target) { paint({ node: goalScene, blocks: goal.blocks, ways: goal.ways, player: goal.player, goal: true }); }
     }
 
     function update() {
@@ -917,6 +1096,20 @@
       if (result.problem) {
         message.textContent = (result.problem.line ? "Line " + result.problem.line + ": " : "") + result.problem.text;
         message.className = "bp-message pg-message bp-message--try";
+      } else if (target) {
+        var total = Object.keys(target).length, right = 0, extra = 0;
+        Object.keys(result.blocks).forEach(function (key) { if (target[key] === result.blocks[key]) { right += 1; } else { extra += 1; } });
+        if (right === total && !extra) {
+          message.textContent = "Solved! All " + total + " blocks are where they belong.";
+          message.className = "bp-message pg-message bp-message--good";
+          if (!done[CHALLENGES[mode].id]) { done[CHALLENGES[mode].id] = true; write(STORE + "-done", JSON.stringify(done)); drawTabs(); }
+          nextButton.classList.add("md-button--primary");
+        } else {
+          message.textContent = right + " of " + total + " blocks are right." +
+            (extra ? " " + extra + (extra === 1 ? " block does" : " blocks do") + " not belong. " + (showGoal ? (extra === 1 ? "It has" : "They have") + " a red edge." : "") : "");
+          message.className = "bp-message pg-message";
+          nextButton.classList.remove("md-button--primary");
+        }
       } else {
         message.textContent = count === 1 ? "Your program places 1 block." : "Your program places " + count + " blocks.";
         message.className = "bp-message pg-message bp-message--good";
@@ -927,7 +1120,7 @@
       draw();
     }
     function changed() {
-      try { window.localStorage.setItem(STORE, area.value); } catch (error) { /* private mode: nothing is kept */ }
+      write(codeKey(), area.value);
       drawGutter();
       window.clearTimeout(timer);
       timer = window.setTimeout(update, 120);
@@ -956,22 +1149,26 @@
 
     /* Drag the picture: left and right turn it, up and down lean it. */
     var grab = null;
-    scene.addEventListener("pointerdown", function (event) {
-      grab = { x: event.clientX, y: event.clientY, yaw: yaw, tilt: tilt };
-      scene.setPointerCapture(event.pointerId);
-      scene.classList.add("pg-scene--grabbed");
+    [scene, goalScene].forEach(function (picture) {
+      picture.addEventListener("pointerdown", function (event) {
+        grab = { x: event.clientX, y: event.clientY, yaw: yaw, tilt: tilt };
+        picture.setPointerCapture(event.pointerId);
+        picture.classList.add("pg-scene--grabbed");
+      });
+      picture.addEventListener("pointermove", function (event) {
+        if (!grab) { return; }
+        yaw = grab.yaw + (event.clientX - grab.x) * 0.012;
+        tilt = Math.max(-1, Math.min(1, grab.tilt + (event.clientY - grab.y) * 0.012));
+        draw();
+      });
+      function release() { grab = null; picture.classList.remove("pg-scene--grabbed"); }
+      picture.addEventListener("pointerup", release);
+      picture.addEventListener("pointercancel", release);
     });
-    scene.addEventListener("pointermove", function (event) {
-      if (!grab) { return; }
-      yaw = grab.yaw + (event.clientX - grab.x) * 0.012;
-      tilt = Math.max(-1, Math.min(1, grab.tilt + (event.clientY - grab.y) * 0.012));
-      draw();
-    });
-    function release() { grab = null; scene.classList.remove("pg-scene--grabbed"); }
-    scene.addEventListener("pointerup", release);
-    scene.addEventListener("pointercancel", release);
 
-    update();
+    var last = read(STORE + "-mode"), first = -1;
+    CHALLENGES.forEach(function (challenge, index) { if (challenge.id === last) { first = index; } });
+    choose(first);
   }
 
   function startAll() {

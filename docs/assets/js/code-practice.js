@@ -614,10 +614,13 @@
       area.focus();
     }
 
-    [["mc.walk_forward(1)", "walk"], ["mc.turn_left()", "turn left"], ["mc.turn_right()", "turn right"], ["for step in range(3):", "for loop"]]
+    [["mc.walk_forward(1)", "walk"], ["mc.walk_forward(2)", "2"], ["mc.walk_forward(3)", "3"], ["mc.walk_forward(4)", "4"], ["mc.walk_forward(5)", "5"],
+     ["mc.turn_left()", "turn left"], ["mc.turn_right()", "turn right"], ["for step in range(3):", "for loop"]]
       .forEach(function (pair) {
-        var add = element("button", "cp-insert", "+ " + pair[1]);
+        var steps = /^\d$/.test(pair[1]);             // the small buttons 2 to 5: walk that many blocks
+        var add = element("button", "cp-insert" + (steps ? " cp-insert--steps" : ""), steps ? pair[1] : "+ " + pair[1]);
         add.type = "button";
+        if (steps) { add.setAttribute("aria-label", "walk " + pair[1] + " blocks"); }
         add.title = "Adds the line " + pair[0];
         add.addEventListener("click", function () { insert(pair[0]); });
         inserts.appendChild(add);

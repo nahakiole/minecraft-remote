@@ -126,12 +126,12 @@ def in_python(code: str) -> dict[str, Any]:
 
 
 def in_playground(programs: list[str] | None) -> list[dict[str, Any]]:
-    """Run programs in the playground. ``None`` runs its own examples and returns their code too."""
+    """Run programs in the playground. ``None`` runs its own examples and the challenges' solutions."""
 
     script = (
         "const p = require(process.argv[1]);"
         "const given = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
-        "const codes = given === null ? p.EXAMPLES.map(e => e.code) : given;"
+        "const codes = given === null ? p.EXAMPLES.map(e => e.code).concat(p.CHALLENGES.map(c => c.solution)) : given;"
         "console.log(JSON.stringify(codes.map(code => Object.assign({code: code}, p.run(code)))));"
     )
     done = subprocess.run(
@@ -165,9 +165,9 @@ class PlaygroundTests(unittest.TestCase):
                 self.assertEqual(result["player"], expected["player"])
                 self.assertEqual(result["said"], expected["said"])
 
-    def test_the_examples_build_what_python_builds(self) -> None:
+    def test_the_examples_and_challenges_build_what_python_builds(self) -> None:
         results = in_playground(None)
-        self.assertGreaterEqual(len(results), 7)
+        self.assertGreaterEqual(len(results), 22)
         self.assertTrue(all(result["blocks"] for result in results))
         self.check(results)
 

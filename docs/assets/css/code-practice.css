@@ -338,3 +338,23 @@ button.bp-line {
 @media print { .pg-examples { display: none; } }
 .md-typeset .pg-said[hidden] { display: none; }
 .pg-editor :is(.cp-gutter, .cp-area) { font-size: 0.7rem; }
+
+/* Playground challenges: free play or a numbered build to copy. */
+.pg-top { grid-column: 1 / -1; min-width: 0; }
+.pg-top .bp-bar { margin-bottom: 0.4rem; }
+.pg .bp-tab.pg-free { width: auto; padding: 0 0.6rem; }
+.md-typeset .pg-task { margin: 0; }
+.pg-task[hidden], .pg-buttons[hidden], .pg-examples[hidden] { display: none; }
+.pg-buttons { margin-top: 0.45rem; }
+.pg--challenge .pg-editor { height: clamp(11rem, 38vh, 20rem); }
+.pg-goal[hidden] { display: none; }
+.pg-goal-part[hidden] { display: none; }
+/* A challenge shows the goal and your build side by side. */
+.pg-views { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); }
+.pg--challenge .pg-views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pg-goal-part, .pg-own-part { min-width: 0; }
+.pg--challenge .pg-scene { background: rgba(0, 0, 0, 0.18); border-radius: 4px; }
+.pg--challenge .pg-scene svg { max-height: clamp(11rem, 40vh, 21rem); }
+.pg-view-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.3rem; margin-top: 0.4rem; }
+/* Walk to the gold block: 2, 3, 4, 5 right after the walk button, as one group. */
+.cp-insert--steps { min-width: 1.6rem; padding-left: 0.3rem; padding-right: 0.3rem; margin-left: -0.15rem; text-align: center; }
