@@ -1017,7 +1017,7 @@
     ownPart.appendChild(head); ownPart.appendChild(scene);
     views.appendChild(goalPart); views.appendChild(ownPart);
     right.appendChild(views); right.appendChild(viewButtons);
-    right.appendChild(element("p", "bp-picture-note", "The figure is your player. The arrow shows where it looks. Drag a picture to look around."));
+    right.appendChild(element("p", "bp-picture-note", "The figure is your player. The arrow shows where it looks. The three lines in the corner are the directions: x in red, y in green, z in blue. Drag a picture to look around."));
     right.appendChild(said);
     root.appendChild(top); root.appendChild(left); root.appendChild(right);
 
@@ -1294,6 +1294,22 @@
       // One frame for every angle, so the picture does not jump while it turns.
       var reach = Math.sqrt(Math.pow(r1 - mr, 2) + Math.pow(f1 - mf, 2)) * Math.SQRT2;
       var x0 = -reach * HW, x1 = reach * HW, y0 = -reach * 14.5 - top * 24.5, y1 = reach * 14.5 - Math.min(low, 0) * 24.5, pad = 4;
+      /* The x, y and z axes, in the corner. They turn with the picture. As in Minecraft:
+         x in red, y (up) in green, z in blue. Here z points the way the player looks at
+         the start, and x points to the left. */
+      var hub = [x0 + 38, y1 - 30], span = 1.35, axes = "";
+      [["x", -1, 0, 0, "#ff5252"], ["y", 0, 0, 1, "#69f0ae"], ["z", 0, 1, 0, "#448aff"]].map(function (axis) {
+        var turned = [axis[1] * Math.cos(yaw) - axis[2] * Math.sin(yaw), axis[1] * Math.sin(yaw) + axis[2] * Math.cos(yaw)];
+        var end = at([turned[0] * span, turned[1] * span], axis[3] * span);
+        return { name: axis[0], colour: axis[4], end: [hub[0] + end[0], hub[1] + end[1]], far: turned[0] + turned[1] };
+      }).sort(function (one, other) { return other.far - one.far; }).forEach(function (axis) {
+        var far = [hub[0] + (axis.end[0] - hub[0]) * 1.32, hub[1] + (axis.end[1] - hub[1]) * 1.32];
+        axes += '<polyline points="' + join([hub, axis.end]) + '" fill="none" stroke="' + axis.colour + '" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<circle cx="' + axis.end[0].toFixed(1) + '" cy="' + axis.end[1].toFixed(1) + '" r="2.4" fill="' + axis.colour + '"/>' +
+          '<text x="' + far[0].toFixed(1) + '" y="' + (far[1] + 3).toFixed(1) + '" fill="' + axis.colour + '" font-size="9" font-weight="700" text-anchor="middle" ' +
+          'font-family="monospace" stroke="#15151a" stroke-width="2.2" paint-order="stroke">' + axis.name + "</text>";
+      });
+      svg += '<g class="pg-axes"><title>The directions: x in red, y in green, z in blue</title>' + axes + "</g>";
       view.node.innerHTML = '<svg viewBox="' + [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad].map(function (n) { return n.toFixed(1); }).join(" ") +
         '" role="img" aria-label="3D picture of the ' + keys.length + " blocks " + (view.goal ? "of the goal" : "your program places") +
         (target && !view.goal && showGoal ? ". " + ghosts.length + " blocks of the challenge are still missing" : "") + '">' + svg + "</svg>";
