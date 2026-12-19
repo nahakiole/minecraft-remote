@@ -12,7 +12,8 @@
   function Jump(kind) { this.kind = kind; }             // break and continue
 
   var MAX_STEPS = 20000, MAX_BLOCKS = 4000, MAX_SAID = 40;
-  var COMMANDS = "position_ahead, place_block, create_block, remove_block, walk_forward, walk_back, turn_left, turn_right, turn_around and chat";
+  var COMMANDS = "position_ahead, offset, place_block, create_block, remove_block, build, create_blocks, remove_blocks, fill, clear_area, " +
+    "replace_blocks, the shapes box, line, sphere, dome, circle, cylinder and pyramid, walk_forward, walk_back, turn_left, turn_right, turn_around and chat";
   /* Top colour of every block the playground can draw. */
   var BLOCKS = {
     stone: "#a9a9a9", cobblestone: "#8a8a8a", dirt: "#8d6748", grass_block: "#6fae4e", sand: "#e3d6a2",
@@ -201,9 +202,53 @@
       }
       throw new Problem(line, "I do not understand the sign " + token.value + " here.");
     }
+    /* spot.up(2), spot.north(), spot.offset(x=1) and spot.x: the playground's player starts
+       looking south, so east is to its left, as in the game. */
+    function spotPart(value, name) {
+      if (!value || !value.spot) { throw new Problem(line, "Only a spot has ." + name + ". Make a spot with mc.position_ahead(2) first."); }
+      if (!peek("(")) {
+        if (name === "x") { return -value.r; }
+        if (name === "y") { return value.u; }
+        if (name === "z") { return value.f; }
+        throw new Problem(line, "A spot has .x, .y and .z, and commands like .up(1). I do not know ." + name + " without brackets.");
+      }
+      at += 1;
+      var given = callArguments(), moves = { up: [0, 0, 1], down: [0, 0, -1], south: [0, 1, 0], north: [0, -1, 0], west: [1, 0, 0], east: [-1, 0, 0] };
+      function steps(amount, what) {
+        amount = numberOf(amount, what);
+        if (!Number.isInteger(amount)) { throw new Problem(line, what + " needs a whole number."); }
+        return amount;
+      }
+      if (name in moves) {
+        var keys = Object.keys(given.named);
+        if (given.list.length > 1 || keys.length > 1 || (keys.length && (keys[0] !== "blocks" || given.list.length))) {
+          throw new Problem(line, "." + name + "( ) takes one number: how many blocks.");
+        }
+        var far = steps(given.list.length ? given.list[0] : keys.length ? given.named.blocks : 1, "." + name + "( )");
+        return { spot: true, r: value.r + moves[name][0] * far, f: value.f + moves[name][1] * far, u: value.u + moves[name][2] * far };
+      }
+      if (name === "offset") {
+        var by = { x: 0, y: 0, z: 0 };
+        if (given.list.length > 3) { throw new Problem(line, ".offset( ) takes x, y and z."); }
+        given.list.forEach(function (amount, index) { by["xyz".charAt(index)] = steps(amount, ".offset( )"); });
+        Object.keys(given.named).forEach(function (key) {
+          if (!(key in by)) { throw new Problem(line, ".offset( ) knows x, y and z, not " + key + "."); }
+          by[key] = steps(given.named[key], ".offset( )");
+        });
+        return { spot: true, r: value.r - by.x, f: value.f + by.z, u: value.u + by.y };
+      }
+      throw new Problem(line, "A spot knows .up, .down, .north, .south, .east, .west and .offset, not ." + name + ".");
+    }
     function postfix() {
       var value = atom();
-      while (peek("[")) {
+      while (peek("[") || peek(".")) {
+        if (peek(".")) {
+          at += 1;
+          var part = list[at++];
+          if (!part || part.kind !== "name") { throw new Problem(line, "After the dot comes a name, like spot.up(1)."); }
+          value = spotPart(value, part.value);
+          continue;
+        }
         at += 1;
         var index = or();
         need("]", "A closing bracket ] is missing.");
@@ -445,6 +490,73 @@
       world.blocks[key] = block;
       world.ways[key] = world.player.way;
     }
+    function blockName(block, line) {
+      if (typeof block !== "string") { throw new Problem(line, "The block is a text in quotes, like \"stone\"."); }
+      block = block.replace(/^minecraft:/, "");
+      if (block !== "air" && !known(block)) {
+        throw new Problem(line, "The playground has no block called \"" + block + "\". Try stone, oak_planks, bricks, glass, red_wool, oak_door, torch or chest. The whole list is under \"Good to know\".");
+      }
+      return block;
+    }
+    /* Many blocks at once, like the creative commands: nothing is in the way, not even the player. */
+    function putMany(spots, block, keep, line) {
+      block = blockName(block, line);
+      var seen = {}, count = 0;
+      spots.forEach(function (spot) {
+        var key = spot.r + "," + spot.f + "," + spot.u;
+        if (!seen[key]) { seen[key] = true; count += 1; }
+        if (keep && key in world.blocks) { return; }
+        if (block === "air") { delete world.blocks[key]; delete world.ways[key]; return; }
+        world.blocks[key] = block;
+        world.ways[key] = world.player.way;
+      });
+      if (Object.keys(world.blocks).length > MAX_BLOCKS) {
+        throw new Problem(line, "That is more than " + MAX_BLOCKS + " blocks. The playground stops here. Make the shape smaller, or hollow.");
+      }
+      return count;
+    }
+    function spotList(value, name, line) {
+      if (value && value.spot) { return [value]; }
+      if (!Array.isArray(value) || !value.every(function (one) { return one && one.spot; })) {
+        throw new Problem(line, "mc." + name + " needs a list of spots, for example from mc.box( ) or mc.sphere( ).");
+      }
+      return value;
+    }
+    function truth(value) { return !(value === null || value === false || value === 0 || value === undefined); }
+    function make(r, f, u) { return { spot: true, r: r, f: f, u: u }; }
+    function boxOf(first, second, hollow, line) {
+      var low = [Math.min(first.r, second.r), Math.min(first.f, second.f), Math.min(first.u, second.u)];
+      var high = [Math.max(first.r, second.r), Math.max(first.f, second.f), Math.max(first.u, second.u)];
+      var size = (high[0] - low[0] + 1) * (high[1] - low[1] + 1) * (high[2] - low[2] + 1), cells = [];
+      if (size > 60000) { throw new Problem(line, "That box has " + size + " blocks. It is far too big for the playground."); }
+      for (var u = low[2]; u <= high[2]; u += 1) {
+        for (var f = low[1]; f <= high[1]; f += 1) {
+          for (var r = low[0]; r <= high[0]; r += 1) {
+            if (!hollow || r === low[0] || r === high[0] || f === low[1] || f === high[1] || u === low[2] || u === high[2]) { cells.push(make(r, f, u)); }
+          }
+        }
+      }
+      return { cells: cells, size: size, low: low, high: high };
+    }
+    function round(center, radius, hollow, flat, dome, line) {
+      if (typeof radius !== "number") { throw new Problem(line, "The radius is a number, like 4."); }
+      if (radius < 0) { throw new Problem(line, "The radius must be 0 or more."); }
+      if (radius > 30) { throw new Problem(line, "A radius of " + radius + " is far too big for the playground."); }
+      var reach = Math.ceil(radius), outer = Math.pow(radius + 0.5, 2), inner = Math.pow(radius - 0.5, 2), cells = [];
+      for (var du = flat ? 0 : dome ? 0 : -reach; du <= (flat ? 0 : reach); du += 1) {
+        for (var df = -reach; df <= reach; df += 1) {
+          for (var dr = -reach; dr <= reach; dr += 1) {
+            var distance = dr * dr + du * du + df * df;
+            if (distance < outer && (!hollow || distance >= inner)) { cells.push(make(center.r + dr, center.f + df, center.u + du)); }
+          }
+        }
+      }
+      return cells;
+    }
+    function halfEven(value) {                           // rounds like Python: 2.5 -> 2, 3.5 -> 4
+      var floor = Math.floor(value), rest = value - floor;
+      return rest < 0.5 ? floor : rest > 0.5 ? floor + 1 : floor % 2 === 0 ? floor : floor + 1;
+    }
     this.command = function (name, given, line) {
       var player = world.player, values, way;
       if (name === "position_ahead") {
@@ -453,6 +565,99 @@
         var up = "up" in values ? whole(values.up, "up", line) : 0, right = "right" in values ? whole(values.right, "right", line) : 0;
         way = FORWARD[player.way]; var side = FORWARD[(player.way + 1) % 4];
         return { spot: true, r: player.r + way[0] * ahead + side[0] * right, f: player.f + way[1] * ahead + side[1] * right, u: up };
+      }
+      if (name === "offset") {
+        values = take(given, ["position", "forward", "up", "right"], name, line);
+        var from = spotOf(values.position, name, line);
+        var further = "forward" in values ? whole(values.forward, "forward", line) : 0;
+        var higher = "up" in values ? whole(values.up, "up", line) : 0, across = "right" in values ? whole(values.right, "right", line) : 0;
+        way = FORWARD[player.way]; var beside = FORWARD[(player.way + 1) % 4];
+        return make(from.r + way[0] * further + beside[0] * across, from.f + way[1] * further + beside[1] * across, from.u + higher);
+      }
+      if (name === "box") {
+        values = take(given, ["corner", "other_corner", "hollow"], name, line);
+        return boxOf(spotOf(values.corner, name, line), spotOf(values.other_corner, name, line), truth(values.hollow), line).cells;
+      }
+      if (name === "line") {
+        values = take(given, ["start", "end"], name, line);
+        var a = spotOf(values.start, name, line), b = spotOf(values.end, name, line);
+        var length = Math.max(Math.abs(b.r - a.r), Math.abs(b.f - a.f), Math.abs(b.u - a.u)), points = [], had = {};
+        if (length > 400) { throw new Problem(line, "That line is far too long for the playground."); }
+        for (var step = 0; step <= length; step += 1) {
+          var part = length ? step / length : 0;
+          var point = length ? make(halfEven(a.r + (b.r - a.r) * step / length), halfEven(a.f + (b.f - a.f) * step / length), halfEven(a.u + (b.u - a.u) * step / length)) : make(a.r, a.f, a.u);
+          var id = point.r + "," + point.f + "," + point.u;
+          if (!had[id]) { had[id] = true; points.push(point); }
+          if (!part && !length) { break; }
+        }
+        return points;
+      }
+      if (name === "sphere" || name === "dome" || name === "circle") {
+        values = take(given, ["center", "radius", "hollow"], name, line);
+        if (!("radius" in values)) { throw new Problem(line, "mc." + name + " needs a radius: how big is it?"); }
+        var shell = "hollow" in values ? truth(values.hollow) : name === "dome";
+        return round(spotOf(values.center, name, line), values.radius, shell, name === "circle", name === "dome", line);
+      }
+      if (name === "cylinder") {
+        values = take(given, ["center", "radius", "height", "hollow"], name, line);
+        if (!("radius" in values) || !("height" in values)) { throw new Problem(line, "mc.cylinder needs a radius and a height."); }
+        var base = round(spotOf(values.center, name, line), values.radius, truth(values.hollow), true, false, line), tower = [];
+        var levels = Math.max(0, whole(values.height, "The height", line));
+        if (levels * base.length > 60000) { throw new Problem(line, "That cylinder is far too big for the playground."); }
+        for (var level = 0; level < levels; level += 1) { base.forEach(function (cell) { tower.push(make(cell.r, cell.f, cell.u + level)); }); }
+        return tower;
+      }
+      if (name === "pyramid") {
+        values = take(given, ["center", "height", "hollow"], name, line);
+        if (!("height" in values)) { throw new Problem(line, "mc.pyramid needs a height."); }
+        var tip = spotOf(values.center, name, line), tall = Math.max(0, whole(values.height, "The height", line)), stones = [];
+        if (tall > 40) { throw new Problem(line, "A pyramid " + tall + " blocks tall is far too big for the playground."); }
+        for (var floor = 0; floor < tall; floor += 1) {
+          var half = tall - 1 - floor;
+          for (var pf = -half; pf <= half; pf += 1) {
+            for (var pr = -half; pr <= half; pr += 1) {
+              if (!truth(values.hollow) || Math.max(Math.abs(pr), Math.abs(pf)) === half) { stones.push(make(tip.r + pr, tip.f + pf, tip.u + floor)); }
+            }
+          }
+        }
+        return stones;
+      }
+      if (name === "create_blocks" || name === "build") {
+        values = take(given, ["positions", "block", "replace"], name, line);
+        var keep = name === "build" ? !truth(values.replace) : "replace" in values && !truth(values.replace);
+        var before = Object.keys(world.blocks).length;
+        var set = putMany(spotList(values.positions, name, line), "block" in values ? values.block : "stone", keep, line);
+        return name === "build" ? Object.keys(world.blocks).length - before : set;
+      }
+      if (name === "remove_blocks") {
+        values = take(given, ["positions"], name, line);
+        return putMany(spotList(values.positions, name, line), "air", false, line);
+      }
+      if (name === "fill" || name === "clear_area") {
+        values = take(given, name === "fill" ? ["corner", "other_corner", "block", "hollow", "replace"] : ["corner", "other_corner"], name, line);
+        var material = name === "clear_area" ? "air" : "block" in values ? values.block : "stone";
+        var keeps = "replace" in values && !truth(values.replace), empty = truth(values.hollow);
+        var whole_box = boxOf(spotOf(values.corner, name, line), spotOf(values.other_corner, name, line), false, line);
+        blockName(material, line);
+        if (empty) {
+          putMany(whole_box.cells.filter(function (cell) {
+            return [cell.r, cell.f, cell.u].some(function (number, index) { return number === whole_box.low[index] || number === whole_box.high[index]; });
+          }), material, keeps, line);
+          if (!keeps) {
+            putMany(whole_box.cells.filter(function (cell) {
+              return [cell.r, cell.f, cell.u].every(function (number, index) { return number !== whole_box.low[index] && number !== whole_box.high[index]; });
+            }), "air", false, line);
+          }
+        } else { putMany(whole_box.cells, material, keeps, line); }
+        return whole_box.size;
+      }
+      if (name === "replace_blocks") {
+        values = take(given, ["corner", "other_corner", "old_block", "new_block"], name, line);
+        if (!("old_block" in values) || !("new_block" in values)) { throw new Problem(line, "mc.replace_blocks needs two corners, the old block and the new block."); }
+        var area = boxOf(spotOf(values.corner, name, line), spotOf(values.other_corner, name, line), false, line);
+        var old = blockName(values.old_block, line);
+        putMany(area.cells.filter(function (cell) { return world.blocks[cell.r + "," + cell.f + "," + cell.u] === old; }), values.new_block, false, line);
+        return area.size;
       }
       if (name === "place_block" || name === "create_block") {
         values = take(given, ["spot", "block"], name, line);
@@ -561,6 +766,7 @@
     { name: "Checkerboard", code: 'from minecraft_remote.easy import mc\n\nfor row in range(6):\n    for column in range(6):\n        spot = mc.position_ahead(row + 2, right=column - 3)\n        if (row + column) % 2 == 0:\n            mc.place_block(spot, block="white_wool")\n        else:\n            mc.place_block(spot, block="black_wool")' },
     { name: "Pyramid", code: 'from minecraft_remote.easy import mc\n\nsize = 7\nfor level in range(4):\n    for row in range(level, size - level):\n        for column in range(level, size - level):\n            spot = mc.position_ahead(row + 2, up=level, right=column - 3)\n            mc.place_block(spot, block="sand")' },
     { name: "House", code: 'from minecraft_remote.easy import mc\n\n# four walls, 3 blocks high\nfor height in range(3):\n    for side in range(5):\n        for wall in [0, 4]:\n            spot = mc.position_ahead(2 + wall, up=height, right=side - 2)\n            mc.place_block(spot, block="bricks")\n            spot = mc.position_ahead(2 + side, up=height, right=wall - 2)\n            mc.place_block(spot, block="bricks")\n\n# the door, with a torch on each side\nmc.remove_block(mc.position_ahead(2, up=1))\nmc.place_block(mc.position_ahead(2), block="oak_door")\nmc.place_block(mc.position_ahead(1, right=-1), block="torch")\nmc.place_block(mc.position_ahead(1, right=1), block="torch")\n\n# the roof\nfor row in range(5):\n    for column in range(5):\n        spot = mc.position_ahead(2 + row, up=3, right=column - 2)\n        mc.place_block(spot, block="oak_planks")' },
+    { name: "Shapes", code: 'from minecraft_remote.easy import mc\n\n# a glass ball with a golden middle\ncenter = mc.position_ahead(8, up=6)\nmc.create_blocks(mc.sphere(center, 5, hollow=True), "glass")\nmc.create_blocks(mc.sphere(center, 2), "gold_block")\n\n# a pyramid and a round tower\nmc.create_blocks(mc.pyramid(mc.position_ahead(6, right=10), 5), "sand")\ntower = mc.position_ahead(6, right=-10)\nmc.create_blocks(mc.cylinder(tower, 3, 6, hollow=True), "stone_bricks")\nmc.create_blocks(mc.dome(tower.up(6), 3), "red_wool")\n\n# a rope from the tower to the ball\nmc.create_blocks(mc.line(tower.up(9), center.up(6)), "oak_fence")' },
     { name: "Walk and build", code: 'from minecraft_remote.easy import mc\n\ncolours = ["red_wool", "yellow_wool", "lime_wool", "blue_wool"]\nfor side in range(4):\n    for step in range(4):\n        mc.place_block(mc.position_ahead(1, right=-1), block=colours[side])\n        mc.walk_forward(1)\n    mc.turn_right()' }
   ];
 
@@ -680,7 +886,14 @@
         box(player.r + 0.25, player.f + 0.25, 1, 0.5, 0.5, 0.45, ["#42a5f5", "#0d47a1", "#1565c0"], edge),
         box(player.r + 0.27, player.f + 0.27, 1.45, 0.46, 0.46, 0.5, ["#5d4037", "#d09a6a", "#f2c9a0"], edge)
       ];
+      function solid(r, f, u) {
+        var there = result.blocks[r + "," + f + "," + u];
+        return there !== undefined && there in BLOCKS && BLOCKS[there].charAt(0) === "#";
+      }
       spots.forEach(function (spot) {
+        // A cube with a solid neighbour on all six sides cannot be seen: leave it out.
+        if (solid(spot.r + 1, spot.f, spot.u) && solid(spot.r - 1, spot.f, spot.u) && solid(spot.r, spot.f + 1, spot.u) &&
+            solid(spot.r, spot.f - 1, spot.u) && solid(spot.r, spot.f, spot.u + 1) && solid(spot.r, spot.f, spot.u - 1)) { return; }
         var parts = SHAPES[spot.block] || [[0, 0, 0, 1, 1, 1, BLOCKS[spot.block]]];
         parts.forEach(function (part) {
           // Turn the part the way the player looked: a door stands across the player's path.

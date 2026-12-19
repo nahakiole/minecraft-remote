@@ -256,9 +256,29 @@ These commands work in the playground. They are the same as in Minecraft:
 | `mc.turn_left()`, `mc.turn_right()`, `mc.turn_around()` | Turns your player |
 | `mc.chat("Hi")`, `print("Hi")` | Shows a text under the picture |
 
+The creative commands for many blocks at once work too:
+
+| Command | What it does |
+| --- | --- |
+| `mc.box(a, b)`, `mc.line(a, b)` | The spots of a box or a straight line between two spots |
+| `mc.sphere(spot, 4)`, `mc.dome(spot, 4)`, `mc.circle(spot, 4)` | The spots of a ball, a half ball or a flat disc |
+| `mc.cylinder(spot, 3, 6)`, `mc.pyramid(spot, 5)` | The spots of a round tower or a pyramid |
+| `mc.create_blocks(spots, "glass")` | Puts a block on every spot of a shape |
+| `mc.remove_blocks(spots)` | Takes the blocks of a shape away |
+| `mc.build(spots, block="stone")` | Like `create_blocks`, but leaves blocks that are already there |
+| `mc.fill(a, b, "stone")`, `mc.clear_area(a, b)` | Fills or empties the whole box between two spots |
+| `mc.replace_blocks(a, b, "stone", "bricks")` | Swaps one kind of block for another inside a box |
+| `spot.up(2)`, `spot.down()`, `spot.north()`, `spot.east(3)` | A spot next to another spot |
+| `mc.offset(spot, forward=2, right=1)` | A spot counted from another spot, the way you look |
+
+Add `hollow=True` to a shape or to `mc.fill` for only the outside. A shape is
+a list of spots, so `len(mc.sphere(spot, 4))` tells you how many blocks it
+needs. Press the **Shapes** example to see them at work.
+
 From Python you can use variables, maths, `if`, `elif`, `else`, `for`,
 `while`, `break`, `continue`, lists, `range`, `len`, `int`, `str`, `abs`,
-`min` and `max`. `def` does not work here yet.
+`min` and `max`. `def` does not work here yet, and neither does a list written
+with `for` inside the brackets.
 
 The playground can draw these blocks:
 
@@ -280,7 +300,7 @@ The playground can draw these blocks:
 A door is 2 blocks tall. Doors, fences, panes and ladders turn with your
 player: they stand across the way your player looks when you place them.
 
-The playground is simpler than the game. Blocks can float, your player walks
+The playground is simpler than the game. It stops at 4000 blocks. Blocks can float, your player walks
 through blocks, and nothing needs to be in your inventory. When a build looks
 right here, [try it in Minecraft](01-say-hello.md).
 
