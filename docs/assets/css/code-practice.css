@@ -140,10 +140,10 @@ button.bp-line {
 
 /* The practice page: one kind of exercise at a time, picked with these buttons. */
 .pp-switch {
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; margin: 0.5rem 0 0.6rem;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.4rem; margin: 0.5rem 0 0.6rem;
   scroll-margin-top: 5.3rem;          /* stay clear of the sticky header */
 }
-@media screen and (max-width: 70em) { .pp-switch { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media screen and (max-width: 70em) { .pp-switch { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media screen and (max-width: 30em) { .pp-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pp-kind {
   --pp-colour: #43a047;
@@ -158,6 +158,7 @@ button.bp-line {
 .pp-kind--fix { --pp-colour: #e53935; }
 .pp-kind--walk { --pp-colour: #43a047; }
 .pp-kind--computer { --pp-colour: #00897b; }
+.pp-kind--playground { --pp-colour: #d81b60; }
 .pp-kind-icon {
   flex: none; display: flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: 0.35rem;
   background: var(--pp-colour); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22);
@@ -314,3 +315,26 @@ button.bp-line {
 .bp-cell--player-legs::before { background-position: center bottom; }
 .bp-cell--player-head { border-bottom-color: transparent; border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: -2px; }
 .bp-cell--player-legs { border-top-color: transparent; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+/* The playground: your program on the left, what it builds on the right. */
+.pg { display: grid; gap: 0.8rem; grid-template-columns: minmax(0, 1fr); }
+@media screen and (min-width: 60em) { .pg { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); align-items: start; } }
+.pg-left, .pg-right { min-width: 0; }
+.pg-editor { height: clamp(14rem, 52vh, 26rem); }
+.pg-editor .cp-gutter { overflow: hidden; }
+.pg-editor .cp-area { height: 100%; overflow: auto; }
+.pg-gutter--bad { background: #e53935; color: #fff; font-weight: 700; }
+.pg-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.45rem; }
+.pg-examples-name { font-size: 0.7rem; color: var(--md-default-fg-color--light); margin-right: 0.2rem; }
+.md-typeset .pg-message { margin: 0.5rem 0 0; min-height: 1.4em; }
+.pg-scene { cursor: grab; touch-action: none; user-select: none; }
+.pg-scene--grabbed { cursor: grabbing; }
+.pg-scene svg { display: block; width: 100%; height: auto; max-height: clamp(14rem, 50vh, 25rem); }
+.md-typeset .pg-said {
+  margin: 0.4rem 0 0; padding: 0.4rem 0.6rem; max-height: 6.5em; overflow: auto; border-radius: 4px;
+  background: #15151a; color: #f1f1f1; font-size: 0.7rem; white-space: pre-wrap;
+}
+.pg-said::before { content: "Chat and print:"; display: block; color: #9fe89a; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.05em; }
+@media print { .pg-examples { display: none; } }
+.md-typeset .pg-said[hidden] { display: none; }
+.pg-editor :is(.cp-gutter, .cp-area) { font-size: 0.7rem; }

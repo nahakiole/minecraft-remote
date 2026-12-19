@@ -227,3 +227,61 @@ Python runs a program one line at a time and remembers its variables. Here
   when you got every answer yourself.
 
 </div>
+
+<div class="pp-panel" id="playground" data-name="Playground" markdown>
+
+## Playground
+
+Type any program you like. The picture shows at once which blocks it places.
+
+<div id="pg-playground">
+<noscript>This page needs JavaScript to show the playground.</noscript>
+</div>
+
+### Good to know
+
+There is no task here and nothing to solve. Change a number, look at the
+picture, change it again. Your program stays in your browser until you
+replace it.
+
+These commands work in the playground. They are the same as in Minecraft:
+
+| Command | What it does |
+| --- | --- |
+| `mc.position_ahead(2, up=1, right=3)` | A spot 2 blocks ahead, 1 up and 3 to the right |
+| `mc.place_block(spot, block="stone")` | Puts a block on the spot |
+| `mc.create_block(spot, block="stone")` | The same here. In the game it needs cheats |
+| `mc.remove_block(spot)` | Takes the block away again |
+| `mc.walk_forward(2)`, `mc.walk_back(1)` | Moves your player |
+| `mc.turn_left()`, `mc.turn_right()`, `mc.turn_around()` | Turns your player |
+| `mc.chat("Hi")`, `print("Hi")` | Shows a text under the picture |
+
+From Python you can use variables, maths, `if`, `elif`, `else`, `for`,
+`while`, `break`, `continue`, lists, `range`, `len`, `int`, `str`, `abs`,
+`min` and `max`. `def` does not work here yet.
+
+The playground can draw these blocks:
+
+- **Building blocks:** `stone`, `cobblestone`, `mossy_cobblestone`,
+  `stone_bricks`, `bricks`, `dirt`, `grass_block`, `sand`, `clay`,
+  `terracotta`, `oak_planks`, `birch_planks`, `spruce_planks`, `oak_log`,
+  `birch_log`, `oak_leaves`, `glass`, `ice`, `snow_block`, `obsidian`,
+  `netherrack`, `quartz_block`, `bookshelf`, `crafting_table`, `hay_block`,
+  `pumpkin`, `melon`, `tnt`, `water` and `lava`.
+- **Shiny blocks:** `gold_block`, `iron_block`, `diamond_block`,
+  `emerald_block`, `redstone_block`, `lapis_block` and `glowstone`.
+- **Wool:** `white`, `red`, `orange`, `yellow`, `lime`, `green`, `blue`,
+  `light_blue`, `purple`, `pink` and `black`, for example `red_wool`.
+- **Other things:** `oak_door`, `iron_door`, `torch`, `lantern`, `oak_fence`,
+  `glass_pane`, `iron_bars`, `ladder`, `oak_slab`, `stone_slab`, `red_carpet`,
+  `white_carpet`, `chest`, `red_bed`, `cake`, `cactus`, `poppy`, `dandelion`
+  and `oak_sapling`.
+
+A door is 2 blocks tall. Doors, fences, panes and ladders turn with your
+player: they stand across the way your player looks when you place them.
+
+The playground is simpler than the game. Blocks can float, your player walks
+through blocks, and nothing needs to be in your inventory. When a build looks
+right here, [try it in Minecraft](01-say-hello.md).
+
+</div>

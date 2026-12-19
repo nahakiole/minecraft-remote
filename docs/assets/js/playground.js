@@ -1,0 +1,771 @@
+/* The playground: type a Python program and see at once which blocks it
+   places. A small Python lives in this file (variables, maths, if, for,
+   while, lists) together with a pretend Minecraft that remembers the blocks.
+   Nothing is sent anywhere and no game is needed. */
+(function () {
+  "use strict";
+
+  /* ---------------------------------------------------------------- */
+  /* A small Python                                                   */
+  /* ---------------------------------------------------------------- */
+  function Problem(line, text) { this.line = line; this.text = text; }
+  function Jump(kind) { this.kind = kind; }             // break and continue
+
+  var MAX_STEPS = 20000, MAX_BLOCKS = 4000, MAX_SAID = 40;
+  var COMMANDS = "position_ahead, place_block, create_block, remove_block, walk_forward, walk_back, turn_left, turn_right, turn_around and chat";
+  /* Top colour of every block the playground can draw. */
+  var BLOCKS = {
+    stone: "#a9a9a9", cobblestone: "#8a8a8a", dirt: "#8d6748", grass_block: "#6fae4e", sand: "#e3d6a2",
+    oak_planks: "#d0aa6c", oak_log: "#7a5a34", bricks: "#a8553f", glass: "rgba(200,236,250,.6)",
+    gold_block: "#f9da55", diamond_block: "#6fe3dc", iron_block: "#dedede", obsidian: "#2a2238", snow_block: "#f4f8f8",
+    white_wool: "#ececec", red_wool: "#c0392b", orange_wool: "#f08a1d", yellow_wool: "#f5cf2e", lime_wool: "#7ac62a",
+    green_wool: "#4f7a22", blue_wool: "#3558c9", light_blue_wool: "#56b6e6", purple_wool: "#8e3fc4", pink_wool: "#f08fb0",
+    black_wool: "#1f1f24", stone_bricks: "#7d7d7d", mossy_cobblestone: "#6f8a5c", birch_planks: "#d9c98c", spruce_planks: "#7a5a34",
+    birch_log: "#dcd9cf", oak_leaves: "rgba(72,140,52,.88)", clay: "#a4a8b8", terracotta: "#9a5a44", netherrack: "#7a2f2f",
+    quartz_block: "#efebe4", emerald_block: "#3fd06c", redstone_block: "#b51d0f", lapis_block: "#27469c", glowstone: "#f0c060",
+    ice: "rgba(150,190,255,.7)", water: "rgba(52,100,220,.6)", lava: "#f06a12", tnt: "#d03a2a", pumpkin: "#e08a1c", melon: "#7ba82a",
+    hay_block: "#d4b21c", bookshelf: "#a07a45", crafting_table: "#b5894f"
+  };
+  /* Things that are not a whole cube: each part is [right, forward, up, wide, deep, tall, colour],
+     measured inside the block's square while the player looks forward. Doors, panes, fences and
+     the like turn with the player, as in the game. */
+  var SHAPES = {
+    oak_door: [[0, 0.4, 0, 1, 0.2, 1, "#b08a50"], [0, 0.4, 1, 1, 0.2, 1, "#b08a50"], [0.2, 0.38, 1.25, 0.6, 0.24, 0.5, "rgba(200,236,250,.75)"]],
+    iron_door: [[0, 0.4, 0, 1, 0.2, 1, "#d6d6d6"], [0, 0.4, 1, 1, 0.2, 1, "#d6d6d6"], [0.2, 0.38, 1.25, 0.6, 0.24, 0.5, "rgba(200,236,250,.75)"]],
+    torch: [[0.43, 0.43, 0, 0.14, 0.14, 0.55, "#8a6234"], [0.41, 0.41, 0.55, 0.18, 0.18, 0.16, "#ffd23c"]],
+    lantern: [[0.33, 0.33, 0, 0.34, 0.34, 0.4, "#ffc94a"], [0.4, 0.4, 0.4, 0.2, 0.2, 0.1, "#4a4a52"]],
+    oak_fence: [[0.38, 0.38, 0, 0.24, 0.24, 1, "#b08a50"], [0, 0.44, 0.4, 1, 0.12, 0.18, "#b08a50"], [0, 0.44, 0.75, 1, 0.12, 0.18, "#b08a50"]],
+    glass_pane: [[0, 0.44, 0, 1, 0.12, 1, "rgba(200,236,250,.6)"]],
+    iron_bars: [[0, 0.45, 0, 1, 0.1, 1, "rgba(120,120,128,.8)"]],
+    ladder: [[0, 0.88, 0, 1, 0.12, 1, "#a07a45"]],
+    oak_slab: [[0, 0, 0, 1, 1, 0.5, "#d0aa6c"]],
+    stone_slab: [[0, 0, 0, 1, 1, 0.5, "#a9a9a9"]],
+    red_carpet: [[0, 0, 0, 1, 1, 0.07, "#c0392b"]],
+    white_carpet: [[0, 0, 0, 1, 1, 0.07, "#ececec"]],
+    chest: [[0.07, 0.07, 0, 0.86, 0.86, 0.6, "#a8742c"], [0.07, 0.07, 0.6, 0.86, 0.86, 0.26, "#8c5e20"], [0.44, 0.02, 0.5, 0.12, 0.06, 0.2, "#d9d9d9"]],
+    red_bed: [[0, 0, 0, 1, 1, 0.2, "#8a6234"], [0, 0, 0.2, 1, 0.7, 0.3, "#c0392b"], [0, 0.7, 0.2, 1, 0.3, 0.34, "#f4f4f4"]],
+    poppy: [[0.46, 0.46, 0, 0.08, 0.08, 0.4, "#4f8a2c"], [0.36, 0.36, 0.4, 0.28, 0.28, 0.16, "#d32f2f"]],
+    dandelion: [[0.46, 0.46, 0, 0.08, 0.08, 0.35, "#4f8a2c"], [0.38, 0.38, 0.35, 0.24, 0.24, 0.14, "#fdd835"]],
+    oak_sapling: [[0.46, 0.46, 0, 0.08, 0.08, 0.35, "#7a5a34"], [0.28, 0.28, 0.35, 0.44, 0.44, 0.4, "#4c9a38"]],
+    cactus: [[0.1, 0.1, 0, 0.8, 0.8, 1, "#4f8f2f"]],
+    cake: [[0.08, 0.08, 0, 0.84, 0.84, 0.35, "#b5651d"], [0.08, 0.08, 0.35, 0.84, 0.84, 0.12, "#fafafa"]]
+  };
+  function known(block) { return block in BLOCKS || block in SHAPES; }
+
+  function tokens(text, line) {
+    var list = [], pattern = /\s+|(\d+\.\d+|\d+)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|([A-Za-z_]\w*)|(==|!=|<=|>=|\/\/|\*\*|[-+*\/%<>()\[\],.=:])|(.)/g, found;
+    while ((found = pattern.exec(text)) !== null) {
+      if (found[1] !== undefined) { list.push({ kind: "number", value: Number(found[1]) }); }
+      else if (found[2] !== undefined) { list.push({ kind: "text", value: found[2].slice(1, -1).replace(/\\n/g, "\n").replace(/\\(.)/g, "$1") }); }
+      else if (found[3] !== undefined) { list.push({ kind: "name", value: found[3] }); }
+      else if (found[4] !== undefined) { list.push({ kind: "sign", value: found[4] }); }
+      else if (found[5] !== undefined) {
+        if (found[5] === '"' || found[5] === "'") { throw new Problem(line, "A text is not closed. It needs a quote at both ends, \"like this\"."); }
+        throw new Problem(line, "I cannot read the sign " + found[5] + " here.");
+      }
+    }
+    return list;
+  }
+
+  function show(value) {                                 // as print shows it
+    if (value === null) { return "None"; }
+    if (value === true) { return "True"; }
+    if (value === false) { return "False"; }
+    if (Array.isArray(value)) { return "[" + value.map(function (one) { return typeof one === "string" ? "'" + one + "'" : show(one); }).join(", ") + "]"; }
+    if (value && value.spot) { return "spot(right=" + value.r + ", forward=" + value.f + ", up=" + value.u + ")"; }
+    return String(value);
+  }
+  function kind(value) {
+    if (value === null) { return "None"; }
+    if (typeof value === "boolean") { return "True or False"; }
+    if (typeof value === "number") { return "a number"; }
+    if (typeof value === "string") { return "a text"; }
+    if (Array.isArray(value)) { return "a list"; }
+    return "a spot";
+  }
+  function truthy(value) {
+    return !(value === null || value === false || value === 0 || value === "" || (Array.isArray(value) && !value.length));
+  }
+
+  /* Work out the value of what is written in `list`, starting at `at`. */
+  function Reader(list, line, world, names) {
+    var at = 0;
+    function peek(sign) { return at < list.length && list[at].kind === "sign" && list[at].value === sign; }
+    function word(name) { return at < list.length && list[at].kind === "name" && list[at].value === name; }
+    function need(sign, why) { if (!peek(sign)) { throw new Problem(line, why); } at += 1; }
+    function numberOf(value, what) {
+      if (typeof value === "boolean") { return value ? 1 : 0; }
+      if (typeof value !== "number") { throw new Problem(line, what + " needs a number, but it got " + kind(value) + "."); }
+      return value;
+    }
+
+    function callArguments() {                           // after the opening bracket
+      var given = { list: [], named: {} };
+      while (!peek(")")) {
+        if (at >= list.length) { throw new Problem(line, "A closing bracket ) is missing."); }
+        if (list[at].kind === "name" && at + 1 < list.length && list[at + 1].kind === "sign" && list[at + 1].value === "=") {
+          var name = list[at].value; at += 2;
+          given.named[name] = or();
+        } else {
+          if (Object.keys(given.named).length) { throw new Problem(line, "Values with a name, like up=1, come last in the brackets."); }
+          given.list.push(or());
+        }
+        if (peek(",")) { at += 1; } else if (!peek(")")) { throw new Problem(line, "A comma or a closing bracket ) is missing."); }
+      }
+      at += 1;
+      return given;
+    }
+
+    function builtin(name, given) {
+      var values = given.list;
+      function count(low, high) {
+        if (values.length < low || values.length > high || Object.keys(given.named).length) {
+          throw new Problem(line, name + " needs " + (low === high ? low : low + " to " + high) + " value" + (high === 1 ? "" : "s") + " in its brackets.");
+        }
+      }
+      if (name === "range") {
+        count(1, 3);
+        var numbers = values.map(function (value) {
+          value = numberOf(value, "range");
+          if (!Number.isInteger(value)) { throw new Problem(line, "range needs whole numbers."); }
+          return value;
+        });
+        var from = numbers.length > 1 ? numbers[0] : 0, to = numbers.length > 1 ? numbers[1] : numbers[0], step = numbers.length > 2 ? numbers[2] : 1;
+        if (step === 0) { throw new Problem(line, "The third number of range cannot be 0."); }
+        var result = [];
+        for (var value = from; step > 0 ? value < to : value > to; value += step) {
+          if (result.length > MAX_STEPS) { throw new Problem(line, "This range is far too long for the playground."); }
+          result.push(value);
+        }
+        return result;
+      }
+      if (name === "len") {
+        count(1, 1);
+        if (typeof values[0] !== "string" && !Array.isArray(values[0])) { throw new Problem(line, "len counts the things in a text or a list, not in " + kind(values[0]) + "."); }
+        return values[0].length;
+      }
+      if (name === "int") {
+        count(1, 1);
+        if (typeof values[0] === "string") {
+          if (!/^\s*-?\d+\s*$/.test(values[0])) { throw new Problem(line, "int cannot turn the text \"" + values[0] + "\" into a number."); }
+          return Number(values[0]);
+        }
+        return Math.trunc(numberOf(values[0], "int"));
+      }
+      if (name === "str") { count(1, 1); return show(values[0]); }
+      if (name === "abs") { count(1, 1); return Math.abs(numberOf(values[0], "abs")); }
+      if (name === "min" || name === "max") {
+        var many = values.length === 1 && Array.isArray(values[0]) ? values[0] : values;
+        if (!many.length) { throw new Problem(line, name + " needs at least one number."); }
+        return Math[name].apply(null, many.map(function (value) { return numberOf(value, name); }));
+      }
+      if (name === "print") { world.say(values.map(show).join(" ")); return null; }
+      throw new Problem(line, "I do not know the command " + name + "( ). Commands for your player start with mc.");
+    }
+
+    function atom() {
+      var token = list[at++];
+      if (token === undefined) { throw new Problem(line, "Something is missing at the end of this line."); }
+      if (token.kind === "number" || token.kind === "text") { return token.value; }
+      if (token.kind === "sign" && token.value === "(") {
+        var inner = or();
+        need(")", "A closing bracket ) is missing.");
+        return inner;
+      }
+      if (token.kind === "sign" && token.value === "[") {
+        var things = [];
+        while (!peek("]")) {
+          if (at >= list.length) { throw new Problem(line, "A closing bracket ] is missing."); }
+          things.push(or());
+          if (peek(",")) { at += 1; } else if (!peek("]")) { throw new Problem(line, "A comma or a closing bracket ] is missing."); }
+        }
+        at += 1;
+        return things;
+      }
+      if (token.kind === "name") {
+        if (token.value === "True") { return true; }
+        if (token.value === "False") { return false; }
+        if (token.value === "None") { return null; }
+        if (token.value === "mc") {
+          need(".", "After mc comes a dot and a command, like mc.place_block(...)");
+          var command = list[at++];
+          if (!command || command.kind !== "name") { throw new Problem(line, "After mc. comes the name of a command."); }
+          need("(", "mc." + command.value + " needs brackets: mc." + command.value + "( )");
+          return world.command(command.value, callArguments(), line);
+        }
+        if (peek("(")) { at += 1; return builtin(token.value, callArguments()); }
+        if (!(token.value in names)) {
+          throw new Problem(line, "I do not know the name " + token.value + ". Give it a value first, like this: " + token.value + " = 3");
+        }
+        return names[token.value];
+      }
+      throw new Problem(line, "I do not understand the sign " + token.value + " here.");
+    }
+    function postfix() {
+      var value = atom();
+      while (peek("[")) {
+        at += 1;
+        var index = or();
+        need("]", "A closing bracket ] is missing.");
+        if (typeof value !== "string" && !Array.isArray(value)) { throw new Problem(line, "Only a list or a text has places like [0]."); }
+        index = numberOf(index, "A place in a list");
+        if (index < 0) { index += value.length; }
+        if (!Number.isInteger(index) || index < 0 || index >= value.length) {
+          throw new Problem(line, "IndexError: there are only " + value.length + " things, at [0] to [" + (value.length - 1) + "].");
+        }
+        value = value[index];
+      }
+      return value;
+    }
+    function power() {
+      var value = postfix();
+      if (peek("**")) { at += 1; value = Math.pow(numberOf(value, "**"), numberOf(unary(), "**")); }
+      return value;
+    }
+    function unary() {
+      if (peek("-")) { at += 1; return -numberOf(unary(), "The minus sign"); }
+      if (peek("+")) { at += 1; return numberOf(unary(), "The plus sign"); }
+      return power();
+    }
+    function product() {
+      var value = unary();
+      while (peek("*") || peek("/") || peek("//") || peek("%")) {
+        var sign = list[at++].value, other = unary();
+        if (sign === "*" && (typeof value === "string" || Array.isArray(value)) !== (typeof other === "string" || Array.isArray(other))) {
+          var many = typeof value === "number" ? other : value, times = numberOf(typeof value === "number" ? value : other, "*");
+          var copies = typeof many === "string" ? "" : [];
+          for (var index = 0; index < times && index < MAX_STEPS; index += 1) { copies = copies.concat(many); }
+          value = copies;
+          continue;
+        }
+        value = numberOf(value, sign); other = numberOf(other, sign);
+        if (sign !== "*" && other === 0) { throw new Problem(line, "ZeroDivisionError: nobody can divide by 0."); }
+        if (sign === "*") { value = value * other; }
+        else if (sign === "/") { value = value / other; }
+        else if (sign === "//") { value = Math.floor(value / other); }
+        else { value = value - other * Math.floor(value / other); }
+      }
+      return value;
+    }
+    function sum() {
+      var value = product();
+      while (peek("+") || peek("-")) {
+        var sign = list[at++].value, other = product();
+        if (sign === "+" && typeof value === "string" && typeof other === "string") { value += other; }
+        else if (sign === "+" && Array.isArray(value) && Array.isArray(other)) { value = value.concat(other); }
+        else if (typeof value === "string" || typeof other === "string") {
+          throw new Problem(line, "TypeError: a text and a number cannot be put together with " + sign + ". Use str( ) or int( ) first.");
+        } else { value = sign === "+" ? numberOf(value, "+") + numberOf(other, "+") : numberOf(value, "-") - numberOf(other, "-"); }
+      }
+      return value;
+    }
+    function same(one, other) {
+      if (Array.isArray(one) && Array.isArray(other)) {
+        return one.length === other.length && one.every(function (value, index) { return same(value, other[index]); });
+      }
+      if (one && other && one.spot && other.spot) { return one.r === other.r && one.f === other.f && one.u === other.u; }
+      if (typeof one === "boolean") { one = one ? 1 : 0; }
+      if (typeof other === "boolean") { other = other ? 1 : 0; }
+      return one === other;
+    }
+    function compare() {
+      var value = sum(), result = true, any = false;
+      for (;;) {
+        var sign = null;
+        if (at < list.length && list[at].kind === "sign" && ["==", "!=", "<", ">", "<=", ">="].indexOf(list[at].value) >= 0) { sign = list[at++].value; }
+        else if (word("in")) { at += 1; sign = "in"; }
+        else if (word("not") && at + 1 < list.length && list[at + 1].kind === "name" && list[at + 1].value === "in") { at += 2; sign = "not in"; }
+        else if (peek("=")) { throw new Problem(line, "To compare two values write two equal signs: =="); }
+        if (!sign) { break; }
+        var other = sum(), answer;
+        if (sign === "==") { answer = same(value, other); }
+        else if (sign === "!=") { answer = !same(value, other); }
+        else if (sign === "in" || sign === "not in") {
+          if (typeof other === "string") {
+            if (typeof value !== "string") { throw new Problem(line, "Only a text can be inside a text."); }
+            answer = other.indexOf(value) >= 0;
+          } else if (Array.isArray(other)) { answer = other.some(function (one) { return same(one, value); }); }
+          else { throw new Problem(line, "in looks into a list or a text, not into " + kind(other) + "."); }
+          if (sign === "not in") { answer = !answer; }
+        } else {
+          if (typeof value === "string" && typeof other === "string") { /* texts compare by the alphabet */ }
+          else { value = numberOf(value, sign); other = numberOf(other, sign); }
+          answer = sign === "<" ? value < other : sign === ">" ? value > other : sign === "<=" ? value <= other : value >= other;
+        }
+        result = result && answer; any = true; value = other;
+      }
+      return any ? result : value;
+    }
+    function not() {
+      if (word("not")) { at += 1; return !truthy(not()); }
+      return compare();
+    }
+    function and() {
+      var value = not();
+      while (word("and")) { at += 1; var other = not(); value = truthy(value) ? other : value; }
+      return value;
+    }
+    function or() {
+      var value = and();
+      while (word("or")) { at += 1; var other = and(); value = truthy(value) ? value : other; }
+      return value;
+    }
+    this.value = function () {
+      var result = or();
+      if (at < list.length) {
+        var left = list[at];
+        throw new Problem(line, left.kind === "sign" && left.value === ":" ? "A colon only stands at the end of a for, while, if, elif or else line."
+          : "I do not understand " + (left.kind === "text" ? "the text \"" + left.value + "\"" : String(left.value)) + " here. Is a sign or a comma missing?");
+      }
+      return result;
+    };
+  }
+
+  /* Turn the typed text into a tree: every line, with the lines indented under it. */
+  function parse(text) {
+    var root = { body: [], inner: 0 }, stack = [root], opened = null;
+    text.split("\n").forEach(function (raw, index) {
+      var line = index + 1, code = raw.replace(/\s+$/, "");
+      var hash = code.search(/#(?=(?:[^"']|"[^"]*"|'[^']*')*$)/);
+      if (hash >= 0) { code = code.slice(0, hash).replace(/\s+$/, ""); }
+      if (!code.trim()) { return; }
+      if (/^\s*(from\s+[\w.]+\s+import\s+[\w, *]+|import\s+[\w., ]+)$/.test(code)) { return; }
+      if (/\t/.test(code)) { throw new Problem(line, "This line has a tab in it. Use spaces to indent."); }
+      var indent = code.length - code.replace(/^ +/, "").length, body = code.trim(), top;
+      if (opened) {
+        if (indent <= opened.indent) { throw new Problem(line, "IndentationError: the line after a colon must be moved in. Put 4 spaces in front of it."); }
+        opened.inner = indent; stack.push(opened); opened = null;
+      } else {
+        while (stack.length > 1 && indent < stack[stack.length - 1].inner) { stack.pop(); }
+        if (indent !== stack[stack.length - 1].inner) {
+          throw new Problem(line, indent > stack[stack.length - 1].inner
+            ? "IndentationError: this line is moved in too far. Only lines under a for, while or if line are moved in."
+            : "IndentationError: the spaces in front of this line do not match the lines above it.");
+        }
+      }
+      top = stack[stack.length - 1];
+      var head = /^(for|while|if|elif|else|def|class|try|with)\b(.*)$/.exec(body), node;
+      if (head) {
+        if (head[1] === "def" || head[1] === "class" || head[1] === "try" || head[1] === "with") {
+          throw new Problem(line, "The playground does not know " + head[1] + " yet. It knows variables, if, for and while.");
+        }
+        if (!/:$/.test(body)) { throw new Problem(line, "SyntaxError: a " + head[1] + " line ends with a colon :"); }
+        var rest = head[2].replace(/:$/, "").trim();
+        node = { kind: head[1], line: line, body: [], indent: indent };
+        if (head[1] === "for") {
+          var loop = /^([A-Za-z_]\w*)\s+in\s+(.+)$/.exec(rest);
+          if (!loop) { throw new Problem(line, "A for line looks like this: for step in range(3):"); }
+          node.name = loop[1]; node.code = tokens(loop[2], line);
+        } else if (head[1] === "else") {
+          if (rest) { throw new Problem(line, "else has no test. Write only else:"); }
+        } else {
+          if (!rest) { throw new Problem(line, "After " + head[1] + " comes a test, like: " + head[1] + " x > 3:"); }
+          node.code = tokens(rest, line);
+        }
+        if (head[1] === "elif" || head[1] === "else") {
+          var before = top.body[top.body.length - 1];
+          if (!before || !(before.kind === "if" || (head[1] === "else" && (before.kind === "for" || before.kind === "while")))) {
+            throw new Problem(line, head[1] + " needs an if above it, at the same distance from the left.");
+          }
+          if (before.kind !== "if") { throw new Problem(line, "The playground only knows else after an if."); }
+          if (before.otherwise) { throw new Problem(line, "Nothing can come after else in the same if."); }
+          if (head[1] === "elif") { before.branches.push(node); } else { before.otherwise = node; }
+        } else {
+          if (head[1] === "if") { node.branches = [node]; }
+          top.body.push(node);
+        }
+        opened = node;
+        return;
+      }
+      if (/:$/.test(body)) { throw new Problem(line, "SyntaxError: only for, while, if, elif and else lines end with a colon."); }
+      if (body === "pass") { return; }
+      if (body === "break" || body === "continue") { top.body.push({ kind: body, line: line }); return; }
+      var assign = /^([A-Za-z_]\w*)\s*(\+|-|\*|\/\/|\/|%)?=(?!=)\s*(.*)$/.exec(body);
+      if (assign) {
+        if (!assign[3]) { throw new Problem(line, "A value is missing after the = sign."); }
+        if (["mc", "True", "False", "None", "for", "if", "in", "and", "or", "not", "while"].indexOf(assign[1]) >= 0) {
+          throw new Problem(line, assign[1] + " is taken. Pick another name for your variable.");
+        }
+        top.body.push({ kind: "set", line: line, name: assign[1], sign: assign[2] || "", code: tokens(assign[3], line) });
+        return;
+      }
+      top.body.push({ kind: "do", line: line, code: tokens(body, line) });
+    });
+    if (opened) { throw new Problem(opened.line, "Nothing is under this line. Add a line below it that is moved in by 4 spaces."); }
+    return root.body;
+  }
+
+  /* The pretend Minecraft: a player and the blocks around it. */
+  function World() {
+    var FORWARD = [[0, 1], [1, 0], [0, -1], [-1, 0]];    // [right, forward] for each way the player can look
+    var world = this;
+    this.blocks = {};                                    // "right,forward,up" -> block name
+    this.ways = {};                                      // the same spot -> where the player looked while placing it
+    this.player = { r: 0, f: 0, way: 0 };
+    this.said = [];
+    this.say = function (text) { if (world.said.length < MAX_SAID) { world.said.push(String(text)); } };
+
+    function whole(value, what, line) {
+      if (typeof value === "boolean") { value = value ? 1 : 0; }
+      if (typeof value !== "number") { throw new Problem(line, what + " needs a number, but it got " + kind(value) + "."); }
+      if (!Number.isInteger(value)) { throw new Problem(line, what + " needs a whole number, not " + value + "."); }
+      return value;
+    }
+    function take(given, order, name, line) {            // values by place or by name
+      var result = {};
+      if (given.list.length > order.length) { throw new Problem(line, "mc." + name + " has too many values in its brackets."); }
+      given.list.forEach(function (value, index) { result[order[index]] = value; });
+      Object.keys(given.named).forEach(function (key) {
+        if (order.indexOf(key) < 0) { throw new Problem(line, "mc." + name + " has nothing called " + key + ". It knows: " + order.join(", ") + "."); }
+        if (key in result) { throw new Problem(line, "mc." + name + " got " + key + " twice."); }
+        result[key] = given.named[key];
+      });
+      return result;
+    }
+    function spotOf(value, name, line) {
+      if (!value || !value.spot) {
+        throw new Problem(line, "mc." + name + " needs a spot first. Make one with mc.position_ahead(2) and put it in the brackets.");
+      }
+      return value;
+    }
+    function put(spot, block, line) {
+      var key = spot.r + "," + spot.f + "," + spot.u;
+      if (block === "air") { delete world.blocks[key]; delete world.ways[key]; return; }
+      if (typeof block !== "string") { throw new Problem(line, "The block is a text in quotes, like block=\"stone\"."); }
+      block = block.replace(/^minecraft:/, "");
+      if (!known(block)) {
+        throw new Problem(line, "The playground has no block called \"" + block + "\". Try stone, oak_planks, bricks, glass, red_wool, oak_door, torch or chest. The whole list is under \"Good to know\".");
+      }
+      if (spot.r === world.player.r && spot.f === world.player.f && (spot.u === 0 || spot.u === 1)) {
+        throw new Problem(line, "Your player stands on that spot. A block cannot go where your player is.");
+      }
+      if (!(key in world.blocks) && Object.keys(world.blocks).length >= MAX_BLOCKS) {
+        throw new Problem(line, "That is more than " + MAX_BLOCKS + " blocks. The playground stops here.");
+      }
+      world.blocks[key] = block;
+      world.ways[key] = world.player.way;
+    }
+    this.command = function (name, given, line) {
+      var player = world.player, values, way;
+      if (name === "position_ahead") {
+        values = take(given, ["forward", "up", "right"], name, line);
+        var ahead = "forward" in values ? whole(values.forward, "mc.position_ahead", line) : 1;
+        var up = "up" in values ? whole(values.up, "up", line) : 0, right = "right" in values ? whole(values.right, "right", line) : 0;
+        way = FORWARD[player.way]; var side = FORWARD[(player.way + 1) % 4];
+        return { spot: true, r: player.r + way[0] * ahead + side[0] * right, f: player.f + way[1] * ahead + side[1] * right, u: up };
+      }
+      if (name === "place_block" || name === "create_block") {
+        values = take(given, ["spot", "block"], name, line);
+        put(spotOf(values.spot, name, line), "block" in values ? values.block : "stone", line);
+        return null;
+      }
+      if (name === "remove_block" || name === "mine_block") {
+        values = take(given, ["spot"], name, line);
+        put(spotOf(values.spot, name, line), "air", line);
+        return null;
+      }
+      if (name === "walk_forward" || name === "walk_back") {
+        values = take(given, ["blocks"], name, line);
+        if (!("blocks" in values)) { throw new Problem(line, "mc." + name + " needs a number: how many blocks?"); }
+        var far = whole(values.blocks, "mc." + name, line) * (name === "walk_back" ? -1 : 1);
+        way = FORWARD[player.way];
+        player.r += way[0] * far; player.f += way[1] * far;
+        return null;
+      }
+      if (name === "turn_left" || name === "turn_right" || name === "turn_around") {
+        values = take(given, name === "turn_around" ? [] : ["degrees"], name, line);
+        var degrees = name === "turn_around" ? 180 : "degrees" in values ? whole(values.degrees, "mc." + name, line) : 90;
+        if (degrees % 90 !== 0) { throw new Problem(line, "In the playground your player can only turn by 90, 180 or 270 degrees."); }
+        player.way = (((player.way + (name === "turn_left" ? -1 : 1) * degrees / 90) % 4) + 4) % 4;
+        return null;
+      }
+      if (name === "chat") { world.say(given.list.map(show).join(" ")); return null; }
+      throw new Problem(line, "The playground does not know mc." + name + ". It knows " + COMMANDS + ".");
+    };
+  }
+
+  /* Run a program. Returns the world, and the problem that stopped it (or null). */
+  function run(text) {
+    var world = new World(), steps = 0, problem = null, inWhile = 0;
+    function tick(line) {
+      steps += 1;
+      if (steps > MAX_STEPS) { throw new Problem(inWhile || line, "This program runs for a very long time. Is there a while loop that never ends?"); }
+    }
+    function value(node, names) { return new Reader(node.code, node.line, world, names).value(); }
+    function block(body, names) {
+      for (var index = 0; index < body.length; index += 1) {
+        var node = body[index];
+        tick(node.line);
+        if (node.kind === "do") { value(node, names); }
+        else if (node.kind === "set") {
+          var result = value(node, names);
+          if (node.sign) {
+            if (!(node.name in names)) { throw new Problem(node.line, "I do not know the name " + node.name + ". Give it a value first, like this: " + node.name + " = 0"); }
+            names["\u0000old"] = names[node.name]; names["\u0000new"] = result;
+            result = new Reader([{ kind: "name", value: "\u0000old" }, { kind: "sign", value: node.sign }, { kind: "name", value: "\u0000new" }], node.line, world, names).value();
+            delete names["\u0000old"]; delete names["\u0000new"];
+          }
+          names[node.name] = result;
+        } else if (node.kind === "if") {
+          var taken = null;
+          for (var branch = 0; branch < node.branches.length && !taken; branch += 1) {
+            if (truthy(value(node.branches[branch], names))) { taken = node.branches[branch]; }
+          }
+          if (!taken) { taken = node.otherwise; }
+          if (taken) { block(taken.body, names); }
+        } else if (node.kind === "for") {
+          var things = value(node, names);
+          if (typeof things === "string") { things = things.split(""); }
+          if (!Array.isArray(things)) { throw new Problem(node.line, "A for loop walks through range( ), a list or a text, not through " + kind(things) + "."); }
+          for (var place = 0; place < things.length; place += 1) {
+            names[node.name] = things[place];
+            tick(node.line);
+            try { block(node.body, names); } catch (jump) {
+              if (!(jump instanceof Jump)) { throw jump; }
+              if (jump.kind === "break") { break; }
+            }
+          }
+        } else if (node.kind === "while") {
+          var outer = inWhile;
+          while (truthy(value(node, names))) {
+            inWhile = node.line;                         // if the program never ends, this is the line to look at
+            tick(node.line);
+            try { block(node.body, names); } catch (jump) {
+              if (!(jump instanceof Jump)) { throw jump; }
+              if (jump.kind === "break") { break; }
+            }
+          }
+          inWhile = outer;
+        } else { throw new Jump(node.kind); }
+      }
+    }
+    try {
+      try { block(parse(text), {}); } catch (jump) {
+        if (!(jump instanceof Jump)) { throw jump; }
+        throw new Problem(0, jump.kind + " only works inside a for or while loop.");
+      }
+    } catch (error) {
+      if (!(error instanceof Problem)) { throw error; }
+      problem = error;
+    }
+    return { blocks: world.blocks, ways: world.ways, player: world.player, said: world.said, problem: problem };
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* The page                                                         */
+  /* ---------------------------------------------------------------- */
+  var STORE = "minecraft-remote-playground-code";
+  var EXAMPLES = [
+    { name: "Wall", code: 'from minecraft_remote.easy import mc\n\nfor row in range(3):\n    for column in range(5):\n        spot = mc.position_ahead(3, up=row, right=column)\n        mc.place_block(spot, block="stone")' },
+    { name: "Stairs", code: 'from minecraft_remote.easy import mc\n\nfor step in range(6):\n    spot = mc.position_ahead(step + 1, up=step)\n    mc.place_block(spot, block="oak_planks")' },
+    { name: "Checkerboard", code: 'from minecraft_remote.easy import mc\n\nfor row in range(6):\n    for column in range(6):\n        spot = mc.position_ahead(row + 2, right=column - 3)\n        if (row + column) % 2 == 0:\n            mc.place_block(spot, block="white_wool")\n        else:\n            mc.place_block(spot, block="black_wool")' },
+    { name: "Pyramid", code: 'from minecraft_remote.easy import mc\n\nsize = 7\nfor level in range(4):\n    for row in range(level, size - level):\n        for column in range(level, size - level):\n            spot = mc.position_ahead(row + 2, up=level, right=column - 3)\n            mc.place_block(spot, block="sand")' },
+    { name: "House", code: 'from minecraft_remote.easy import mc\n\n# four walls, 3 blocks high\nfor height in range(3):\n    for side in range(5):\n        for wall in [0, 4]:\n            spot = mc.position_ahead(2 + wall, up=height, right=side - 2)\n            mc.place_block(spot, block="bricks")\n            spot = mc.position_ahead(2 + side, up=height, right=wall - 2)\n            mc.place_block(spot, block="bricks")\n\n# the door, with a torch on each side\nmc.remove_block(mc.position_ahead(2, up=1))\nmc.place_block(mc.position_ahead(2), block="oak_door")\nmc.place_block(mc.position_ahead(1, right=-1), block="torch")\nmc.place_block(mc.position_ahead(1, right=1), block="torch")\n\n# the roof\nfor row in range(5):\n    for column in range(5):\n        spot = mc.position_ahead(2 + row, up=3, right=column - 2)\n        mc.place_block(spot, block="oak_planks")' },
+    { name: "Walk and build", code: 'from minecraft_remote.easy import mc\n\ncolours = ["red_wool", "yellow_wool", "lime_wool", "blue_wool"]\nfor side in range(4):\n    for step in range(4):\n        mc.place_block(mc.position_ahead(1, right=-1), block=colours[side])\n        mc.walk_forward(1)\n    mc.turn_right()' }
+  ];
+
+  /* For the tests, which run this file without a page. */
+  if (typeof module !== "undefined" && module.exports) { module.exports = { run: run, BLOCKS: BLOCKS, SHAPES: SHAPES, EXAMPLES: EXAMPLES }; }
+  if (typeof document === "undefined") { return; }
+
+  function element(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined) { node.textContent = text; }
+    return node;
+  }
+  function shade(colour, factor) {                       // a darker shade for the sides of a cube
+    var hex = /^#(..)(..)(..)$/.exec(colour);
+    if (!hex) { return colour.replace(/rgba\((\d+),(\d+),(\d+)/, function (all, r, g, b) { return "rgba(" + Math.round(r * factor) + "," + Math.round(g * factor) + "," + Math.round(b * factor); }); }
+    return "rgb(" + [1, 2, 3].map(function (index) { return Math.round(parseInt(hex[index], 16) * factor); }).join(",") + ")";
+  }
+
+  function start(root) {
+    if (root.dataset.ready) { return; }
+    root.dataset.ready = "yes";
+    root.textContent = "";
+    root.classList.add("cp", "pg");
+    var left = element("div", "pg-left"), right = element("div", "pg-right");
+    var editor = element("div", "cp-editor pg-editor"), gutter = element("div", "cp-gutter"), area = element("textarea", "cp-area");
+    var examples = element("div", "pg-examples"), message = element("p", "bp-message pg-message");
+    var scene = element("div", "pg-scene"), said = element("pre", "pg-said"), head = element("div", "bp-picture-head");
+    var result = null, yaw = 0, tilt = 0, timer = null;
+
+    area.spellcheck = false;
+    area.setAttribute("aria-label", "Your program");
+    area.setAttribute("autocapitalize", "off"); area.setAttribute("autocomplete", "off"); area.setAttribute("autocorrect", "off");
+    message.setAttribute("role", "status");
+    var saved = null;
+    try { saved = window.localStorage.getItem(STORE); } catch (error) { saved = null; }
+    area.value = typeof saved === "string" && saved.trim() ? saved : EXAMPLES[0].code;
+
+    examples.appendChild(element("span", "pg-examples-name", "Examples:"));
+    EXAMPLES.forEach(function (example) {
+      var node = element("button", "cp-insert", example.name);
+      node.type = "button";
+      node.title = "Load this example. It replaces your program.";
+      node.addEventListener("click", function () { area.value = example.code; yaw = 0; tilt = 0; changed();
+        area.focus(); area.setSelectionRange(0, 0); area.scrollTop = 0; area.scrollLeft = 0;
+      });
+      examples.appendChild(node);
+    });
+    var reset = element("button", "bp-turn", "↺ Reset view");
+    reset.type = "button";
+    reset.addEventListener("click", function () { yaw = 0; tilt = 0; draw(); });
+    head.appendChild(element("span", "", "What your program builds"));
+    head.appendChild(reset);
+
+    editor.appendChild(gutter); editor.appendChild(area);
+    left.appendChild(editor); left.appendChild(examples); left.appendChild(message);
+    right.appendChild(head); right.appendChild(scene);
+    right.appendChild(element("p", "bp-picture-note", "The figure is your player. The arrow shows where it looks. Drag the picture to look around."));
+    right.appendChild(said);
+    root.appendChild(left); root.appendChild(right);
+
+    function drawGutter() {
+      var lines = area.value.split("\n").length, bad = result && result.problem ? result.problem.line : 0;
+      gutter.textContent = "";
+      for (var line = 1; line <= lines; line += 1) {
+        gutter.appendChild(element("span", line === bad ? "pg-gutter--bad" : "", String(line)));
+      }
+      gutter.scrollTop = area.scrollTop;
+    }
+    area.addEventListener("scroll", function () { gutter.scrollTop = area.scrollTop; });
+
+    /* The 3D picture: every block as a cube. Drag turns it around its middle. */
+    function draw() {
+      var HW = 20, HH = 10 + 4.5 * tilt, CH = 21 - 3.5 * tilt;
+      var player = result.player, keys = Object.keys(result.blocks);
+      var spots = keys.map(function (key) { var n = key.split(",").map(Number); return { r: n[0], f: n[1], u: n[2], block: result.blocks[key], way: result.ways[key] || 0 }; });
+      // The ground shown: a field around the player, grown to hold every block.
+      var r0 = Math.min(-3, player.r - 1), r1 = Math.max(4, player.r + 2), f0 = Math.min(-1, player.f - 1), f1 = Math.max(7, player.f + 2), top = 2, low = 0;
+      spots.forEach(function (spot) {
+        r0 = Math.min(r0, spot.r); r1 = Math.max(r1, spot.r + 1); f0 = Math.min(f0, spot.f); f1 = Math.max(f1, spot.f + 1);
+        top = Math.max(top, spot.u + (/_door$/.test(spot.block) ? 2 : 1)); low = Math.min(low, spot.u);
+      });
+      var mr = (r0 + r1) / 2, mf = (f0 + f1) / 2;
+      function spin(r, f) {
+        var dr = r - mr, df = f - mf;
+        return [dr * Math.cos(yaw) - df * Math.sin(yaw), dr * Math.sin(yaw) + df * Math.cos(yaw)];
+      }
+      function at(p, u) { return [(p[0] - p[1]) * HW, -(p[0] + p[1]) * HH - u * CH]; }
+      function join(points) { return points.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "); }
+      function shape(points, fill, stroke, extra) { return '<polygon points="' + join(points) + '" fill="' + fill + '" stroke="' + stroke + '" ' + (extra || "") + "/>"; }
+      function box(r, f, u, wide, deep, tall, colours, stroke) {
+        var corners = [spin(r, f), spin(r + wide, f), spin(r + wide, f + deep), spin(r, f + deep)];
+        var middle = spin(r + wide / 2, f + deep / 2), far = middle[0] + middle[1], u1 = u + tall, svg = "";
+        corners.forEach(function (one, index) {
+          var two = corners[(index + 1) % 4];
+          if ((one[0] + one[1] + two[0] + two[1]) / 2 >= far - 0.0001) { return; }
+          var onLeft = (one[0] - one[1] + two[0] - two[1]) / 2 < middle[0] - middle[1];
+          svg += shape([at(one, u), at(two, u), at(two, u1), at(one, u1)], colours[onLeft ? 1 : 2], stroke, 'stroke-width="0.8" stroke-linejoin="round"');
+        });
+        svg += shape(corners.map(function (corner) { return at(corner, u1); }), colours[0], stroke, 'stroke-width="0.8" stroke-linejoin="round"');
+        return { near: Math.floor(u + 0.0001) * 1000 - far * 10 + u * 0.01, svg: svg };
+      }
+      var ground = [spin(r0, f0), spin(r1, f0), spin(r1, f1), spin(r0, f1)].map(function (p) { return at(p, 0); });
+      var svg = shape(ground, "rgba(102,187,106,.22)", "rgba(102,187,106,.9)"), lines = "", r, f;
+      for (r = r0 + 1; r < r1; r += 1) { lines += '<polyline points="' + join([at(spin(r, f0), 0), at(spin(r, f1), 0)]) + '"/>'; }
+      for (f = f0 + 1; f < f1; f += 1) { lines += '<polyline points="' + join([at(spin(r0, f), 0), at(spin(r1, f), 0)]) + '"/>'; }
+      svg += '<g fill="none" stroke="rgba(128,128,128,.4)" stroke-width="0.6">' + lines + "</g>";
+      // The arrow on the ground: where the player looks.
+      var way = [[0, 1], [1, 0], [0, -1], [-1, 0]][player.way], side = [way[1], -way[0]], px = player.r + 0.5, pf = player.f + 0.5;
+      function ahead(far, across) { return at(spin(px + way[0] * far + side[0] * across, pf + way[1] * far + side[1] * across), 0); }
+      svg += '<polyline points="' + join([ahead(0.4, 0), ahead(1.25, 0)]) + '" fill="none" stroke="#29b6f6" stroke-width="2.2"/>' +
+             shape([ahead(1.55, 0), ahead(1.15, -0.25), ahead(1.15, 0.25)], "#29b6f6", "#29b6f6");
+      var edge = "rgba(0,0,0,.55)";
+      var items = [
+        box(player.r + 0.31, player.f + 0.31, 0, 0.38, 0.38, 0.8, ["#3949ab", "#1a237e", "#283593"], edge),
+        box(player.r + 0.25, player.f + 0.25, 0.8, 0.5, 0.5, 0.2, ["#42a5f5", "#0d47a1", "#1565c0"], edge),
+        box(player.r + 0.25, player.f + 0.25, 1, 0.5, 0.5, 0.45, ["#42a5f5", "#0d47a1", "#1565c0"], edge),
+        box(player.r + 0.27, player.f + 0.27, 1.45, 0.46, 0.46, 0.5, ["#5d4037", "#d09a6a", "#f2c9a0"], edge)
+      ];
+      spots.forEach(function (spot) {
+        var parts = SHAPES[spot.block] || [[0, 0, 0, 1, 1, 1, BLOCKS[spot.block]]];
+        parts.forEach(function (part) {
+          // Turn the part the way the player looked: a door stands across the player's path.
+          var pr = part[0], pf = part[1], wide = part[3], deep = part[4];
+          for (var turns = 0; turns < spot.way; turns += 1) { var old = pr; pr = pf; pf = 1 - old - wide; old = wide; wide = deep; deep = old; }
+          items.push(box(spot.r + pr, spot.f + pf, spot.u + part[2], wide, deep, part[5], [part[6], shade(part[6], 0.62), shade(part[6], 0.8)], "rgba(0,0,0,.45)"));
+        });
+      });
+      items.sort(function (one, other) { return one.near - other.near; });
+      svg += items.map(function (item) { return item.svg; }).join("");
+      // One frame for every angle, so the picture does not jump while it turns.
+      var reach = Math.sqrt(Math.pow(r1 - mr, 2) + Math.pow(f1 - mf, 2)) * Math.SQRT2;
+      var x0 = -reach * HW, x1 = reach * HW, y0 = -reach * 14.5 - top * 24.5, y1 = reach * 14.5 - Math.min(low, 0) * 24.5, pad = 4;
+      scene.innerHTML = '<svg viewBox="' + [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad].map(function (n) { return n.toFixed(1); }).join(" ") +
+        '" role="img" aria-label="3D picture of the ' + keys.length + ' blocks your program places">' + svg + "</svg>";
+    }
+
+    function update() {
+      result = run(area.value);
+      var count = Object.keys(result.blocks).length;
+      if (result.problem) {
+        message.textContent = (result.problem.line ? "Line " + result.problem.line + ": " : "") + result.problem.text;
+        message.className = "bp-message pg-message bp-message--try";
+      } else {
+        message.textContent = count === 1 ? "Your program places 1 block." : "Your program places " + count + " blocks.";
+        message.className = "bp-message pg-message bp-message--good";
+      }
+      said.textContent = result.said.join("\n");
+      said.hidden = !result.said.length;
+      drawGutter();
+      draw();
+    }
+    function changed() {
+      try { window.localStorage.setItem(STORE, area.value); } catch (error) { /* private mode: nothing is kept */ }
+      drawGutter();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(update, 120);
+    }
+    area.addEventListener("input", changed);
+    /* Tab moves a line in, Enter keeps the spaces of the line above (and adds 4 after a colon). */
+    area.addEventListener("keydown", function (event) {
+      var from = area.selectionStart, to = area.selectionEnd, text = area.value, insert = null;
+      if (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) { insert = "    "; }
+      else if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+        var lineStart = text.lastIndexOf("\n", from - 1) + 1, before = text.slice(lineStart, from);
+        insert = "\n" + /^ */.exec(before)[0] + (/:\s*$/.test(before) ? "    " : "");
+      } else if (event.key === "Backspace" && from === to && /(^|\n) *    $/.test(text.slice(0, from))) {
+        event.preventDefault();
+        area.value = text.slice(0, from - 4) + text.slice(to);
+        area.selectionStart = area.selectionEnd = from - 4;
+        changed();
+        return;
+      }
+      if (insert === null) { return; }
+      event.preventDefault();
+      area.value = text.slice(0, from) + insert + text.slice(to);
+      area.selectionStart = area.selectionEnd = from + insert.length;
+      changed();
+    });
+
+    /* Drag the picture: left and right turn it, up and down lean it. */
+    var grab = null;
+    scene.addEventListener("pointerdown", function (event) {
+      grab = { x: event.clientX, y: event.clientY, yaw: yaw, tilt: tilt };
+      scene.setPointerCapture(event.pointerId);
+      scene.classList.add("pg-scene--grabbed");
+    });
+    scene.addEventListener("pointermove", function (event) {
+      if (!grab) { return; }
+      yaw = grab.yaw + (event.clientX - grab.x) * 0.012;
+      tilt = Math.max(-1, Math.min(1, grab.tilt + (event.clientY - grab.y) * 0.012));
+      draw();
+    });
+    function release() { grab = null; scene.classList.remove("pg-scene--grabbed"); }
+    scene.addEventListener("pointerup", release);
+    scene.addEventListener("pointercancel", release);
+
+    update();
+  }
+
+  function startAll() {
+    var root = document.getElementById("pg-playground");
+    if (root) { start(root); }
+  }
+  if (window.document$ && window.document$.subscribe) { window.document$.subscribe(startAll); }
+  else if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", startAll); }
+  else { startAll(); }
+}());

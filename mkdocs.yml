@@ -142,6 +142,7 @@ extra_javascript:
   - assets/js/block-practice.js
   - assets/practice/code-exercises.js
   - assets/js/code-practice.js
+  - assets/js/playground.js
   - assets/js/practice-switch.js
   - assets/quiz/questions.js
   - assets/js/python-quiz.js
