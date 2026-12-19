@@ -112,6 +112,7 @@
         number: index + 1,
         solved: function () {
           done[exercise.id] = true; save(store, done); drawTabs();
+          if (typeof window.MinecraftRemoteParty === "function") { window.MinecraftRemoteParty(exercise.title); }
           // The task is finished: "Next" becomes the yellow button, so it is clear where to go.
           var next = body.querySelector(".bp-next");
           if (next) {

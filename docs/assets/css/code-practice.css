@@ -378,3 +378,45 @@ button.bp-line {
 .cp-example-result { font-family: var(--md-code-font-family); font-weight: 700; color: #a5d6a7; }
 .cp-example-why { font-size: 0.68rem; opacity: 0.8; }
 .cp-explain-test { align-items: center; }
+/* The party for a solved exercise (party.js). It lies over the whole window. */
+.mr-party { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 50; }
+.mr-piece { position: absolute; opacity: 0; animation: mr-fly 2s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
+.mr-piece--paper { width: 0.55rem; height: 0.9rem; border-radius: 2px; }
+.mr-piece--square { width: 0.7rem; height: 0.7rem; border: 2px solid rgba(0, 0, 0, 0.45); }
+.mr-piece--dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+.mr-piece--star { font-size: 1.1rem; line-height: 1; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5); }
+@keyframes mr-fly {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translate(var(--mr-dx, 0), var(--mr-dy, 40vh)) rotate(var(--mr-spin, 720deg)); opacity: 0; }
+}
+.mr-banner {
+  position: absolute; left: 50%; top: 40%; padding: 0.8rem 1.8rem; text-align: center; white-space: nowrap;
+  color: #fff; border: 4px solid #1b1b1b; border-radius: 6px; box-shadow: 0 6px 0 #111, 0 0 0 4px #f2c230;
+  font-family: var(--md-code-font-family, monospace); transform: translate(-50%, -50%); animation: mr-pop 3.2s ease-out forwards;
+}
+.mr-banner--drop { animation-name: mr-drop; }
+.mr-banner--spin { animation-name: mr-spin; }
+.mr-banner strong { display: block; font-size: 2.2rem; letter-spacing: 0.12em; color: #ffe082; text-shadow: 3px 3px 0 #1b1b1b; }
+.mr-banner span { font-size: 0.8rem; }
+@keyframes mr-pop {
+  0% { transform: translate(-50%, -50%) scale(0.2) rotate(-8deg); opacity: 0; }
+  12% { transform: translate(-50%, -50%) scale(1.15) rotate(3deg); opacity: 1; }
+  20%, 80% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: translate(-50%, -70%) scale(0.9); opacity: 0; }
+}
+@keyframes mr-drop {
+  0% { transform: translate(-50%, -600%); opacity: 0; }
+  12% { transform: translate(-50%, -40%); opacity: 1; }
+  17% { transform: translate(-50%, -62%); }
+  22%, 80% { transform: translate(-50%, -50%); opacity: 1; }
+  100% { transform: translate(-50%, 300%); opacity: 0; }
+}
+@keyframes mr-spin {
+  0% { transform: translate(-50%, -50%) scale(0) rotate(-360deg); opacity: 0; }
+  18% { transform: translate(-50%, -50%) scale(1.1) rotate(0deg); opacity: 1; }
+  24%, 80% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .mr-piece { display: none; } .mr-banner { animation-name: mr-still; } }
+@keyframes mr-still { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }

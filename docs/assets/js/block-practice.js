@@ -477,6 +477,7 @@
         done[exercise.id] = true;
         saveDone(done);
         drawTabs();
+        if (typeof window.MinecraftRemoteParty === "function") { window.MinecraftRemoteParty(exercise.title); }
         // The task is finished: "Next" becomes the yellow button, so it is clear where to go.
         checkButton.classList.remove("md-button--primary");
         nextButton.classList.add("md-button--primary");

@@ -914,7 +914,7 @@
     plain("Start again", "", function () { area.value = starter(CHALLENGES[mode]); changed(); area.focus(); });
     var nextButton = plain("→ Next challenge", "bp-next", function () { choose((mode + 1) % CHALLENGES.length); });
     function choose(index) {
-      mode = index;
+      mode = index; quiet = true; celebrated = false;
       write(STORE + "-mode", index < 0 ? "" : CHALLENGES[index].id);
       var challenge = index < 0 ? null : CHALLENGES[index], saved = read(codeKey());
       goal = challenge ? run(challenge.solution) : null;
@@ -1118,6 +1118,12 @@
         if (typeof window.MinecraftRemoteIndentFail === "function") { window.MinecraftRemoteIndentFail(); }
       }, 700);
     }
+    /* The party for a solved challenge (party.js). Only when the last
+       block falls into place while typing, not when an old solution is opened again. */
+    var celebrated = false, quiet = true;
+    function celebrate() {
+      if (typeof window.MinecraftRemoteParty === "function") { window.MinecraftRemoteParty(CHALLENGES[mode].title); }
+    }
     function update() {
       result = run(area.value);
       alarm(Boolean(result.problem && result.problem.indent));
@@ -1133,7 +1139,10 @@
           message.className = "bp-message pg-message bp-message--good";
           if (!done[CHALLENGES[mode].id]) { done[CHALLENGES[mode].id] = true; write(STORE + "-done", JSON.stringify(done)); drawTabs(); }
           nextButton.classList.add("md-button--primary");
+          if (!celebrated && !quiet) { celebrate(); }
+          celebrated = true;
         } else {
+          celebrated = false;
           message.textContent = right + " of " + total + " blocks are right." +
             (extra ? " " + extra + (extra === 1 ? " block does" : " blocks do") + " not belong. " + (showGoal ? (extra === 1 ? "It has" : "They have") + " a red edge." : "") : "");
           message.className = "bp-message pg-message";
@@ -1149,7 +1158,7 @@
       draw();
     }
     function changed() {
-      typed = true;
+      typed = true; quiet = false;
       write(codeKey(), area.value);
       drawGutter();
       window.clearTimeout(timer);
