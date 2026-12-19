@@ -362,7 +362,7 @@
   /* ---------------------------------------------------------------- */
   var MOVES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
-  function Problem(line, text) { this.line = line; this.text = text; }
+  function Problem(line, text, indent) { this.line = line; this.text = text; this.indent = Boolean(indent); }
 
   /* A number written in the program: digits, loop variables, + - * and brackets. */
   function evaluate(text, names, line) {
@@ -417,14 +417,14 @@
       var indent = code.length - code.replace(/^ +/, "").length, body = code.trim();
       var top = stack[stack.length - 1];
       if (opened) {
-        if (indent <= opened.indent) { throw new Problem(line, "The line after a for line must be indented: put 4 spaces in front of it."); }
+        if (indent <= opened.indent) { throw new Problem(line, "The line after a for line must be indented: put 4 spaces in front of it.", true); }
         opened.inner = indent; stack.push(opened); top = opened; opened = null;
       } else {
         while (stack.length > 1 && indent < stack[stack.length - 1].inner) { stack.pop(); }
         top = stack[stack.length - 1];
         var expected = stack.length > 1 ? top.inner : 0;
-        if (indent > expected) { throw new Problem(line, "This line is indented too far. Only the lines under a for line are indented."); }
-        if (indent < expected) { throw new Problem(line, "The spaces in front of this line do not match the lines above it."); }
+        if (indent > expected) { throw new Problem(line, "This line is indented too far. Only the lines under a for line are indented.", true); }
+        if (indent < expected) { throw new Problem(line, "The spaces in front of this line do not match the lines above it.", true); }
       }
       count += 1;
       var loop = /^for\s+([A-Za-z_]\w*)\s+in\s+range\s*\((.*)\)\s*(:?)$/.exec(body);
@@ -559,6 +559,7 @@
       try { tree = parse(area.value); list = actions(tree); } catch (problem) {
         if (!(problem instanceof Problem)) { throw problem; }
         activeLine = problem.line;
+        if (problem.indent && typeof window.MinecraftRemoteIndentFail === "function") { window.MinecraftRemoteIndentFail(); }
         say(message, "Line " + problem.line + ": " + problem.text, "try");
         drawMap(); drawGutter();
         return;

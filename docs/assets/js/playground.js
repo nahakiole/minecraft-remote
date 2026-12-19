@@ -8,7 +8,7 @@
   /* ---------------------------------------------------------------- */
   /* A small Python                                                   */
   /* ---------------------------------------------------------------- */
-  function Problem(line, text) { this.line = line; this.text = text; }
+  function Problem(line, text, indent) { this.line = line; this.text = text; this.indent = Boolean(indent); }
   function Jump(kind) { this.kind = kind; }             // break and continue
 
   var MAX_STEPS = 20000, MAX_BLOCKS = 4000, MAX_SAID = 40;
@@ -378,14 +378,14 @@
       if (/\t/.test(code)) { throw new Problem(line, "This line has a tab in it. Use spaces to indent."); }
       var indent = code.length - code.replace(/^ +/, "").length, body = code.trim(), top;
       if (opened) {
-        if (indent <= opened.indent) { throw new Problem(line, "IndentationError: the line after a colon must be moved in. Put 4 spaces in front of it."); }
+        if (indent <= opened.indent) { throw new Problem(line, "IndentationError: the line after a colon must be moved in. Put 4 spaces in front of it.", true); }
         opened.inner = indent; stack.push(opened); opened = null;
       } else {
         while (stack.length > 1 && indent < stack[stack.length - 1].inner) { stack.pop(); }
         if (indent !== stack[stack.length - 1].inner) {
           throw new Problem(line, indent > stack[stack.length - 1].inner
             ? "IndentationError: this line is moved in too far. Only lines under a for, while or if line are moved in."
-            : "IndentationError: the spaces in front of this line do not match the lines above it.");
+            : "IndentationError: the spaces in front of this line do not match the lines above it.", true);
         }
       }
       top = stack[stack.length - 1];
@@ -1090,8 +1090,21 @@
       if (target) { paint({ node: goalScene, blocks: goal.blocks, ways: goal.ways, player: goal.player, goal: true }); }
     }
 
+    /* The indentation alarm. It waits a moment, so it stays quiet while a line is still
+       being typed, and it sounds once for each mistake, not on every key. */
+    var alarmTimer = null, alarmed = false, typed = false;   // typed: quiet until the first key
+    function alarm(wrong) {
+      window.clearTimeout(alarmTimer);
+      if (!wrong) { alarmed = false; return; }
+      if (alarmed || !typed) { return; }
+      alarmTimer = window.setTimeout(function () {
+        alarmed = true;
+        if (typeof window.MinecraftRemoteIndentFail === "function") { window.MinecraftRemoteIndentFail(); }
+      }, 700);
+    }
     function update() {
       result = run(area.value);
+      alarm(Boolean(result.problem && result.problem.indent));
       var count = Object.keys(result.blocks).length;
       if (result.problem) {
         message.textContent = (result.problem.line ? "Line " + result.problem.line + ": " : "") + result.problem.text;
@@ -1120,6 +1133,7 @@
       draw();
     }
     function changed() {
+      typed = true;
       write(codeKey(), area.value);
       drawGutter();
       window.clearTimeout(timer);
