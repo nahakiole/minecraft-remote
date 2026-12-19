@@ -1140,12 +1140,16 @@
       timer = window.setTimeout(update, 120);
     }
     area.addEventListener("input", changed);
-    /* Tab moves a line in, Enter keeps the spaces of the line above (and adds 4 after a colon). */
+    /* Tab moves lines in and Shift + Tab back out, Enter keeps the spaces of the line above (and adds 4 after a colon). */
     var warned = null;                                   // the line the colon alarm last rang for
     area.addEventListener("keydown", function (event) {
       var from = area.selectionStart, to = area.selectionEnd, text = area.value, insert = null;
-      if (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) { insert = "    "; }
-      else if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+      if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        window.MinecraftRemoteEditor.tab(area, event.shiftKey);
+        return;
+      }
+      if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
         var lineStart = text.lastIndexOf("\n", from - 1) + 1, before = text.slice(lineStart, from);
         insert = "\n" + /^ */.exec(before)[0] + (/:\s*$/.test(before) ? "    " : "");
         // The colon alarm: Enter at the end of a for, while, if, elif or else line with no colon.
@@ -1156,16 +1160,12 @@
         } else if (/:$/.test(bare)) { warned = null; }      // fixed: the same slip rings again next time
       } else if (event.key === "Backspace" && from === to && /(^|\n) *    $/.test(text.slice(0, from))) {
         event.preventDefault();
-        area.value = text.slice(0, from - 4) + text.slice(to);
-        area.selectionStart = area.selectionEnd = from - 4;
-        changed();
+        window.MinecraftRemoteEditor.put(area, from - 4, to, "");
         return;
       }
       if (insert === null) { return; }
       event.preventDefault();
-      area.value = text.slice(0, from) + insert + text.slice(to);
-      area.selectionStart = area.selectionEnd = from + insert.length;
-      changed();
+      window.MinecraftRemoteEditor.put(area, from, to, insert);
     });
 
     /* Drag the picture: left and right turn it, up and down lean it. */

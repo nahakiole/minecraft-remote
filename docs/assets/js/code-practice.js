@@ -610,9 +610,8 @@
       var lines = value.split("\n"), lastLine = lines[lines.length - 1] || "";
       var indent = /^ */.exec(lastLine)[0];
       if (/:$/.test(lastLine)) { indent += "    "; }
-      area.value = value + "\n" + (lastLine.indexOf("import mc") !== -1 ? "\n" : "") + indent + text + "\n";
-      drawGutter();
-      area.focus();
+      window.MinecraftRemoteEditor.put(area, value.length, area.value.length,
+        "\n" + (lastLine.indexOf("import mc") !== -1 ? "\n" : "") + indent + text + "\n");
     }
 
     [["mc.walk_forward(1)", "walk"], ["mc.walk_forward(2)", "2"], ["mc.walk_forward(3)", "3"], ["mc.walk_forward(4)", "4"], ["mc.walk_forward(5)", "5"],
@@ -627,19 +626,21 @@
         inserts.appendChild(add);
       });
     area.addEventListener("input", function () { activeLine = 0; drawGutter(); });
-    /* Tab indents by 4 spaces. Enter keeps the indentation, and adds 4 spaces after a colon. */
+    /* Tab indents by 4 spaces and Shift + Tab takes them away. Enter keeps the indentation, and adds 4 spaces after a colon. */
     area.addEventListener("keydown", function (event) {
       var start = area.selectionStart, value = area.value, add = null;
-      if (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) { add = "    "; }
+      if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        window.MinecraftRemoteEditor.tab(area, event.shiftKey);
+        return;
+      }
       if (event.key === "Enter") {
         var lineStart = value.lastIndexOf("\n", start - 1) + 1, before = value.slice(lineStart, start);
         add = "\n" + /^ */.exec(before)[0] + (/:\s*$/.test(before) ? "    " : "");
       }
       if (add === null) { return; }
       event.preventDefault();
-      area.value = value.slice(0, start) + add + value.slice(area.selectionEnd);
-      area.selectionStart = area.selectionEnd = start + add.length;
-      drawGutter();
+      window.MinecraftRemoteEditor.put(area, start, area.selectionEnd, add);
     });
 
     button(buttons, "play", "Run my program", "md-button--primary", runProgram);

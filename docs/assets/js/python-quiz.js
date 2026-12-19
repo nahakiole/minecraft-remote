@@ -579,13 +579,12 @@ if (game.missed[question.id]) {
 
       function insert(text) {
         var start = box.selectionStart, end = box.selectionEnd;
-        box.value = box.value.slice(0, start) + text + box.value.slice(end);
-        box.selectionStart = box.selectionEnd = start + text.length;
+        window.MinecraftRemoteEditor.put(box, start, end, text);
       }
 
       box.addEventListener("keydown", function (event) {
         if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); checkCode(); }
-        else if (event.key === "Tab" && !event.shiftKey) { event.preventDefault(); insert("    "); }
+        else if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); window.MinecraftRemoteEditor.tab(box, event.shiftKey); }
         else if (event.key === "Enter") {
           // Keep the indentation, and move in after a line that ends with a colon.
           event.preventDefault();
