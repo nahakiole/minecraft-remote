@@ -534,3 +534,5 @@ body:has(.pp-panel) .md-main__inner.md-grid { max-width: none; }
 .md-typeset .mr-code code { padding: 0.05rem 0.4rem; border-radius: 0; background: transparent; box-shadow: none; color: #f1f1f1; font-family: var(--md-code-font-family, monospace); font-size: 0.85em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .md-typeset .mr-copy { flex: none; padding: 0 0.4rem; border: 0; border-left: 1px solid #3a3a46; background: #2a2a34; color: #ffe082; font-size: 0.85em; line-height: 1; cursor: pointer; }
 .md-typeset .mr-copy:hover, .md-typeset .mr-copy:focus-visible { background: #ffe082; color: #1b1b1b; }
+/* A message that is scrolled onto the screen keeps a little room around it. */
+.bp-message, .pg-step-info { scroll-margin: 7rem 0 1.2rem; }

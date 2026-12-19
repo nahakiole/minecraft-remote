@@ -1126,6 +1126,7 @@
         ? "The program stops here: " + (result.problem.line ? "line " + result.problem.line + ": " : "") + result.problem.text
         : !stepLine ? "The program is finished." : (stepWhy ? stepWhy + " " : "") + "Line " + stepLine + " runs next.");
       stepInfo.className = "pg-step-info" + (result.problem ? " pg-step-info--bad" : stepWhy ? " pg-step-info--stop" : "");
+      if (result.problem) { window.MinecraftRemoteEditor.reveal(stepInfo); }
     }
     function pause() { if (playing) { window.clearInterval(playing); playing = null; } stepPlay.textContent = "▶▶ Play"; }
     function written(value) { return typeof value === "string" ? JSON.stringify(value) : show(value); }
@@ -1315,6 +1316,7 @@
       if (result.problem) {
         message.textContent = (result.problem.line ? "Line " + result.problem.line + ": " : "") + result.problem.text;
         message.className = "bp-message pg-message bp-message--try";
+        if (typed) { window.MinecraftRemoteEditor.reveal(message); }   // not when the page just opened
       } else if (target) {
         var total = Object.keys(target).length, right = 0, extra = 0;
         Object.keys(result.blocks).forEach(function (key) { if (target[key] === result.blocks[key]) { right += 1; } else { extra += 1; } });

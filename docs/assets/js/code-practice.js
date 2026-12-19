@@ -68,6 +68,7 @@
     node.className = "bp-message";
     if (kind === "try") { void node.offsetWidth; }       // so the red box shakes again for every new mistake
     node.className = "bp-message" + (kind ? " bp-message--" + kind : "");
+    if (kind === "try" && text) { window.MinecraftRemoteEditor.reveal(node); }
   }
 
   /* The row of numbered exercises, and the room below it for one exercise. */

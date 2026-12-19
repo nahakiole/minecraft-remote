@@ -225,5 +225,16 @@
     });
   }
 
-  window.MinecraftRemoteEditor = { put: put, tab: tab, flag: flag, colour: colour, paint: paint, rich: rich };
+  /* Bring a message onto the screen when it is below (or above) what you can see. */
+  function reveal(node) {
+    if (!node || !node.getBoundingClientRect) { return; }
+    var box = node.getBoundingClientRect();
+    if (!box.height) { return; }
+    if (box.bottom > window.innerHeight - 8 || box.top < 0) {
+      var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      node.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+    }
+  }
+
+  window.MinecraftRemoteEditor = { reveal: reveal, put: put, tab: tab, flag: flag, colour: colour, paint: paint, rich: rich };
 })();
