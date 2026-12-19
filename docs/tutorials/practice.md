@@ -107,8 +107,8 @@ for row in range(3):
         mc.place_block(spot, block="stone")
 ```
 
-`place_block` only reaches about 4 blocks and needs something to build on. For
-the bigger pictures, swap the two lines inside the loop for
+`place_block` needs something to build on, and your player walks closer when a
+spot is out of reach. For the bigger pictures, swap the two lines inside the loop for
 `mc.create_block(spot, block="stone")`, which works like creative mode. See
 [Build: by hand and like in creative mode](../guides/building.md).
 

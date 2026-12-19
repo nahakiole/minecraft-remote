@@ -77,8 +77,8 @@ row sits on the ground, and every block above sits on the row below.
 
     One block ahead is right next to you, and the end of a long wall could
     cut into the spot where you stand. Two blocks ahead leaves a gap, so the
-    wall never touches you. Your reach is about four blocks, so keep `WIDTH`
-    at 5 or less unless you walk between parts of the wall.
+    wall never touches you. Your reach is about four blocks. For a wider
+    wall your player walks closer to the far end on its own.
 
 ## Try changing it
 
@@ -103,15 +103,16 @@ last line says why.
 
 1. **"There is already a block at ...":** the space in front of you is not
    empty. Turn to face an open area, or break the old wall.
-2. **"is too far away":** the end of the wall is out of reach. Make `WIDTH`
-   smaller.
+2. **"is too far away":** the wall is too high, or something blocks the way
+   to its far end. Make `HEIGHT` smaller or build on open ground.
 3. **"would float":** the ground under the wall is lower in one spot, so a
    bottom block has nothing to sit on. Build on flat ground.
 4. **The wall is in a different place than you expected:**
    `position_ahead` uses the direction you face most: north, east, south, or
    west. If you look diagonally, it picks the closest one. Face straight ahead
-   before you run the program. After each block the player turns back to the
-   way it faced, so the wall stays in one line.
+   before you run the program. Placing a block may turn your player or walk
+   it closer. That does not matter: the wall is counted from where you stood
+   when the program started, so it stays in one line.
 
 ## Next
 

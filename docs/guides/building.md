@@ -37,7 +37,9 @@ mc.chat(f"I placed {placed} blocks")
 
 Rules for building by hand:
 
-- The spot must be within reach, about 4 blocks.
+- Your reach is about 4 blocks. When the spot is further away, your player
+  walks closer first. `position_ahead` still counts from where you started,
+  until you walk or turn yourself.
 - A new block must touch a block that is already there.
 - In [survival mode](../glossary.md#survival-mode) each block is taken from
   your inventory.

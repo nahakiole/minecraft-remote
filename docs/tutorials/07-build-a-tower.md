@@ -88,8 +88,9 @@ Minecraft has the same rules for your program as for you:
   That is why the tower starts at your feet and grows upward: each block sits
   on the one below it.
 - The spot must be **empty**, and **not where you are standing**.
-- The spot must be **within reach**, about four blocks from you. Do not make
-  the tower much higher than 5 blocks.
+- The spot must be **within reach**, about four blocks from you. Your player
+  walks closer when a spot is too far away, but it cannot reach higher. Do not
+  make the tower much higher than 5 blocks.
 
 ## Try changing it
 

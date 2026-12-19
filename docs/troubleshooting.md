@@ -625,7 +625,7 @@ words. All of these messages are `MinecraftRemoteTargetError`.
 | `You are not holding a block. Pick one with hold(), or pass block="oak_planks".` | Your hand is empty, or you hold something that is not a block, such as a sword. | Add `block="oak_planks"` to `place_block`, or call `mc.hold("oak_planks")` first. |
 | `You have no oak_planks in your inventory.` | You asked for a block you do not carry. | Use a [creative mode](glossary.md#creative-mode) world, or collect some first. Check with `mc.has("oak_planks")`. |
 | `There is already a block at (12, 64, -3): stone.` | The spot is not empty. | Pick an empty spot, or mine the block first. |
-| `The position (12, 64, -3) is too far away. Walk closer first.` | You can only build about 4 blocks away. | Walk closer, or use `mc.position_ahead(2)` for a spot close in front of you. |
+| `The position (12, 64, -3) is too far away. Walk closer first.` | The spot is too high, or your player found no way to walk closer. | Build lower, clear the way, or use `mc.position_ahead(2)` for a spot close in front of you. |
 | `A new block at (12, 64, -3) would float. It must touch a block that is already there.` | Blocks cannot hang in the air. | Build from the bottom up. Place the lowest block first, then the next one on top of it. |
 | `Minecraft did not place the block at (12, 64, -3). Is something standing there, maybe you?` | A player or an animal is in that spot. | Do not build where you stand. Use `mc.position_ahead(2)` instead of `1`, or wait for the animal to move. |
 | `The block could not be placed at (12, 64, -3) (...)` | Another reason, named in the brackets. | Read the word in brackets and try a different spot. |

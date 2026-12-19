@@ -151,6 +151,8 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
     _mod_finds_blocks: bool = field(init=False, default=True, repr=False)
     # False once the mod turned out to be too old for jump_place.
     _mod_jump_places: bool = field(init=False, default=True, repr=False)
+    # What "ahead" meant before placing blocks, and where placing left the player: see _keep_ahead.
+    _ahead_kept: tuple[Any, int, Any, int] | None = field(init=False, default=None, repr=False)
 
     def __post_init__(self) -> None:
         if self.timeout <= 0:
@@ -3256,7 +3258,7 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
         """
 
         steps = ((0, 1), (-1, 0), (0, -1), (1, 0))  # south, west, north, east
-        facing = round(float(self.state()["yaw"]) / 90.0) % 4
+        _, facing = self._ahead_frame(self.state())
         forward_x, forward_z = steps[facing]
         right_x, right_z = steps[(facing + 1) % 4]
         return Position(position) + (
@@ -3274,6 +3276,12 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
             spot = mc.position_ahead(2)          # two blocks in front
             mc.place_block(spot, block="oak_planks")
 
+        Placing blocks does not change what "ahead" means. While a program
+        only places blocks, every ``position_ahead()`` counts from the spot
+        and the direction of the first one, even when placing made the player
+        turn or walk a little. Walk or turn yourself and it counts from the
+        new place.
+
         Args:
             forward: Blocks in front of the player. Negative is behind.
             up: Blocks above feet level. Negative is below.
@@ -3284,10 +3292,8 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
             can calculate with: ``spot.up(2)``, ``spot + (1, 0, 0)``.
         """
 
-        state = self.state()
-        x, y, z = self._state_block_node(state)
+        (x, y, z), facing = self._ahead_frame(self.state())
         steps = ((0, 1), (-1, 0), (0, -1), (1, 0))  # south, west, north, east
-        facing = round(float(state["yaw"]) / 90.0) % 4
         forward_x, forward_z = steps[facing]
         right_x, right_z = steps[(facing + 1) % 4]
         return Position(
@@ -3295,6 +3301,58 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
             y + int(up),
             z + forward_z * int(forward) + right_z * int(right),
         )
+
+    def _ahead_frame(self, state: Mapping[str, Any]) -> tuple[Node, int]:
+        """The block and the direction (0 south, 1 west, 2 north, 3 east) that "ahead" counts from.
+
+        Normally that is where the player stands and looks. After placing
+        blocks it stays what it was before the first block, as long as the
+        player is still where placing left them: see :meth:`_keep_ahead`.
+        """
+
+        here = self._state_block_node(state)
+        looking = round(float(state["yaw"]) / 90.0) % 4
+        kept = self._ahead_kept
+        if kept is not None and kept[2] == here and kept[3] == looking:
+            return kept[0], kept[1]
+        self._ahead_kept = None
+        return here, looking
+
+    def _ahead_before(self) -> tuple[Node, int] | None:
+        """What "ahead" means right now, to keep with :meth:`_keep_ahead` after placing."""
+
+        try:
+            return self._ahead_frame(self.state())
+        except (MinecraftRemoteError, KeyError, TypeError, ValueError):
+            return None
+
+    def _keep_ahead(self, frame: tuple[Node, int] | None) -> None:
+        """Remember what "ahead" meant before placing, and where placing left the player.
+
+        Placing turns the player toward the block and may walk closer. A
+        loop that asks for ``position_ahead()`` again must still count from
+        the same block in the same direction, or the build falls apart.
+        """
+
+        if frame is None:
+            return  # Nothing turned or moved the player.
+        try:
+            state = self.state()
+            self._ahead_kept = (frame[0], frame[1], self._state_block_node(state), round(float(state["yaw"]) / 90.0) % 4)
+        except (MinecraftRemoteError, KeyError, TypeError, ValueError):
+            self._ahead_kept = None
+
+    def _walk_into_reach(self, x: int, y: int, z: int) -> bool:
+        """Walk closer to a spot that is too far away to place a block on."""
+
+        try:
+            feet = self._state_block_node(self.state())[1]
+            if not -1 <= y - feet <= 4:
+                return False  # Too high or too low: walking closer does not help.
+            self.walk_to(x, feet, z, stop_distance=2.5)
+        except (MinecraftRemoteError, KeyError, TypeError, ValueError):
+            return False
+        return True
 
     def place_block(
         self,
@@ -3307,8 +3365,9 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
     ) -> dict[str, Any]:
         """Place a block from your hand at a position.
 
-        The position must be empty, within reach, and touch a block that is
-        already there (the ground, a wall, or a block you placed before).
+        The position must be empty and touch a block that is already there
+        (the ground, a wall, or a block you placed before). When it is too far
+        away, your player walks closer first.
         In survival mode this uses up one block from your inventory::
 
             mc.place_block(mc.position_ahead(2), block="oak_planks")
@@ -3342,9 +3401,22 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
                 return {"placed": True, "id": there, "already_there": True}
         if block is not None:
             self.hold(block)
-        facing = self._facing_now()
+        # Placing turns the player (unless place_seconds is 0) and may walk closer.
+        facing: tuple[float, float] | None = None
+        frame: tuple[Node, int] | None = None
+        if float(self.place_seconds) > 0:
+            state = self.state()
+            facing = float(state["yaw"]), float(state["pitch"])
+            try:
+                frame = self._ahead_frame(state)
+            except (KeyError, TypeError, ValueError):
+                frame = None
         try:
             result = self._place_looking(int(x), int(y), int(z), pause=False)
+            if result.get("reason") == "too_far":
+                frame = frame or self._ahead_before()
+                if self._walk_into_reach(int(x), int(y), int(z)):
+                    result = self._place_looking(int(x), int(y), int(z), pause=False)
             if replace and result.get("reason") == "occupied":
                 if block is not None and full_id(block) == str(result.get("id")):
                     return {"placed": True, "id": result.get("id"), "already_there": True}
@@ -3355,6 +3427,7 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
                 result = self._place_looking(int(x), int(y), int(z), pause=False)
         finally:
             self._face_again(facing)
+            self._keep_ahead(frame)
         if result.get("placed"):
             return result
         raise MinecraftRemoteTargetError(self._place_failure(result, (x, y, z)))
@@ -3617,7 +3690,7 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
                     for row in range(3) for column in range(4)]
             mc.build(wall, block="cobblestone")
 
-        Everything must be within reach from where you stand, about 4 blocks.
+        When a position is too far away, your player walks closer first.
 
         Args:
             positions: Positions such as results of :meth:`position_ahead`,
@@ -3642,6 +3715,7 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
         failures: dict[tuple[int, int, int], Mapping[str, Any]] = {}
         progress = True
         facing = self._facing_now()
+        frame = self._ahead_before() if facing is not None else None
         try:
             while pending and progress:
                 progress = False
@@ -3655,6 +3729,10 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
                         progress = True  # Already built: no need to turn and look.
                         continue
                     result = self._place_looking(int(x), int(y), int(z))
+                    if result.get("reason") == "too_far":
+                        frame = frame or self._ahead_before()
+                        if self._walk_into_reach(int(x), int(y), int(z)):
+                            result = self._place_looking(int(x), int(y), int(z))
                     reason = result.get("reason")
                     if result.get("placed"):
                         placed += 1
@@ -3677,6 +3755,7 @@ class MinecraftRemote(SurvivalHelpers, CreativeHelpers):
                 pending = waiting
         finally:
             self._face_again(facing)
+            self._keep_ahead(frame)
         if pending:
             first = pending[0]
             raise MinecraftRemoteTargetError(

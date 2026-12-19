@@ -180,11 +180,12 @@ Ask `mc.block_at(block)` to get them.
 
 Building rules:
 
-- The spot must be empty, within reach (about 4 blocks), and touch a block
-  that is already there. Build from the bottom up.
+- The spot must be empty and touch a block that is already there. Build from
+  the bottom up.
+- Your reach is about 4 blocks. When a spot is further away, your player walks
+  closer first. `position_ahead` keeps counting from where you started.
 - You cannot place a block where you stand. Use `position_ahead(2)` for walls.
-- `mc.build` sorts the order for you, but every spot still has to be within
-  reach from where you stand.
+- `mc.build` sorts the order for you.
 - Use a [creative mode](glossary.md#creative-mode) world, or carry the blocks.
   In survival mode each block uses up one from your inventory.
 - Ladders and torches work too. A ladder needs a wall right behind its spot.
@@ -359,7 +360,7 @@ First try: `uv run minecraft-remote doctor`.
 | `You are not holding a block ...` | `place_block` needs a block in your hand. | Add `block="oak_planks"`. |
 | `... would float ...` | A new block must touch an existing one. | Build from the bottom up. |
 | `There is already a block at ...` | The spot is not empty. | Pick an empty spot. |
-| `... is too far away. Walk closer first.` | Reach is about 4 blocks. | Walk closer, or use `mc.position_ahead(2)`. |
+| `... is too far away. Walk closer first.` | The spot is too high, or your player found no way to walk closer. | Build lower, or clear the way. |
 | `Is something standing there, maybe you?` | You or an animal is in the spot. | Do not build where you stand. |
 | `You have no ... in your inventory.` | `hold` or `place_block` found none. | Use a creative world, or check with `mc.has(...)`. |
 | `You have nothing matching *_pickaxe in your inventory.` | A name with `*` matched nothing you carry. | Check with `mc.count("*_pickaxe")` first. |

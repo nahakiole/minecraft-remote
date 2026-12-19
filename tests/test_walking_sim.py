@@ -709,6 +709,30 @@ class BuildingTests(unittest.TestCase):
         self.assertEqual(sorted(result.sim.placed), sorted(spots))
         self.assertAlmostEqual(yaw, -90.0, places=3)
 
+    def test_a_wall_wider_than_your_reach_is_built_from_one_start(self) -> None:
+        # The wall of the docs: its far end is out of reach, so the player walks
+        # closer. "Ahead" must keep counting from where the program started.
+        def wall(mc):
+            mc.place_seconds = 0.1
+            for row in range(3):
+                for column in range(5):
+                    mc.place_block(mc.position_ahead(3, up=row, right=column), block="dirt")
+            moved = mc.position_ahead(0)       # still the start, although the player walked
+            mc.turn_left()
+            return moved, mc.position_ahead(1), mc.state()
+
+        result = S.run(S.flat(), S.START, wall, yaw=-90, slots=SWORD_AND_DIRT)
+
+        self.assertIsNone(result.error)
+        # Facing east: ahead is +x, right is +z.
+        self.assertEqual(sorted(result.sim.placed), sorted((3, 64 + row, column) for row in range(3) for column in range(5)))
+        start, after_turn, state = result.value
+        self.assertEqual(start, (0, 64, 0))
+        here = (int(state["block_x"]), int(state["block_y"]), int(state["block_z"]))
+        self.assertNotEqual(here, (0, 64, 0))                       # the player did walk closer
+        # Turning yourself ends it: now ahead counts from where the player really stands, facing north.
+        self.assertEqual(after_turn, (here[0], here[1], here[2] - 1))
+
     def test_pillar_up_builds_a_tower_under_the_player(self) -> None:
         result = S.run(S.flat(), S.START, lambda mc: mc.pillar_up(3), slots=SWORD_AND_DIRT)
 
