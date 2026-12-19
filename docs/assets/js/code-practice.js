@@ -503,6 +503,10 @@
     var saved = load(store).code;
     area.value = typeof saved === "string" ? saved : START;
     var player, timer = null, activeLine = 0, trail = {};
+    /* An explorer map is made new again and again, so `made` holds the map of this run. */
+    var explorer = level.explore ? window.WALK_EXPLORER : null, made = level, round = 0;
+    function fresh() { if (explorer) { made = explorer.make(level, Math.floor(Math.random() * 2147483647)); } }
+    fresh();
     editor.appendChild(gutter); editor.appendChild(area);
     parts.left.appendChild(task); parts.left.appendChild(editor); parts.left.appendChild(inserts);
     parts.left.appendChild(counter); parts.left.appendChild(buttons); parts.left.appendChild(message); parts.left.appendChild(hint);
@@ -511,16 +515,16 @@
 
     function reset() {
       window.clearTimeout(timer); timer = null;
-      player = { x: level.start.x, y: level.start.y, direction: level.start.direction, bumped: false };
+      player = { x: made.start.x, y: made.start.y, direction: made.start.direction, bumped: false };
       trail = {}; activeLine = 0;
     }
 
     function drawMap() {
       map.textContent = "";
-      map.style.setProperty("--bp-columns", String(level.map[0].length));
-      level.map.forEach(function (row, y) {
+      map.style.setProperty("--bp-columns", String(made.map[0].length));
+      made.map.forEach(function (row, y) {
         row.split("").forEach(function (kind, x) {
-          var cell = element("span", "cp-tile cp-tile--" + ({ "#": "stone", "~": "water", "G": "gold" }[kind] || "grass"));
+          var cell = element("span", "cp-tile cp-tile--" + ({ "#": "stone", "~": "water", "G": "gold", "E": "emerald", "L": "lava" }[kind] || "grass"));
           if (trail[x + "," + y]) { cell.classList.add("cp-tile--trail"); }
           if (player.x === x && player.y === y) {
             cell.classList.add("cp-tile--player");
@@ -541,18 +545,79 @@
       });
       area.rows = Math.max(6, lines.length + 1);
       var used = lines.filter(function (line) { return line.trim() && !/^\s*(#|from\s)/.test(line); }).length;
-      counter.textContent = level.max_lines
+      counter.textContent = explorer
+        ? "Lines used: " + used + ". Map " + Math.min(round + 1, level.runs) + " of " + level.runs + ": your program must work on " + level.runs + " different maps."
+        : level.max_lines
         ? "Lines used: " + used + ". This map wants " + level.max_lines + " or fewer."
         : "Lines used: " + used + ".";
       counter.classList.toggle("cp-counter--over", Boolean(level.max_lines) && used > level.max_lines);
     }
 
     function blocked(x, y) {
-      var row = level.map[y];
+      var row = made.map[y];
       return !row || x < 0 || x >= row.length || row.charAt(x) === "#" || row.charAt(x) === "~";
     }
 
+    /* An explorer map: the program looks around while it runs, so it is run first, on the
+       map, and then shown step by step. After the gold block comes the next map. */
+    function runExplore(first) {
+      if (first) { round = 0; }
+      reset();
+      save(store, { code: area.value });
+      var result = explorer.simulate(window.MinecraftRemotePython.run, level, made, area.value);
+      if (result.problem && result.problem.indent && typeof window.MinecraftRemoteIndentFail === "function") { window.MinecraftRemoteIndentFail(); }
+      say(message, "Running ...", "");
+      var at = 0, pace = result.actions.length > 40 ? 90 : 200;
+      (function tick() {
+        if (at >= result.actions.length) { exploreEnd(result); return; }
+        var action = result.actions[at++];
+        activeLine = action.line;
+        if (action.turn) {
+          player.direction = ((player.direction + action.turn) % 4 + 4) % 4;
+        } else if (action.step) {
+          trail[player.x + "," + player.y] = true;
+          player.x += MOVES[player.direction][0]; player.y += MOVES[player.direction][1];
+        } else if (action.bump) {
+          player.bumped = true;
+        }
+        drawMap(); drawGutter();
+        timer = window.setTimeout(tick, pace);
+      })();
+    }
+
+    function exploreEnd(result) {
+      var last = result.actions[result.actions.length - 1] || { line: 0 }, how = result.outcome;
+      activeLine = how === "problem" ? result.problem.line : how === "bump" || how === "lava" ? last.line : 0;
+      if (how === "problem") {
+        say(message, (result.problem.line ? "Line " + result.problem.line + ": " : "") + result.problem.text, "try");
+      } else if (how === "bump") {
+        say(message, "Bump! Line " + last.line + " walks into " + last.bump + ". Look at the square first, then walk.", "try");
+      } else if (how === "lava") {
+        player.bumped = true;
+        say(message, "Ouch! Line " + last.line + " steps into the lava. Look at the floor first, then walk.", "try");
+      } else if (how === "end") {
+        say(message, result.actions.length ? "The program is over, but your player is not on the gold block yet."
+          : "The program has no commands that move your player yet.", "try");
+      } else if (how === "chat") {
+        var words = result.said.length ? "it says " + result.said[result.said.length - 1] : "it says nothing";
+        say(message, "You are on the gold block. But the chat should say " + made.count + ", and " + words + ".", "try");
+      } else {
+        round += 1;
+        if (round < level.runs) {
+          say(message, "Map " + round + " of " + level.runs + " solved. Here comes a new map ...", "good");
+          drawMap(); drawGutter();
+          timer = window.setTimeout(function () { fresh(); runExplore(false); }, 1200);
+          return;
+        }
+        say(message, "You made it, on " + level.runs + " different maps!", "good");
+        api.solved();
+        round = 0;
+      }
+      drawMap(); drawGutter();
+    }
+
     function runProgram() {
+      if (explorer) { runExplore(true); return; }
       reset();
       save(store, { code: area.value });
       var tree, list;
@@ -577,8 +642,8 @@
           var x = player.x + MOVES[player.direction][0], y = player.y + MOVES[player.direction][1];
           if (blocked(x, y)) {
             player.bumped = true;
-            var into = !level.map[y] || level.map[y].charAt(x) === "" ? "the edge of the map"
-              : level.map[y].charAt(x) === "~" ? "the water" : "a stone block";
+            var into = !made.map[y] || made.map[y].charAt(x) === "" ? "the edge of the map"
+              : made.map[y].charAt(x) === "~" ? "the water" : "a stone block";
             say(message, "Bump! Line " + action.line + " walks into " + into + ". Count the squares again.", "try");
             drawMap(); drawGutter();
             return;
@@ -594,7 +659,7 @@
     function finish(used) {
       activeLine = 0;
       drawGutter();
-      if (level.map[player.y].charAt(player.x) !== "G") {
+      if (made.map[player.y].charAt(player.x) !== "G") {
         say(message, "The program is over, but your player is not on the gold block yet. Add more commands.", "try");
       } else if (level.max_lines && used > level.max_lines) {
         say(message, "You reached the gold block! But you used " + used + " lines, and this map wants " + level.max_lines +
@@ -614,8 +679,11 @@
         "\n" + (lastLine.indexOf("import mc") !== -1 ? "\n" : "") + indent + text + "\n");
     }
 
-    [["mc.walk_forward(1)", "walk"], ["mc.walk_forward(2)", "2"], ["mc.walk_forward(3)", "3"], ["mc.walk_forward(4)", "4"], ["mc.walk_forward(5)", "5"],
-     ["mc.turn_left()", "turn left"], ["mc.turn_right()", "turn right"], ["for step in range(3):", "for loop"]]
+    (explorer
+      ? [["mc.walk_forward(1)", "walk"], ["mc.turn_left()", "turn left"], ["mc.turn_right()", "turn right"],
+         ["while mc.block_at(mc.position_ahead(1)).is_air:", "while ahead is free"], ["if mc.block_at(mc.position_ahead(1)).is_air:", "if ahead is free"]]
+      : [["mc.walk_forward(1)", "walk"], ["mc.walk_forward(2)", "2"], ["mc.walk_forward(3)", "3"], ["mc.walk_forward(4)", "4"], ["mc.walk_forward(5)", "5"],
+         ["mc.turn_left()", "turn left"], ["mc.turn_right()", "turn right"], ["for step in range(3):", "for loop"]])
       .forEach(function (pair) {
         var steps = /^\d$/.test(pair[1]);             // the small buttons 2 to 5: walk that many blocks
         var add = element("button", "cp-insert" + (steps ? " cp-insert--steps" : ""), steps ? pair[1] : "+ " + pair[1]);
@@ -644,10 +712,11 @@
     });
 
     button(buttons, "play", "Run my program", "md-button--primary", runProgram);
-    button(buttons, "again", "Back to the start", "", function () { reset(); say(message, "", ""); drawMap(); drawGutter(); });
+    button(buttons, "again", "Back to the start", "", function () { round = 0; reset(); say(message, "", ""); drawMap(); drawGutter(); });
+    if (explorer) { button(buttons, "dice", "New map", "", function () { round = 0; fresh(); reset(); say(message, "", ""); drawMap(); drawGutter(); }); }
     button(buttons, "hint", "Give me a hint", "", function () { hint.hidden = false; });
     button(buttons, "dice", "Clear my program", "", function () {
-      area.value = START; save(store, { code: START }); reset(); say(message, "", ""); drawMap(); drawGutter();
+      area.value = START; save(store, { code: START }); round = 0; reset(); say(message, "", ""); drawMap(); drawGutter();
     });
     button(buttons, "next", "Next map", "bp-next", function () { window.clearTimeout(timer); api.next(); });
     reset(); drawMap(); drawGutter();
@@ -658,7 +727,171 @@
   /* ---------------------------------------------------------------- */
   function sameAnswer(typed, right) {
     var clean = function (text) { return String(text).trim().replace(/^["']|["']$/g, "").replace(/\s+/g, " ").toLowerCase(); };
+    if (/^\[/.test(String(right).trim())) {              // a list: spaces and the kind of quotes do not matter
+      var list = function (text) { return String(text).replace(/\s+/g, "").replace(/'/g, '"').toLowerCase(); };
+      return list(typed) === list(right);
+    }
     return clean(typed) === clean(right);
+  }
+
+  /* "What is %?": short explanations for the signs and words of a program, each with
+     examples and a few questions. when: shown for programs that match it. */
+  function pick(low, high) { return low + Math.floor(Math.random() * (high - low + 1)); }
+  var EXPLAIN = [
+    {
+      label: "%", when: /%/, title: "% is the rest of a division",
+      text: "a % b divides a by b and keeps only what is left over. It is handy to test if a number is even: number % 2 is 0 for even numbers.",
+      examples: [["7 % 2", "1", "2 fits 3 times into 7, 1 is left"], ["10 % 5", "0", "5 fits exactly, nothing is left"], ["17 % 5", "2", "5 fits 3 times, 2 are left"]],
+      quiz: function () { var b = pick(2, 6), a = pick(b + 1, 30); return { ask: a + " % " + b, right: String(a % b) }; },
+    },
+    {
+      label: "//", when: /\/\//, title: "// divides and drops the rest",
+      text: "a // b tells how many times b fits into a. What is left over is thrown away. The rest itself is a % b.",
+      examples: [["7 // 2", "3", "2 fits 3 times into 7"], ["130 // 64", "2", "two full stacks of 64"], ["5 // 10", "0", "10 does not fit into 5"]],
+      quiz: function () { var b = pick(2, 9), a = pick(b, 60); return { ask: a + " // " + b, right: String(Math.floor(a / b)) }; },
+    },
+    {
+      label: "and, or, not", when: /\b(and|or|not)\b/, title: "and, or, not join tests",
+      text: "and is True only when both sides are True. or is True when at least one side is True. not turns True into False and False into True.",
+      examples: [["5 > 3 and 2 > 4", "False", "the right side is False"], ["5 > 3 or 2 > 4", "True", "one side is enough"], ["not 5 > 3", "False", "5 > 3 is True, not turns it around"]],
+      quiz: function () {
+        var a = pick(1, 9), b = pick(1, 9), c = pick(1, 9), kind = pick(0, 2);
+        var left = a > b, right = b > c;
+        if (kind === 0) { return { ask: a + " > " + b + " and " + b + " > " + c, right: left && right ? "True" : "False" }; }
+        if (kind === 1) { return { ask: a + " > " + b + " or " + b + " > " + c, right: left || right ? "True" : "False" }; }
+        return { ask: "not " + a + " > " + b, right: left ? "False" : "True" };
+      },
+    },
+    {
+      label: "+ with text", when: /"\s*\+|\+\s*"|\bstr\(/, title: "+ glues texts together",
+      text: "With two texts, + puts them one after the other. A number has to become a text first: str(3) makes \"3\".",
+      examples: [["\"ha\" + \"ha\"", "haha", "nothing is put in between"], ["\"level \" + str(3)", "level 3", "the space is part of the first text"], ["\"a\" + \"b\" + \"c\"", "abc", ""]],
+      quiz: function () {
+        var words = ["oak", "red", "big", "ice", "sun"], one = words[pick(0, 4)], two = words[pick(0, 4)], number = pick(2, 9);
+        return pick(0, 1) ? { ask: "\"" + one + "\" + \"" + two + "\"", right: one + two } : { ask: "\"" + one + "\" + str(" + number + ")", right: one + number };
+      },
+    },
+    {
+      label: "* with text", when: /"\s*\*/, title: "* repeats a text",
+      text: "A text times a number is the text again and again, that many times.",
+      examples: [["\"#\" * 3", "###", ""], ["\"ha\" * 2", "haha", ""], ["len(\"#\" * 4)", "4", "len counts the letters"]],
+      quiz: function () { var signs = ["#", "ab", "-", "xo"], sign = signs[pick(0, 3)], times = pick(2, 4); return { ask: "\"" + sign + "\" * " + times, right: new Array(times + 1).join(sign) }; },
+    },
+    {
+      label: "lists", when: /\.append\(|\w\[-?\d+\]|= *\[/, title: "A list keeps values in order",
+      text: "The places in a list are counted from 0. [-1] is the last one. len( ) counts the values, and .append( ) adds one at the end.",
+      examples: [["[\"stone\", \"glass\", \"dirt\"][0]", "stone", "the first place is 0"], ["[\"stone\", \"glass\", \"dirt\"][-1]", "dirt", "the last one"], ["len([4, 8, 6])", "3", "three values"]],
+      quiz: function () {
+        var list = [pick(1, 9), pick(1, 9), pick(1, 9), pick(1, 9)], text = "[" + list.join(", ") + "]", kind = pick(0, 2), place = pick(0, 3);
+        if (kind === 0) { return { ask: text + "[" + place + "]", right: String(list[place]) }; }
+        if (kind === 1) { return { ask: text + "[-1]", right: String(list[3]) }; }
+        return { ask: "len(" + text + ")", right: "4" };
+      },
+    },
+    {
+      label: "break", when: /\bbreak\b/, title: "break leaves the loop",
+      text: "When Python reaches break, the loop is over at once, even if range has more numbers. The line after the loop runs next.",
+      examples: [["for n in range(10):\n    if n == 3:\n        break\nmc.chat(n)", "3", "the loop stops at 3 and never reaches 4"]],
+      quiz: function () { var stop = pick(2, 8); return { ask: "for n in range(10):\n    if n == " + stop + ":\n        break\nmc.chat(n)", right: String(stop), what: "What does the chat show?" }; },
+    },
+    {
+      label: "def and return", when: /\bdef\b/, title: "def makes your own command",
+      text: "The lines under def do not run until the function is called. A call jumps into the function, and return jumps back with a value. " +
+        "The function's own variables are forgotten after that.",
+      examples: [["def double(number):\n    return number * 2\n\ndouble(4)", "8", "number is 4 inside the function"]],
+      quiz: function () {
+        var number = pick(2, 9), add = pick(2, 5);
+        return pick(0, 1) ? { ask: "def double(number):\n    return number * 2\n\ndouble(" + number + ")", right: String(number * 2) }
+          : { ask: "def more(number):\n    return number + " + add + "\n\nmore(" + number + ")", right: String(number + add) };
+      },
+    },
+  ];
+
+  /* The buttons and the box of the explanations. Returns nothing when a program needs none. */
+  function explainers(code, buttonsParent, boxParent) {
+    var bare = code.replace(/"[^"]*"/g, '""');           // words inside a text do not count
+    var fitting = EXPLAIN.filter(function (one) { return one.when.test(bare); });
+    if (!fitting.length) { return; }
+    var row = element("div", "cp-explain-buttons"), box = element("div", "cp-explain");
+    box.hidden = true;
+    fitting.forEach(function (one) {
+      var open = element("button", "cp-insert cp-explain-open", "What is " + one.label + "?");
+      open.type = "button";
+      open.addEventListener("click", function () { show(one); });
+      row.appendChild(open);
+    });
+    buttonsParent.appendChild(row); boxParent.appendChild(box);
+
+    function show(one) {
+      var done = 0, question = null;
+      box.textContent = ""; box.hidden = false;
+      var head = element("div", "cp-explain-head");
+      head.appendChild(element("p", "cp-explain-title", one.title));
+      var close = element("button", "cp-insert", "Close");
+      close.type = "button";
+      close.addEventListener("click", function () { box.hidden = true; });
+      head.appendChild(close);
+      box.appendChild(head);
+      box.appendChild(element("p", "cp-explain-text", one.text));
+      one.examples.forEach(function (example) {
+        var line = element("div", "cp-example");
+        var shown = element("pre", "bp-code cp-one-line"); shown.innerHTML = example[0].split("\n").map(colourLine).join("\n");
+        line.appendChild(shown);
+        line.appendChild(element("span", "cp-example-result", "→ " + example[1]));
+        if (example[2]) { line.appendChild(element("span", "cp-example-why", example[2])); }
+        box.appendChild(line);
+      });
+      var test = element("form", "cp-form cp-explain-test"), note = element("p", "bp-message");
+      note.setAttribute("role", "status");
+      box.appendChild(element("p", "cp-explain-title", "Test yourself"));
+      box.appendChild(test); box.appendChild(note);
+      function next() {
+        question = one.quiz();
+        test.textContent = "";
+        var label = element("label", "cp-question");
+        var shown = element("pre", "bp-code cp-one-line"); shown.innerHTML = question.ask.split("\n").map(colourLine).join("\n");
+        label.appendChild(document.createTextNode(question.what || "What is this?"));
+        var input = element("input", "cp-input");
+        input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.setAttribute("autocapitalize", "off");
+        var ok = element("button", "md-button md-button--primary", "OK");
+        ok.type = "submit";
+        test.appendChild(label); test.appendChild(shown); test.appendChild(input); test.appendChild(ok);
+        input.focus({ preventScroll: true });
+      }
+      test.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var input = test.querySelector("input");
+        if (!input || !input.value.trim()) { return; }
+        if (sameAnswer(input.value, question.right)) {
+          done += 1;
+          if (done >= 3) {
+            test.textContent = "";
+            say(note, "Three right. You know " + one.label + " now!", "good");
+            return;
+          }
+          say(note, "Right! " + done + " of 3.", "good");
+          next();
+        } else {
+          say(note, "Not quite: it is " + question.right + ". Here is another one.", "try");
+          next();
+        }
+      });
+      next();
+      say(note, "", "");
+    }
+  }
+
+  /* The keys of Be the computer. Only the exercise on screen listens: `traceKeys` is the
+     handler of the question that is asked right now. */
+  var traceKeys = null;
+  if (typeof document !== "undefined") {
+    document.addEventListener("keydown", function (event) {
+      if (traceKeys && !event.ctrlKey && !event.metaKey && !event.altKey) { traceKeys(event); }
+    });
+  }
+  function typingElsewhere(event, own) {
+    var target = event.target;
+    return target && target !== own && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
   }
 
   function showTrace(body, exercise, version, api) {
@@ -667,7 +900,9 @@
     var pre = element("pre", "bp-code"), chat = element("div", "cp-chat"), buttons = element("div", "bp-buttons");
     var memory = element("div", "cp-memory"), card = element("div", "cp-card"), message = element("p", "bp-message");
     message.setAttribute("role", "status");
-    parts.left.appendChild(task); parts.left.appendChild(pre); parts.left.appendChild(chat); parts.left.appendChild(buttons);
+    parts.left.appendChild(task); parts.left.appendChild(pre);
+    explainers(version.code, parts.left, parts.left);
+    parts.left.appendChild(chat); parts.left.appendChild(buttons);
     parts.right.appendChild(card); parts.right.appendChild(message); parts.right.appendChild(memory);
     var lines = version.code.split("\n");
     var values = {}, said = [], fresh = {}, at = 0, shownAnswers = 0, questions = [], started = false;
@@ -678,6 +913,7 @@
       if (step.test !== undefined) { list.push({ kind: "test", text: step.test, right: step.inside }); }
       Object.keys(step.sets).forEach(function (name) { list.push({ kind: "value", name: name, right: step.sets[name] }); });
       step.says.forEach(function (text) { list.push({ kind: "chat", right: text }); });
+      if (step.jump) { list.push({ kind: "jump", right: String(step.jump) }); }
       return list;
     }
 
@@ -702,6 +938,7 @@
       if (questions.length) { ask(); return; }
       while (at < version.steps.length) {
         var step = version.steps[at++];
+        (step.drops || []).forEach(function (name) { delete values[name]; });   // a function is over
         questions = questionsOf(step);
         questions.forEach(function (question) { question.step = step; });
         if (questions.length) { fresh = {}; ask(); return; }
@@ -709,6 +946,13 @@
       drawCode(pre, version.code, {});
       card.textContent = "";
       card.appendChild(element("p", "cp-question", "The program is over."));
+      // Enter goes to the next program.
+      traceKeys = function (event) {
+        if (!card.offsetParent || typingElsewhere(event) || event.key !== "Enter" || (event.target && event.target.tagName === "BUTTON")) { return; }
+        event.preventDefault();
+        traceKeys = null;
+        api.next();
+      };
       if (shownAnswers) {
         say(message, "You got to the end. " + shownAnswers + (shownAnswers === 1 ? " answer was" : " answers were") +
           " shown to you. Try again for a green number.", "");
@@ -722,7 +966,13 @@
     function ask() {
       var question = questions[0], step = question.step, tries = 0;
       var lineText = lines[step.line - 1].trim();
-      drawCode(pre, version.code, { active: step.line });
+      drawCode(pre, version.code, {
+        active: step.line,
+        // "Which line runs next?" can also be answered with a click on that line.
+        onLine: question.kind === "jump" ? function (number) {
+          if (String(number) === question.right) { right(); } else { wrong("line " + question.right); }
+        } : null,
+      });
       drawMemory();
       card.textContent = "";
       card.appendChild(element("p", "cp-where", "Line " + step.line + " runs:"));
@@ -747,25 +997,40 @@
         go.type = "button";
         go.addEventListener("click", right);
         form.appendChild(go);
-        go.focus();
+        go.focus({ preventScroll: true });
+        traceKeys = function (event) {                   // Enter goes on, wherever the cursor is
+          if (!card.offsetParent || typingElsewhere(event) || event.key !== "Enter" || event.target === go) { return; }
+          event.preventDefault();
+          right();
+        };
       }
 
       if (question.kind === "test") {
         card.appendChild(element("p", "cp-question", "Is " + question.text + " true or false?"));
+        var choose = function (answer) {
+          if (answer === question.right) { right(); } else { wrong(question.right ? "True" : "False"); }
+        };
         [true, false].forEach(function (answer) {
           var pick = element("button", "md-button", answer ? "True" : "False");
           pick.type = "button";
-          pick.addEventListener("click", function () {
-            if (answer === question.right) { right(); } else { wrong(question.right ? "True" : "False"); }
-          });
+          pick.appendChild(element("kbd", "cp-key", answer ? "T" : "F"));
+          pick.addEventListener("click", function () { choose(answer); });
           form.appendChild(pick);
         });
+        traceKeys = function (event) {                   // T or 1 is True, F or 2 is False
+          if (!card.offsetParent || typingElsewhere(event)) { return; }
+          var key = event.key.toLowerCase();
+          if (key === "t" || key === "1") { event.preventDefault(); choose(true); }
+          else if (key === "f" || key === "2") { event.preventDefault(); choose(false); }
+        };
       } else {
         var label = element("label", "cp-question");
         if (question.kind === "value") {
           label.appendChild(document.createTextNode("What is "));
           label.appendChild(element("code", "", question.name));
           label.appendChild(document.createTextNode(" now?"));
+        } else if (question.kind === "jump") {
+          label.textContent = "Which line runs next? Type its number, or click the line.";
         } else {
           label.textContent = "What does the chat show?";
         }
@@ -779,12 +1044,19 @@
         form.addEventListener("submit", function (event) {
           event.preventDefault();
           if (!input || !input.value.trim()) { return; }
-          if (sameAnswer(input.value, question.right)) { right(); } else { wrong(question.right); input.select(); }
+          var typed = question.kind === "jump" ? input.value.replace(/^\s*line\s*/i, "") : input.value;
+          if (sameAnswer(typed, question.right)) { right(); } else { wrong(question.kind === "jump" ? "line " + question.right : question.right); input.select(); }
         });
+        traceKeys = function (event) {                   // start typing anywhere: it lands in the box
+          if (!card.offsetParent || typingElsewhere(event, input) || document.activeElement === input) { return; }
+          if (event.key.length === 1 || event.key === "Backspace") { input.focus({ preventScroll: true }); }
+        };
       }
       card.appendChild(form);
-      /* Not on the first question: that would open the keyboard of a phone on page load. */
-      if (input && started) { input.focus({ preventScroll: true }); }
+      /* The box of a new question takes the cursor. Not the first one on a phone: that would
+         open its keyboard on page load. */
+      var mouse = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+      if (input && card.offsetParent && (started || mouse)) { input.focus({ preventScroll: true }); }
       started = true;
     }
 
@@ -796,10 +1068,12 @@
 
   function start() {
     var data = window.CODE_PRACTICE || {};
+    /* After the fixed maps come the explorer maps, which are made new for every run. */
+    var walks = (data.walk || []).concat(window.WALK_EXPLORER ? window.WALK_EXPLORER.LEVELS : []);
     [["cp-bugs", "bugs", showBug], ["cp-blanks", "blanks", showBlank], ["cp-walk", "walk", showWalk], ["cp-trace", "trace", showTrace]]
       .forEach(function (page) {
         var root = document.getElementById(page[0]);
-        if (root) { shell(root, "minecraft-remote-" + page[0], data[page[1]], page[2]); }
+        if (root) { shell(root, "minecraft-remote-" + page[0], page[1] === "walk" ? walks : data[page[1]], page[2]); }
       });
   }
 

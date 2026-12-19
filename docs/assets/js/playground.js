@@ -74,6 +74,7 @@
     if (value === false) { return "False"; }
     if (Array.isArray(value)) { return "[" + value.map(function (one) { return typeof one === "string" ? "'" + one + "'" : show(one); }).join(", ") + "]"; }
     if (value && value.spot) { return "spot(right=" + value.r + ", forward=" + value.f + ", up=" + value.u + ")"; }
+    if (value && value.isBlock) { return value.name; }
     return String(value);
   }
   function kind(value) {
@@ -82,6 +83,7 @@
     if (typeof value === "number") { return "a number"; }
     if (typeof value === "string") { return "a text"; }
     if (Array.isArray(value)) { return "a list"; }
+    if (value && value.isBlock) { return "a block"; }
     return "a spot";
   }
   function truthy(value) {
@@ -188,7 +190,7 @@
         if (token.value === "False") { return false; }
         if (token.value === "None") { return null; }
         if (token.value === "mc") {
-          need(".", "After mc comes a dot and a command, like mc.place_block(...)");
+          need(".", "After mc comes a dot and a command, like mc.create_block(...)");
           var command = list[at++];
           if (!command || command.kind !== "name") { throw new Problem(line, "After mc. comes the name of a command."); }
           need("(", "mc." + command.value + " needs brackets: mc." + command.value + "( )");
@@ -205,6 +207,11 @@
     /* spot.up(2), spot.north(), spot.offset(x=1) and spot.x: the playground's player starts
        looking south, so east is to its left, as in the game. */
     function spotPart(value, name) {
+      if (value && value.isBlock) {                      // what mc.block_at( ) gives back
+        if (peek("(")) { throw new Problem(line, "." + name + " has no brackets. Write it like this: block." + name); }
+        if (name === "is_air" || name === "name" || name === "id") { return value[name]; }
+        throw new Problem(line, "A block has .is_air, .name and .id, not ." + name + ".");
+      }
       if (!value || !value.spot) { throw new Problem(line, "Only a spot has ." + name + ". Make a spot with mc.position_ahead(2) first."); }
       if (!peek("(")) {
         if (name === "x") { return -value.r; }
@@ -449,6 +456,7 @@
     this.player = { r: 0, f: 0, way: 0 };
     this.said = [];
     this.say = function (text) { if (world.said.length < MAX_SAID) { world.said.push(String(text)); } };
+    this.tools = function () { return { Problem: Problem, take: take, whole: whole, show: show, say: world.say }; };
 
     function whole(value, what, line) {
       if (typeof value === "boolean") { value = value ? 1 : 0; }
@@ -690,8 +698,15 @@
   }
 
   /* Run a program. Returns the world, and the problem that stopped it (or null). */
-  function run(text) {
+  /* With a host, the commands of mc go to host.command(name, given, line) instead of the
+     playground's own world: Walk to the gold block runs its explorer maps this way. A host
+     ends the program early by throwing { walkStop: true }. */
+  function run(text, host) {
     var world = new World(), steps = 0, problem = null, inWhile = 0;
+    if (host) {
+      host.tools = world.tools();
+      world.command = function (name, given, line) { return host.command(name, given, line); };
+    }
     function tick(line) {
       steps += 1;
       if (steps > MAX_STEPS) { throw new Problem(inWhile || line, "This program runs for a very long time. Is there a while loop that never ends?"); }
@@ -750,8 +765,9 @@
         throw new Problem(0, jump.kind + " only works inside a for or while loop.");
       }
     } catch (error) {
-      if (!(error instanceof Problem)) { throw error; }
-      problem = error;
+      if (error && error.walkStop) { problem = null; }
+      else if (!(error instanceof Problem)) { throw error; }
+      else { problem = error; }
     }
     return { blocks: world.blocks, ways: world.ways, player: world.player, said: world.said, problem: problem };
   }
@@ -762,38 +778,38 @@
   var STORE = "minecraft-remote-playground-code";
   var START = "from minecraft_remote.easy import mc\n\n";
   var EXAMPLES = [
-    { name: "Wall", code: 'from minecraft_remote.easy import mc\n\nfor row in range(3):\n    for column in range(5):\n        spot = mc.position_ahead(3, up=row, right=column)\n        mc.place_block(spot, block="stone")' },
-    { name: "Stairs", code: 'from minecraft_remote.easy import mc\n\nfor step in range(6):\n    spot = mc.position_ahead(step + 1, up=step)\n    mc.place_block(spot, block="oak_planks")' },
-    { name: "Checkerboard", code: 'from minecraft_remote.easy import mc\n\nfor row in range(6):\n    for column in range(6):\n        spot = mc.position_ahead(row + 2, right=column - 3)\n        if (row + column) % 2 == 0:\n            mc.place_block(spot, block="white_wool")\n        else:\n            mc.place_block(spot, block="black_wool")' },
-    { name: "Pyramid", code: 'from minecraft_remote.easy import mc\n\nsize = 7\nfor level in range(4):\n    for row in range(level, size - level):\n        for column in range(level, size - level):\n            spot = mc.position_ahead(row + 2, up=level, right=column - 3)\n            mc.place_block(spot, block="sand")' },
-    { name: "House", code: 'from minecraft_remote.easy import mc\n\n# four walls, 3 blocks high\nfor height in range(3):\n    for side in range(5):\n        for wall in [0, 4]:\n            spot = mc.position_ahead(2 + wall, up=height, right=side - 2)\n            mc.place_block(spot, block="bricks")\n            spot = mc.position_ahead(2 + side, up=height, right=wall - 2)\n            mc.place_block(spot, block="bricks")\n\n# the door, with a torch on each side\nmc.remove_block(mc.position_ahead(2, up=1))\nmc.place_block(mc.position_ahead(2), block="oak_door")\nmc.place_block(mc.position_ahead(1, right=-1), block="torch")\nmc.place_block(mc.position_ahead(1, right=1), block="torch")\n\n# the roof\nfor row in range(5):\n    for column in range(5):\n        spot = mc.position_ahead(2 + row, up=3, right=column - 2)\n        mc.place_block(spot, block="oak_planks")' },
+    { name: "Wall", code: 'from minecraft_remote.easy import mc\n\nfor row in range(3):\n    for column in range(5):\n        spot = mc.position_ahead(3, up=row, right=column)\n        mc.create_block(spot, block="stone")' },
+    { name: "Stairs", code: 'from minecraft_remote.easy import mc\n\nfor step in range(6):\n    spot = mc.position_ahead(step + 1, up=step)\n    mc.create_block(spot, block="oak_planks")' },
+    { name: "Checkerboard", code: 'from minecraft_remote.easy import mc\n\nfor row in range(6):\n    for column in range(6):\n        spot = mc.position_ahead(row + 2, right=column - 3)\n        if (row + column) % 2 == 0:\n            mc.create_block(spot, block="white_wool")\n        else:\n            mc.create_block(spot, block="black_wool")' },
+    { name: "Pyramid", code: 'from minecraft_remote.easy import mc\n\nsize = 7\nfor level in range(4):\n    for row in range(level, size - level):\n        for column in range(level, size - level):\n            spot = mc.position_ahead(row + 2, up=level, right=column - 3)\n            mc.create_block(spot, block="sand")' },
+    { name: "House", code: 'from minecraft_remote.easy import mc\n\n# four walls, 3 blocks high\nfor height in range(3):\n    for side in range(5):\n        for wall in [0, 4]:\n            spot = mc.position_ahead(2 + wall, up=height, right=side - 2)\n            mc.create_block(spot, block="bricks")\n            spot = mc.position_ahead(2 + side, up=height, right=wall - 2)\n            mc.create_block(spot, block="bricks")\n\n# the door, with a torch on each side\nmc.remove_block(mc.position_ahead(2, up=1))\nmc.create_block(mc.position_ahead(2), block="oak_door")\nmc.create_block(mc.position_ahead(1, right=-1), block="torch")\nmc.create_block(mc.position_ahead(1, right=1), block="torch")\n\n# the roof\nfor row in range(5):\n    for column in range(5):\n        spot = mc.position_ahead(2 + row, up=3, right=column - 2)\n        mc.create_block(spot, block="oak_planks")' },
     { name: "Shapes", code: 'from minecraft_remote.easy import mc\n\n# a glass ball with a golden middle\ncenter = mc.position_ahead(8, up=6)\nmc.create_blocks(mc.sphere(center, 5, hollow=True), "glass")\nmc.create_blocks(mc.sphere(center, 2), "gold_block")\n\n# a pyramid and a round tower\nmc.create_blocks(mc.pyramid(mc.position_ahead(6, right=10), 5), "sand")\ntower = mc.position_ahead(6, right=-10)\nmc.create_blocks(mc.cylinder(tower, 3, 6, hollow=True), "stone_bricks")\nmc.create_blocks(mc.dome(tower.up(6), 3), "red_wool")\n\n# a rope from the tower to the ball\nmc.create_blocks(mc.line(tower.up(9), center.up(6)), "oak_fence")' },
-    { name: "Walk and build", code: 'from minecraft_remote.easy import mc\n\ncolours = ["red_wool", "yellow_wool", "lime_wool", "blue_wool"]\nfor side in range(4):\n    for step in range(4):\n        mc.place_block(mc.position_ahead(1, right=-1), block=colours[side])\n        mc.walk_forward(1)\n    mc.turn_right()' }
+    { name: "Walk and build", code: 'from minecraft_remote.easy import mc\n\ncolours = ["red_wool", "yellow_wool", "lime_wool", "blue_wool"]\nfor side in range(4):\n    for step in range(4):\n        mc.create_block(mc.position_ahead(1, right=-1), block=colours[side])\n        mc.walk_forward(1)\n    mc.turn_right()' }
   ];
 
   /* Challenges: a build to copy. The solution is run to get the target, so the two always fit. */
   var CHALLENGES = [
     { id: "row", title: "A row", text: "Put 5 stone blocks in a row, 2 blocks in front of you. The middle one is straight ahead.",
       hint: "Use a for loop with range(5). right=i - 2 goes from -2 to 2.",
-      solution: "from minecraft_remote.easy import mc\n\nfor i in range(5):\n    mc.place_block(mc.position_ahead(2, right=i - 2), block=\"stone\")" },
+      solution: "from minecraft_remote.easy import mc\n\nfor i in range(5):\n    mc.create_block(mc.position_ahead(2, right=i - 2), block=\"stone\")" },
     { id: "tower", title: "A tower", text: "Build a tower of cobblestone, 4 blocks high, 2 blocks in front of you.",
       hint: "The loop variable is the height: up=height.",
-      solution: "from minecraft_remote.easy import mc\n\nfor height in range(4):\n    mc.place_block(mc.position_ahead(2, up=height), block=\"cobblestone\")" },
+      solution: "from minecraft_remote.easy import mc\n\nfor height in range(4):\n    mc.create_block(mc.position_ahead(2, up=height), block=\"cobblestone\")" },
     { id: "wall", title: "A wall", text: "Build a wall of bricks, 4 wide and 3 high. It stands 3 blocks ahead and starts straight in front of you, going to the right.",
       hint: "Two loops inside each other: one for the rows (up), one for the columns (right).",
-      solution: "from minecraft_remote.easy import mc\n\nfor row in range(3):\n    for column in range(4):\n        mc.place_block(mc.position_ahead(3, up=row, right=column), block=\"bricks\")" },
+      solution: "from minecraft_remote.easy import mc\n\nfor row in range(3):\n    for column in range(4):\n        mc.create_block(mc.position_ahead(3, up=row, right=column), block=\"bricks\")" },
     { id: "stairs", title: "Stairs", text: "Build stairs of oak_planks with 5 steps. The first step is 2 blocks ahead on the ground. Every step is one further and one higher.",
       hint: "One loop is enough: position_ahead(step + 2, up=step).",
-      solution: "from minecraft_remote.easy import mc\n\nfor step in range(5):\n    mc.place_block(mc.position_ahead(step + 2, up=step), block=\"oak_planks\")" },
+      solution: "from minecraft_remote.easy import mc\n\nfor step in range(5):\n    mc.create_block(mc.position_ahead(step + 2, up=step), block=\"oak_planks\")" },
     { id: "checker", title: "A checkerboard", text: "Lay a floor of 4 by 4 blocks, 2 blocks ahead, 2 to the left and 2 to the right of you. White and black wool take turns. The corner closest to you on the left is white_wool.",
       hint: "(row + column) % 2 == 0 is True for every second square.",
-      solution: "from minecraft_remote.easy import mc\n\nfor row in range(4):\n    for column in range(4):\n        spot = mc.position_ahead(row + 2, right=column - 2)\n        if (row + column) % 2 == 0:\n            mc.place_block(spot, block=\"white_wool\")\n        else:\n            mc.place_block(spot, block=\"black_wool\")" },
+      solution: "from minecraft_remote.easy import mc\n\nfor row in range(4):\n    for column in range(4):\n        spot = mc.position_ahead(row + 2, right=column - 2)\n        if (row + column) % 2 == 0:\n            mc.create_block(spot, block=\"white_wool\")\n        else:\n            mc.create_block(spot, block=\"black_wool\")" },
     { id: "rainbow", title: "A rainbow", text: "Put 6 wool blocks in a row, 3 blocks ahead, from left to right: red, orange, yellow, lime, blue, purple. The row starts 3 blocks to your left.",
       hint: "Make a list of the names, like colours = [\"red_wool\", \"orange_wool\", ...], and use colours[i].",
-      solution: "from minecraft_remote.easy import mc\n\ncolours = [\"red_wool\", \"orange_wool\", \"yellow_wool\", \"lime_wool\", \"blue_wool\", \"purple_wool\"]\nfor i in range(len(colours)):\n    mc.place_block(mc.position_ahead(3, right=i - 3), block=colours[i])" },
+      solution: "from minecraft_remote.easy import mc\n\ncolours = [\"red_wool\", \"orange_wool\", \"yellow_wool\", \"lime_wool\", \"blue_wool\", \"purple_wool\"]\nfor i in range(len(colours)):\n    mc.create_block(mc.position_ahead(3, right=i - 3), block=colours[i])" },
     { id: "window", title: "A wall with a window", text: "Build a wall of stone_bricks, 5 wide and 4 high, 3 blocks ahead with its middle straight in front of you. In its middle is a window of glass, 3 wide and 2 high.",
       hint: "Build the whole wall first. Then put glass over the middle: rows 1 and 2, right from -1 to 1.",
-      solution: "from minecraft_remote.easy import mc\n\nfor row in range(4):\n    for column in range(-2, 3):\n        mc.place_block(mc.position_ahead(3, up=row, right=column), block=\"stone_bricks\")\nfor row in range(1, 3):\n    for column in range(-1, 2):\n        mc.create_block(mc.position_ahead(3, up=row, right=column), block=\"glass\")" },
+      solution: "from minecraft_remote.easy import mc\n\nfor row in range(4):\n    for column in range(-2, 3):\n        mc.create_block(mc.position_ahead(3, up=row, right=column), block=\"stone_bricks\")\nfor row in range(1, 3):\n    for column in range(-1, 2):\n        mc.create_block(mc.position_ahead(3, up=row, right=column), block=\"glass\")" },
     { id: "pyramid", title: "A pyramid", text: "Build a pyramid of sand, 4 blocks tall. Its tip is above the spot 6 blocks ahead of you.",
       hint: "mc.pyramid(spot, 4) gives all the spots. mc.create_blocks(spots, \"sand\") fills them.",
       solution: "from minecraft_remote.easy import mc\n\nmc.create_blocks(mc.pyramid(mc.position_ahead(6), 4), \"sand\")" },
@@ -822,6 +838,7 @@
 
   /* For the tests, which run this file without a page. */
   if (typeof module !== "undefined" && module.exports) { module.exports = { run: run, BLOCKS: BLOCKS, SHAPES: SHAPES, EXAMPLES: EXAMPLES, CHALLENGES: CHALLENGES }; }
+  if (typeof window !== "undefined") { window.MinecraftRemotePython = { run: run }; }
   if (typeof document === "undefined") { return; }
 
   function element(tag, className, text) {
@@ -859,9 +876,8 @@
       while ((found = pattern.exec(challenge.solution)) !== null) {
         if (known(found[1]) && names.indexOf(found[1]) < 0) { names.push(found[1]); }
       }
-      var command = challenge.solution.indexOf("mc.place_block") >= 0 ? "mc.place_block" : "mc.create_block";
       return START + "# The blocks you need. Change the spots and add your loops.\n" + names.map(function (name, index) {
-        return command + "(mc.position_ahead(2, right=" + index + "), block=\"" + name + "\")";
+        return "mc.create_block(mc.position_ahead(2, right=" + index + "), block=\"" + name + "\")";
       }).join("\n") + "\n";
     }
     function codeKey() { return mode < 0 ? STORE : STORE + "-" + CHALLENGES[mode].id; }

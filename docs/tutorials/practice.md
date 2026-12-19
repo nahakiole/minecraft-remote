@@ -169,7 +169,8 @@ the program build the right picture.
 ## Walk to the gold block
 
 Type a real Python program that walks your player to the gold block. The
-first maps need only a few commands. The later ones need loops.
+first maps need only a few commands. The later ones need loops. The last six
+are explorer maps: they are new every time, so your program has to look around.
 
 <div id="cp-walk">
 <noscript>This page needs JavaScript to show the exercises.</noscript>
@@ -196,6 +197,33 @@ These commands work here. They are the same as in Minecraft:
 - The buttons under the box add a line, if you do not want to type it.
 - Your program stays in the box when you come back later.
 
+#### Explorer maps
+
+Maps 13 to 18 are made new for every run: a hallway of unknown length, a wall
+with one gap, a winding path, a maze, emeralds to count and a path through
+lava. Counting squares does not work there. Your program has to look at the
+blocks around your player and decide what to do.
+
+| Command | What it does |
+| --- | --- |
+| `mc.position_ahead(1)` | The square ahead of your player. |
+| `mc.position_ahead(0, right=1)` | The square on its right. `right=-1` is the left. |
+| `mc.position_ahead(1, up=-1)` | The floor of the square ahead. |
+| `mc.block_at(spot)` | The block at that spot. |
+| `block.is_air` | `True` when nothing is there, so you can walk in. |
+| `block.name` | The name of the block, like `"lava"` or `"emerald_block"`. |
+| `while test:` | Repeats the lines below it as long as the test is true. |
+| `if test:`, `elif test:`, `else:` | Runs the lines below it only in that case. |
+| `mc.chat(count)` | Shows a value in the chat. |
+
+- Your program must reach the gold block on 3 different maps in a row.
+- On the path, the maze and the lava map the run stops by itself on the gold
+  block, so `while True:` is fine there. On the others your program has to
+  end on the gold block.
+- Lava does not stand in your way, it lies in the floor. Look at the floor
+  before you step.
+- **New map** shows another map without running your program.
+
 Your program runs in Minecraft just as you typed it. Stand on flat ground with
 some room around you, copy it into a file, and run it.
 [Say hello](01-say-hello.md) shows how.
@@ -221,6 +249,13 @@ Python runs a program one line at a time and remembers its variables. Here
 - For an `if` or `while` line, say if its test is `True` or `False`. That
   decides which line runs next.
 - For `mc.chat(...)`, type the text that shows up in the chat.
+- In programs with a function, the page sometimes asks **which line runs
+  next**. Type the number or click the line. A call jumps into the function,
+  and `return` jumps back to the line that called it.
+- **What is %?** and buttons like it explain a sign or word of the program,
+  show examples, and ask you three quick questions.
+- You can answer with the keyboard: **T** for True, **F** for False, **Enter**
+  for OK and to go on. Just start typing to fill in an answer.
 - **Python remembers** shows every variable and its newest value. Use it:
   real programmers look up values the same way.
 - Two wrong tries and the page shows the answer. The number only turns green
@@ -269,8 +304,8 @@ These commands work in the playground. They are the same as in Minecraft:
 | Command | What it does |
 | --- | --- |
 | `mc.position_ahead(2, up=1, right=3)` | A spot 2 blocks ahead, 1 up and 3 to the right |
-| `mc.place_block(spot, block="stone")` | Puts a block on the spot |
-| `mc.create_block(spot, block="stone")` | The same here. In the game it needs cheats |
+| `mc.create_block(spot, block="stone")` | Puts a block on the spot. In the game it needs cheats |
+| `mc.place_block(spot, block="stone")` | The same here. In the game your player places it by hand |
 | `mc.remove_block(spot)` | Takes the block away again |
 | `mc.walk_forward(2)`, `mc.walk_back(1)` | Moves your player |
 | `mc.turn_left()`, `mc.turn_right()`, `mc.turn_around()` | Turns your player |

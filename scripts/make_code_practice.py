@@ -822,6 +822,121 @@ TRACES: list[dict[str, Any]] = [
             mc.chat("biggest", best)
         """,
     },
+    {
+        "id": "join", "title": "Text and numbers", "idea": "str( ) turns a number into text",
+        "numbers": V("s n", ("Steve", 3), ("Alex", 7), ("Robin", 5)),
+        "code": """
+            name = "{s}"
+            level = {n}
+            label = name + " level " + str(level)
+            level = level + 1
+            label = label + "!"
+            mc.chat(label)
+        """,
+    },
+    {
+        "id": "repeat-text", "title": "Text times a number", "idea": "* repeats a text",
+        "numbers": V("n s", (2, "door"), (3, "gap"), (1, "gate")),
+        "code": """
+            wall = "#" * {n}
+            row = wall + "{s}" + wall
+            size = len(row)
+            mc.chat(row, size)
+        """,
+    },
+    {
+        "id": "list", "title": "A list of blocks", "idea": "lists: [0], [-1], append and len",
+        "numbers": V("a b", ("glass", "dirt"), ("sand", "wool"), ("clay", "ice")),
+        "code": """
+            blocks = ["stone", "{a}"]
+            blocks.append("{b}")
+            first = blocks[0]
+            last = blocks[-1]
+            count = len(blocks)
+            mc.chat(first, last, count)
+        """,
+    },
+    {
+        "id": "list-grow", "title": "A loop fills a list", "idea": "append in a loop",
+        "numbers": V("n m", (3, 2), (3, 5), (4, 3)),
+        "code": """
+            heights = []
+            for step in range({n}):
+                heights.append(step * {m})
+            mc.chat(heights)
+        """,
+    },
+    {
+        "id": "stacks", "title": "Stacks of 64", "idea": "// divides and drops the rest, % is the rest",
+        "numbers": V("a", (130,), (200,), (75,)),
+        "code": """
+            blocks = {a}
+            stacks = blocks // 64
+            rest = blocks % 64
+            mc.chat(stacks, "stacks and", rest)
+        """,
+    },
+    {
+        "id": "logic", "title": "Two tests at once", "idea": "and, or, not",
+        "numbers": V("h r", (70, False), (5, False), (70, True)),
+        "code": """
+            height = {h}
+            raining = {r}
+            if height > 60 and not raining:
+                mc.chat("build the tower")
+            if height < 10 or raining:
+                mc.chat("go inside")
+        """,
+    },
+    {
+        "id": "break", "title": "Stop the loop early", "idea": "break leaves the loop",
+        "numbers": V("a m", (7, 5), (10, 4), (5, 3)),
+        "code": """
+            found = 0
+            for number in range({a}, 20):
+                if number % {m} == 0:
+                    found = number
+                    break
+            mc.chat("found", found)
+        """,
+    },
+    {
+        "id": "grid", "title": "Rows and columns", "idea": "nested loops with a counter",
+        "numbers": V("r c", (2, 2), (2, 3), (3, 2)),
+        "code": """
+            placed = 0
+            for row in range({r}):
+                for column in range({c}):
+                    placed = placed + 1
+            mc.chat("blocks", placed)
+        """,
+    },
+    {
+        "id": "function", "title": "A function gives back a value", "idea": "def and return",
+        "numbers": V("a", (3,), (5,), (4,)),
+        "code": """
+            def double(number):
+                return number * 2
+
+            small = double({a})
+            big = double(small)
+            mc.chat(small, big)
+        """,
+    },
+    {
+        "id": "function-if", "title": "A function that decides", "idea": "return ends the function",
+        "numbers": V("x y z", (3, 8, 5), (6, 2, 9), (4, 7, 1)),
+        "code": """
+            def bigger(a, b):
+                if a > b:
+                    return a
+                return b
+
+            best = bigger({x}, {y})
+            best = bigger(best, {z})
+            mc.chat("best", best)
+        """,
+    },
 ]
 
 
@@ -843,15 +958,21 @@ def run_trace(code: str) -> list[dict[str, Any]]:
             said.append(" ".join(str(part) for part in parts))
 
     world: dict[str, Any] = {"mc": Chat()}
-    state: dict[str, Any] = {"line": None, "before": {}}
+    state: dict[str, Any] = {"line": None, "before": {}, "frame": None}
 
     def variables() -> dict[str, Any]:
+        """The variables Python has now: the program's own, and inside a function also the function's."""
+
+        frame = state["frame"]
+        names = dict(world)
+        if frame is not None and frame.f_code.co_name != "<module>":
+            names.update(frame.f_locals)
         return {
-            name: copy.deepcopy(value) for name, value in world.items()
+            name: copy.deepcopy(value) for name, value in names.items()
             if name != "mc" and not name.startswith("_") and isinstance(value, (bool, int, str, list))
         }
 
-    def close(next_line: int | None) -> None:
+    def close(next_line: int | None, jump: str = "") -> None:
         if state["line"] is None:
             return
         now = variables()
@@ -860,7 +981,13 @@ def run_trace(code: str) -> list[dict[str, Any]]:
             if name not in state["before"] or state["before"][name] != value
             or type(state["before"][name]) is not type(value)
         }
-        steps.append({"line": state["line"], "sets": sets, "says": list(said), "next": next_line})
+        step: dict[str, Any] = {"line": state["line"], "sets": sets, "says": list(said), "next": next_line}
+        drops = sorted(name for name in state["before"] if name not in now)
+        if drops:
+            step["drops"] = drops  # a function is over: Python forgets its variables
+        if jump:
+            step["jump"] = jump    # "call": into a function, "return": back to the line that called it
+        steps.append(step)
         said.clear()
         state["before"] = now
 
@@ -868,8 +995,15 @@ def run_trace(code: str) -> list[dict[str, Any]]:
         if frame.f_code.co_filename != "<trace>":
             return None
         if event == "line":
-            close(frame.f_lineno)
+            called = state["frame"] is not None and frame is not state["frame"] and frame.f_back is state["frame"]
+            state["frame"] = frame     # first, so a function's values count as set by the calling line
+            close(frame.f_lineno, "call" if called else "")
             state["line"] = frame.f_lineno
+        elif event == "return" and frame.f_code.co_name != "<module>":
+            # Back to the calling line: what it stores now belongs to that line again.
+            close(frame.f_back.f_lineno, "return")
+            state["line"] = frame.f_back.f_lineno
+            state["frame"] = frame.f_back
         return tracer
 
     compiled = compile(code, "<trace>", "exec")
@@ -895,8 +1029,12 @@ def solve_trace(exercise: dict[str, Any]) -> dict[str, Any]:
                 item["inside"] = step["next"] == step["line"] + 1
             elif text.startswith("for ") and not step["sets"]:
                 item["ends"] = True  # the loop has no value left and is over
+            if step.get("drops"):
+                item["drops"] = step["drops"]
+            if step.get("jump"):
+                item["jump"] = step["next"] + OFFSET  # asked: which line runs next?
             steps.append(item)
-        asked = sum(len(step["sets"]) + len(step["says"]) + ("test" in step) for step in steps)
+        asked = sum(len(step["sets"]) + len(step["says"]) + ("test" in step) + ("jump" in step) for step in steps)
         if not 3 <= asked <= 22:
             raise ValueError(f"{exercise['id']} {values}: {asked} questions is too few or too many")
         versions.append({"code": IMPORT + "\n".join(lines), "steps": steps})

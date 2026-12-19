@@ -143,6 +143,7 @@ extra_javascript:
   - assets/practice/code-exercises.js
   - assets/js/editor-keys.js
   - assets/js/indent-sound.js
+  - assets/js/walk-explorer.js
   - assets/js/code-practice.js
   - assets/js/playground.js
   - assets/js/practice-switch.js
