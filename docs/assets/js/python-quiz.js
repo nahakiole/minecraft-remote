@@ -642,9 +642,10 @@ if (game.missed[question.id]) {
       function checkCode() {
         if (game.waiting) { return; }
         var mine = tidy(box.value);
-        var there = tidy(question.given || "");
+        var there = tidy(question.given || ""), retyped = false;
         if (there.length && mine.length > there.length && sameCode(mine.slice(0, there.length), there)) {
           mine = mine.slice(there.length);          // typed the locked lines again: that is fine
+          retyped = true;
         }
         var right = question.answers.some(function (answer) { return sameCode(tidy(answer), mine); });
         note.textContent = "";
@@ -676,7 +677,13 @@ if (game.missed[question.id]) {
         }
         tries += 1;
         game.streak = 0;
-        sounds.wrong();
+        // Wrongly moved in lines get the indentation alarm instead of the plain wrong sound.
+        var whole = (question.given && !retyped ? question.given.replace(/\s+$/, "") + "\n" : "") + box.value.replace(/\t/g, "    ");
+        if (typeof window.MinecraftRemoteIndentWrong === "function" && window.MinecraftRemoteIndentWrong(whole)) {
+          window.MinecraftRemoteIndentFail();
+        } else {
+          sounds.wrong();
+        }
         stage.classList.remove("pq-flash-wrong"); void stage.offsetWidth; stage.classList.add("pq-flash-wrong");
         note.className = "pq-note pq-note--wrong";
         note.appendChild(element("strong", "", "Not yet. "));

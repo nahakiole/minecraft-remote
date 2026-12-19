@@ -264,10 +264,6 @@ lighthouse and a castle:
 Your programs stay in your browser, one for free play and one for each
 challenge.
 
-An indentation mistake sets off an alarm: a buzz and a voice that says
-"Indentation fail". It also sounds in **Walk to the gold block** when you run
-a program. The **Sound off** button of the speed quiz silences it.
-
 These commands work in the playground. They are the same as in Minecraft:
 
 | Command | What it does |

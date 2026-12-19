@@ -1141,12 +1141,19 @@
     }
     area.addEventListener("input", changed);
     /* Tab moves a line in, Enter keeps the spaces of the line above (and adds 4 after a colon). */
+    var warned = null;                                   // the line the colon alarm last rang for
     area.addEventListener("keydown", function (event) {
       var from = area.selectionStart, to = area.selectionEnd, text = area.value, insert = null;
       if (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) { insert = "    "; }
       else if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
         var lineStart = text.lastIndexOf("\n", from - 1) + 1, before = text.slice(lineStart, from);
         insert = "\n" + /^ */.exec(before)[0] + (/:\s*$/.test(before) ? "    " : "");
+        // The colon alarm: Enter at the end of a for, while, if, elif or else line with no colon.
+        var bare = before.replace(/#.*$/, "").trim(), rest = text.slice(to).split("\n")[0];
+        if (/^(if|elif|else|while|for|def)\b/.test(bare) && !/:$/.test(bare) && !rest.trim() && warned !== bare) {
+          warned = bare;
+          if (typeof window.MinecraftRemoteColonAlarm === "function") { window.MinecraftRemoteColonAlarm(); }
+        } else if (/:$/.test(bare)) { warned = null; }      // fixed: the same slip rings again next time
       } else if (event.key === "Backspace" && from === to && /(^|\n) *    $/.test(text.slice(0, from))) {
         event.preventDefault();
         area.value = text.slice(0, from - 4) + text.slice(to);
