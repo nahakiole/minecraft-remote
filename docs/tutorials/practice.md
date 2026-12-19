@@ -351,6 +351,10 @@ The creative commands for many blocks at once work too:
 | `mc.replace_blocks(a, b, "stone", "bricks")` | Swaps one kind of block for another inside a box |
 | `spot.up(2)`, `spot.down()`, `spot.north()`, `spot.east(3)` | A spot next to another spot |
 | `mc.offset(spot, forward=2, right=1)` | A spot counted from another spot, the way you look |
+| `spot + (1, 0, 2)`, `spot - (0, 1, 0)` | A spot moved by x, y and z |
+| `spot_a - spot_b`, `spot * 2`, `-spot` | Maths with spots: the way from one to the other, twice as far, the other way |
+| `spot.distance_to(other)`, `spot.length` | How far apart two spots are |
+| `spot.x`, `spot.y`, `spot.z`, `spot[0]` | The three numbers of a spot |
 
 Add `hollow=True` to a shape or to `mc.fill` for only the outside. A shape is
 a list of spots, so `len(mc.sphere(spot, 4))` tells you how many blocks it

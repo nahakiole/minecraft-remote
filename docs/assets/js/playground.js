@@ -72,7 +72,10 @@
     if (value === null) { return "None"; }
     if (value === true) { return "True"; }
     if (value === false) { return "False"; }
-    if (Array.isArray(value)) { return "[" + value.map(function (one) { return typeof one === "string" ? "'" + one + "'" : show(one); }).join(", ") + "]"; }
+    if (Array.isArray(value)) {
+      var inner = value.map(function (one) { return typeof one === "string" ? "'" + one + "'" : show(one); }).join(", ");
+      return value.tuple ? "(" + inner + (value.length === 1 ? "," : "") + ")" : "[" + inner + "]";
+    }
     if (value && value.spot) { return "spot(right=" + value.r + ", forward=" + value.f + ", up=" + value.u + ")"; }
     if (value && value.isBlock) { return value.name; }
     return String(value);
@@ -166,12 +169,32 @@
       throw new Problem(line, "I do not know the command " + name + "( ). Commands for your player start with mc.");
     }
 
+    /* Maths with spots, as in the game: spot + (1, 2, 3), spot - other, spot * 2, -spot.
+       The three numbers are x, y and z. In the playground x is to the left of the start. */
+    function three(value, sign) {                        // x, y, z of a spot or of three numbers, or null
+      if (value && value.spot) { return [-value.r, value.u, value.f]; }
+      if (Array.isArray(value)) {
+        if (value.length !== 3 || !value.every(function (one) { return typeof one === "number"; })) {
+          throw new Problem(line, "TypeError: a spot needs three numbers for " + sign + ", like this: spot " + sign + " (1, 0, 0)");
+        }
+        return value;
+      }
+      return null;
+    }
+    function spotFrom(x, y, z) { return { spot: true, r: -x || 0, f: z, u: y }; }
     function atom() {
       var token = list[at++];
       if (token === undefined) { throw new Problem(line, "Something is missing at the end of this line."); }
       if (token.kind === "number" || token.kind === "text") { return token.value; }
       if (token.kind === "sign" && token.value === "(") {
         var inner = or();
+        if (peek(",")) {                                  // (1, 2, 3): a tuple, a list that cannot change
+          var group = [inner];
+          while (peek(",")) { at += 1; if (!peek(")")) { group.push(or()); } }
+          need(")", "A closing bracket ) is missing.");
+          group.tuple = true;
+          return group;
+        }
         need(")", "A closing bracket ) is missing.");
         return inner;
       }
@@ -217,7 +240,9 @@
         if (name === "x") { return -value.r; }
         if (name === "y") { return value.u; }
         if (name === "z") { return value.f; }
-        throw new Problem(line, "A spot has .x, .y and .z, and commands like .up(1). I do not know ." + name + " without brackets.");
+        if (name === "length") { return Math.sqrt(value.r * value.r + value.f * value.f + value.u * value.u); }
+        if (name === "block") { return spotFrom(Math.floor(-value.r), Math.floor(value.u), Math.floor(value.f)); }
+        throw new Problem(line, "A spot has .x, .y, .z, .length and .block, and commands like .up(1). I do not know ." + name + " without brackets.");
       }
       at += 1;
       var given = callArguments(), moves = { up: [0, 0, 1], down: [0, 0, -1], south: [0, 1, 0], north: [0, -1, 0], west: [1, 0, 0], east: [-1, 0, 0] };
@@ -244,7 +269,12 @@
         });
         return { spot: true, r: value.r - by.x, f: value.f + by.z, u: value.u + by.y };
       }
-      throw new Problem(line, "A spot knows .up, .down, .north, .south, .east, .west and .offset, not ." + name + ".");
+      if (name === "distance_to") {
+        var goal = given.list.length === 1 && !Object.keys(given.named).length ? three(given.list[0], "distance_to") : null;
+        if (!goal) { throw new Problem(line, ".distance_to( ) takes one spot."); }
+        return Math.sqrt(Math.pow(goal[0] + value.r, 2) + Math.pow(goal[1] - value.u, 2) + Math.pow(goal[2] - value.f, 2));
+      }
+      throw new Problem(line, "A spot knows .up, .down, .north, .south, .east, .west, .offset and .distance_to, not ." + name + ".");
     }
     function postfix() {
       var value = atom();
@@ -259,6 +289,7 @@
         at += 1;
         var index = or();
         need("]", "A closing bracket ] is missing.");
+        if (value && value.spot) { value = three(value); value.tuple = true; }     // spot[0] is x, spot[1] is y, spot[2] is z
         if (typeof value !== "string" && !Array.isArray(value)) { throw new Problem(line, "Only a list or a text has places like [0]."); }
         index = numberOf(index, "A place in a list");
         if (index < 0) { index += value.length; }
@@ -275,7 +306,12 @@
       return value;
     }
     function unary() {
-      if (peek("-")) { at += 1; return -numberOf(unary(), "The minus sign"); }
+      if (peek("-")) {
+        at += 1;
+        var turned = unary();
+        if (turned && turned.spot) { return spotFrom(turned.r, -turned.u, -turned.f); }
+        return -numberOf(turned, "The minus sign");
+      }
       if (peek("+")) { at += 1; return numberOf(unary(), "The plus sign"); }
       return power();
     }
@@ -283,6 +319,12 @@
       var value = unary();
       while (peek("*") || peek("/") || peek("//") || peek("%")) {
         var sign = list[at++].value, other = unary();
+        if (sign === "*" && ((value && value.spot) || (other && other.spot))) {
+          var arrow = value && value.spot ? value : other, by = value && value.spot ? other : value;
+          if (typeof by !== "number") { throw new Problem(line, "TypeError: a spot can only be multiplied by a number, like this: spot * 2"); }
+          value = spotFrom(-arrow.r * by, arrow.u * by, arrow.f * by);
+          continue;
+        }
         if (sign === "*" && (typeof value === "string" || Array.isArray(value)) !== (typeof other === "string" || Array.isArray(other))) {
           var many = typeof value === "number" ? other : value, times = numberOf(typeof value === "number" ? value : other, "*");
           var copies = typeof many === "string" ? "" : [];
@@ -303,7 +345,12 @@
       var value = product();
       while (peek("+") || peek("-")) {
         var sign = list[at++].value, other = product();
-        if (sign === "+" && typeof value === "string" && typeof other === "string") { value += other; }
+        if ((value && value.spot) || (other && other.spot)) {
+          var one = three(value, sign), two = three(other, sign);
+          if (!one || !two) { throw new Problem(line, "TypeError: a spot and " + kind(one ? other : value) + " cannot be put together with " + sign + ". Use three numbers: spot " + sign + " (1, 0, 0)"); }
+          value = sign === "+" ? spotFrom(one[0] + two[0], one[1] + two[1], one[2] + two[2]) : spotFrom(one[0] - two[0], one[1] - two[1], one[2] - two[2]);
+        }
+        else if (sign === "+" && typeof value === "string" && typeof other === "string") { value += other; }
         else if (sign === "+" && Array.isArray(value) && Array.isArray(other)) { value = value.concat(other); }
         else if (typeof value === "string" || typeof other === "string") {
           throw new Problem(line, "TypeError: a text and a number cannot be put together with " + sign + ". Use str( ) or int( ) first.");
@@ -316,6 +363,8 @@
         return one.length === other.length && one.every(function (value, index) { return same(value, other[index]); });
       }
       if (one && other && one.spot && other.spot) { return one.r === other.r && one.f === other.f && one.u === other.u; }
+      if (one && one.spot && Array.isArray(other)) { return same([-one.r, one.u, one.f], other); }
+      if (other && other.spot && Array.isArray(one)) { return same(one, [-other.r, other.u, other.f]); }
       if (typeof one === "boolean") { one = one ? 1 : 0; }
       if (typeof other === "boolean") { other = other ? 1 : 0; }
       return one === other;
@@ -476,6 +525,12 @@
       return result;
     }
     function spotOf(value, name, line) {
+      if (Array.isArray(value) && value.some(function (one) { return one && one.spot; })) {
+        // mc.create_block(mc.sphere(center, 4)): many spots where one is needed.
+        var many = { create_block: 'mc.create_blocks(spots, "stone")', remove_block: "mc.remove_blocks(spots)", place_block: 'mc.build(spots, block="stone")' }[name];
+        throw new Problem(line, "mc." + name + " needs one spot, but this is a list of " + value.length + " spots. " +
+          (many ? "For many blocks at once use " + many + "." : "Take one spot out of the list, like this: spots[0]"));
+      }
       if (!value || !value.spot) {
         throw new Problem(line, "mc." + name + " needs a spot first. Make one with mc.position_ahead(2) and put it in the brackets.");
       }
@@ -1042,7 +1097,8 @@
         { name: "turn_left", end: "()" }, { name: "turn_right", end: "()" }, { name: "turn_around", end: "()" }, { name: "chat", note: "(text)" }
       ],
       members: [{ name: "up", end: "(", note: "(blocks)" }, { name: "down", end: "(", note: "(blocks)" }, { name: "north", end: "(" }, { name: "south", end: "(" },
-        { name: "east", end: "(" }, { name: "west", end: "(" }, { name: "x" }, { name: "y" }, { name: "z" }],
+        { name: "east", end: "(" }, { name: "west", end: "(" }, { name: "offset", end: "(", note: "(x=0, y=0, z=0)" },
+        { name: "distance_to", end: "(", note: "(spot)" }, { name: "x" }, { name: "y" }, { name: "z" }, { name: "length" }, { name: "block" }],
       blocks: Object.keys(BLOCKS).concat(Object.keys(SHAPES)).sort(),
       words: ["up=", "right=", "block=", "hollow=True"]
     });

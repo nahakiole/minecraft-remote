@@ -150,6 +150,11 @@ PROGRAMS = [
     "t = mc.position_ahead(4)\nprint(mc.create_blocks(mc.cylinder(t, 2.2, 5, hollow=True), 'stone_bricks'), mc.create_blocks(mc.pyramid(t.up(5), 3), 'red_wool'))\nmc.create_blocks(mc.pyramid(mc.position_ahead(12, right=3), 4, hollow=True), 'sand')\nfor a in [[0, 0, 0, 7, 3, 2], [1, 5, 2, -6, 0, -3], [0, 0, 1, 0, 0, 1], [-5, 2, 9, 4, 3, 0], [0, 0, 0, 5, 2, 0]]:\n    cells = mc.line(mc.position_ahead(a[0], a[1], a[2]), mc.position_ahead(a[3], a[4], a[5]))\n    print(len(cells), mc.create_blocks(cells, 'oak_fence'))",
     "a = mc.position_ahead(2, up=0, right=-3)\nb = mc.position_ahead(7, up=4, right=3)\nprint(mc.fill(a, b, 'stone', hollow=True), len(mc.box(a, b)), len(mc.box(b, a, hollow=True)))\nprint(mc.fill(a.up(1), b.down(1), 'glass', replace=False), mc.replace_blocks(a, b, 'stone', 'bricks'))\nprint(mc.clear_area(mc.offset(a, forward=1, right=1), mc.offset(a, forward=1, up=2, right=5)))\nprint(mc.build(mc.box(a, b.down(4)), block='sand'), mc.remove_blocks(mc.box(a, a.up(4))))\nmc.fill(mc.position_ahead(-3), mc.position_ahead(-5, 2, 1))",
     "s = mc.position_ahead(3, up=2, right=1)\nprint(s.x, s.y, s.z, s.up().y, s.down(2).y, s.north(2).z, s.south().z, s.east(3).x, s.west().x, s.offset(x=1, y=2, z=3).z, s.offset(4).x)\nmc.turn_right()\nmc.walk_forward(2)\nfor spot in [s, s.up(2), s.east(), s.north(3), mc.offset(s, forward=2, up=1, right=-1), mc.position_ahead(1)]:\n    mc.create_block(spot, block='gold_block')\nmc.create_blocks(mc.sphere(mc.position_ahead(0), 1))",
+    # Maths with spots: + - * and the minus sign, with three numbers or another spot.
+    "s = mc.position_ahead(3, up=2, right=1)\nt = s + (1, 1, 1)\nu = (0, 2, 0) + s\nv = s - (1, 0, 2)\nw = (s - t) * 3\n"
+    "print(t.x - s.x, t.y - s.y, t.z - s.z, u.y - s.y, v.x - s.x, v.z - s.z, w.x, w.y, (-w).z, (2 * w).x, s[1] == s.y, s[0] == s.x, s[2] == s.z, "
+    "t.distance_to(s) > 1.7, (t - s).length < 1.8, s.block == s, s + [1, 0, 0] == s.east(), t == s, ((4, 5, 6) - s).y + s.y, (1, 2), (3,))\n"
+    "for spot in [t, u, v, s + (s.up(2) - s), s - (0, -2, 0)]:\n    mc.create_block(spot, block='gold_block')",
     "for letter in 'abc':\n    print(letter, letter == 'b', str(3) + letter)  # a comment with a # in it\nprint(True and 5, 0 or 'x', [1, 'a'], None)",
 ]
 
@@ -177,6 +182,9 @@ class PlaygroundTests(unittest.TestCase):
     def test_mistakes_get_a_friendly_message_with_the_line(self) -> None:
         mistakes = {
             "x = 3\nmc.place_block(spot)": (2, "do not know the name spot"),
+            "c = mc.position_ahead(6)\nmc.create_block(mc.sphere(c, 2), block='glass')": (2, "use mc.create_blocks("),
+            "c = mc.position_ahead(6)\nmc.remove_block(mc.sphere(c, 2))": (2, "use mc.remove_blocks("),
+            "c = mc.position_ahead(6)\nmc.sphere(mc.sphere(c, 2), 2)": (2, "needs one spot, but this is a list"),
             "for i in range(3)\n    mc.walk_forward(1)": (1, "colon"),
             "for i in range(3):\nmc.walk_forward(1)": (2, "IndentationError"),
             'mc.place_block(mc.position_ahead(2), block="bedrock")': (1, "no block called"),

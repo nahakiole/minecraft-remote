@@ -95,6 +95,13 @@ class ModelTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             block_coordinates(Block(BLOCKS[2]), 5, 6)
 
+    def test_many_positions_where_one_is_needed_point_to_create_blocks(self) -> None:
+        # mc.create_block(mc.sphere(center, 4)) is an easy mistake: say what to use instead.
+        for many in ([Position(1, 2, 3), Position(1, 2, 4)], [(1, 2, 3), (4, 5, 6), (7, 8, 9)], [Block(BLOCKS[0])]):
+            with self.assertRaisesRegex(TypeError, r"list of \d+ positions.*mc\.create_blocks\("):
+                block_coordinates(many)
+        self.assertEqual(block_coordinates([1, 2, 3]), (1, 2, 3))
+
 
 class FriendlyClientTests(unittest.TestCase):
     def test_scans_return_blocks_and_entities(self) -> None:

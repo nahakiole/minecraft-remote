@@ -245,6 +245,7 @@
 
   function complete(area, options) {
     var list = document.createElement("div"), items = [], chosen = 0, from = 0, open = false;
+    var skip = "", skipAt = -1;                           // brackets just written for you: typing them again does nothing
     list.className = "mr-auto"; list.hidden = true;
     list.setAttribute("role", "listbox");
     document.body.appendChild(list);
@@ -271,6 +272,8 @@
       if (quote) {
         match = /[a-z_]*$/.exec(before);
         if (!options.blocks || before.charAt(before.length - match[0].length - 1) !== quote) { return null; }
+        // Only where a block name belongs: after block=, after a comma, in a list or a comparison. Not in a chat text.
+        if (!/(block\s*=|,|\[|[=!]=|\bin)\s*$/.test(before.slice(0, before.length - match[0].length - 1))) { return null; }
         made = options.blocks.filter(function (name) { return name.indexOf(match[0]) === 0; })
           .concat(options.blocks.filter(function (name) { return match[0] && name.indexOf(match[0]) > 0; }))
           .map(function (name) { return { show: name, text: name + (next === quote ? "" : quote), kind: "block" }; });
@@ -278,12 +281,12 @@
       }
       if ((match = /\bmc\.([a-z_]*)$/.exec(before))) {
         made = options.commands.filter(function (one) { return one.name.indexOf(match[1]) === 0; })
-          .map(function (one) { return { show: one.name, note: one.note || "", text: one.name + (one.end || "("), kind: "command" }; });
+          .map(function (one) { return { show: one.name, note: one.note || "", text: one.name + (next === "(" ? "" : one.end || "("), kind: "command" }; });
         return { from: caret - match[1].length, items: made };
       }
       if ((match = /[\w)\]]\.([a-z_]*)$/.exec(before))) {
         made = (options.members || []).filter(function (one) { return one.name.indexOf(match[1]) === 0; })
-          .map(function (one) { return { show: one.name, note: one.note || "", text: one.name + (one.end || ""), kind: "part" }; });
+          .map(function (one) { return { show: one.name, note: one.note || "", text: one.name + (next === "(" ? "" : one.end || ""), kind: "part" }; });
         return { from: caret - match[1].length, items: made };
       }
       if ((match = /(^|[^\w.])([A-Za-z_]\w*)$/.exec(before))) {
@@ -291,7 +294,10 @@
         var inBrackets = before.split("(").length > before.split(")").length;
         var all = names.map(function (name) { return { show: name, text: name, kind: "name" }; })
           .concat(inBrackets ? (options.words || []).map(function (name) { return { show: name, text: name, kind: "word" }; }) : [])
-          .concat(WORDS.map(function (name) { return { show: name.trim(), text: name, kind: "python" }; }));
+          .concat(WORDS.map(function (name) {
+            var cut = (next === "(" && /\($/.test(name)) || (next === " " && / $/.test(name)) || (next === ":" && /:$/.test(name));
+            return { show: name.trim(), text: cut ? name.slice(0, -1) : name, kind: "python" };
+          }));
         made = all.filter(function (one) { return one.show.indexOf(word) === 0; });
         if (made.some(function (one) { return one.show === word || one.text === word; })) { return null; }   // already a whole word
         return { from: caret - word.length, items: made };
@@ -330,10 +336,19 @@
       list.hidden = false;
       draw(); place();
     }
+    /* Is the list still about the place where the cursor is? The cursor may have been
+       moved with the mouse since the list opened. */
+    function fits() {
+      var found = open ? find() : null;
+      return Boolean(found && found.from === from && found.items.length);
+    }
     function take() {
-      var item = items[chosen];
+      var item = items[chosen], still = fits();
       close();
-      if (item) { complete.taking = true; put(area, from, area.selectionStart, item.text); complete.taking = false; }
+      if (!item || !still) { return; }
+      complete.taking = true; put(area, from, area.selectionStart, item.text); complete.taking = false;
+      var tail = /(\(\)|\(|["'])$/.exec(item.text);
+      skip = tail ? tail[0] : ""; skipAt = area.selectionStart;
     }
     area.addEventListener("input", function (event) {
       // Only while typing or deleting letters, not after a paste or an undo.
@@ -342,7 +357,17 @@
       look();
     });
     area.addEventListener("keydown", function (event) {
+      /* The list just wrote a bracket or a quote. Typing the same sign now would double it. */
+      if (skip && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+        if (area.selectionStart === skipAt && area.selectionEnd === skipAt && event.key === skip.charAt(0)) {
+          event.preventDefault(); event.stopImmediatePropagation();
+          skip = skip.slice(1);
+          return;
+        }
+        skip = "";
+      }
       if (!open) { return; }
+      if (!fits()) { close(); return; }                   // the cursor is somewhere else now: the key works as always
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         chosen = (chosen + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
         draw();
@@ -355,6 +380,7 @@
       event.stopImmediatePropagation();
     }, true);
     area.addEventListener("blur", close);
+    area.addEventListener("mousedown", close);
     // The page may move while you type (an error message scrolls into view): the list moves along.
     window.addEventListener("scroll", function (event) { if (open && !list.contains(event.target)) { place(); } }, true);
     window.addEventListener("resize", close);

@@ -467,6 +467,12 @@ def block_coordinates(x: Any, y: Any = None, z: Any = None) -> tuple[int, int, i
     ):
         if y is not None or z is not None:
             raise TypeError("pass either one position or three x, y, z numbers, not both")
+        if not hasattr(x, "x") and any(isinstance(part, (tuple, list, Mapping)) for part in x):
+            # mc.create_block(mc.sphere(center, 4)): many positions where one is needed.
+            raise TypeError(
+                f"this is a list of {len(x)} positions, but one position is needed here. "
+                'For many blocks at once use mc.create_blocks(positions, "stone"), or go through them with a for loop'
+            )
         try:
             px, py, pz = (x.x, x.y, x.z) if hasattr(x, "x") else x
         except ValueError:
