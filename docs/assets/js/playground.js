@@ -701,8 +701,20 @@
   /* With a host, the commands of mc go to host.command(name, given, line) instead of the
      playground's own world: Walk to the gold block runs its explorer maps this way. A host
      ends the program early by throwing { walkStop: true }. */
-  function run(text, host) {
+  /* pause, if given, is { at: n }: the run halts before the step after step n. It then
+     holds the line that would run next and the variables. pause.count counts the steps. */
+  function run(text, host, pause) {
     var world = new World(), steps = 0, problem = null, inWhile = 0;
+    if (pause) { pause.count = 0; pause.line = 0; pause.names = null; }
+    function stop(line, names) {
+      if (!pause) { return; }
+      if (pause.count >= pause.at) {
+        pause.line = line; pause.names = {};
+        Object.keys(names).forEach(function (name) { if (name.charAt(0) !== "\u0000") { pause.names[name] = names[name]; } });
+        throw { walkStop: true };
+      }
+      pause.count += 1;
+    }
     if (host) {
       host.tools = world.tools();
       world.command = function (name, given, line) { return host.command(name, given, line); };
@@ -716,6 +728,7 @@
       for (var index = 0; index < body.length; index += 1) {
         var node = body[index];
         tick(node.line);
+        stop(node.line, names);
         if (node.kind === "do") { value(node, names); }
         else if (node.kind === "set") {
           var result = value(node, names);
@@ -740,16 +753,19 @@
           for (var place = 0; place < things.length; place += 1) {
             names[node.name] = things[place];
             tick(node.line);
+            if (place > 0) { stop(node.line, names); }      // every new turn of the loop is a step
             try { block(node.body, names); } catch (jump) {
               if (!(jump instanceof Jump)) { throw jump; }
               if (jump.kind === "break") { break; }
             }
           }
         } else if (node.kind === "while") {
-          var outer = inWhile;
+          var outer = inWhile, turns = 0;
           while (truthy(value(node, names))) {
             inWhile = node.line;                         // if the program never ends, this is the line to look at
             tick(node.line);
+            if (turns > 0) { stop(node.line, names); }
+            turns += 1;
             try { block(node.body, names); } catch (jump) {
               if (!(jump instanceof Jump)) { throw jump; }
               if (jump.kind === "break") { break; }
@@ -760,7 +776,9 @@
       }
     }
     try {
-      try { block(parse(text), {}); } catch (jump) {
+      var top = {};
+      if (pause) { pause.top = top; }
+      try { block(parse(text), top); } catch (jump) {
         if (!(jump instanceof Jump)) { throw jump; }
         throw new Problem(0, jump.kind + " only works inside a for or while loop.");
       }
@@ -768,6 +786,10 @@
       if (error && error.walkStop) { problem = null; }
       else if (!(error instanceof Problem)) { throw error; }
       else { problem = error; }
+    }
+    if (pause && !pause.line && pause.top) {
+      pause.names = {};
+      Object.keys(pause.top).forEach(function (name) { if (name.charAt(0) !== "\u0000") { pause.names[name] = pause.top[name]; } });
     }
     return { blocks: world.blocks, ways: world.ways, player: world.player, said: world.said, problem: problem };
   }
@@ -911,7 +933,15 @@
       return node;
     }
     plain("Give me a hint", "", function () { hint.hidden = false; });
-    plain("Start again", "", function () { area.value = starter(CHALLENGES[mode]); changed(); area.focus(); });
+    plain("Start again", "", function () {
+      var fresh = starter(CHALLENGES[mode]);
+      if (area.value.trim() === fresh.trim()) { area.focus(); return; }
+      if (!window.confirm("Start again? Your program is replaced by the starter code.\n\nYou can get it back with Ctrl+Z (Cmd+Z on a Mac).")) { area.focus(); return; }
+      area.focus();
+      window.MinecraftRemoteEditor.put(area, 0, area.value.length, fresh);   // through the editor, so undo brings the program back
+      area.setSelectionRange(0, 0);
+      changed();
+    });
     var nextButton = plain("→ Next challenge", "bp-next", function () { choose((mode + 1) % CHALLENGES.length); });
     function choose(index) {
       mode = index; quiet = true; celebrated = false;
@@ -989,11 +1019,96 @@
       var lines = area.value.split("\n").length, bad = result && result.problem ? result.problem.line : 0;
       gutter.textContent = "";
       for (var line = 1; line <= lines; line += 1) {
-        gutter.appendChild(element("span", line === bad ? "pg-gutter--bad" : "", String(line)));
+        gutter.appendChild(element("span", line === bad ? "pg-gutter--bad" : stepping && line === stepLine ? "cp-gutter--active" : "", String(line)));
       }
       gutter.scrollTop = area.scrollTop;
     }
     area.addEventListener("scroll", function () { gutter.scrollTop = area.scrollTop; });
+    window.MinecraftRemoteEditor.colour(area);
+
+    /* ---- Step by step: run the program one line at a time and watch the variables.
+       Every step runs the program again from the start and stops it at that step, so
+       going back is as easy as going forward. ---- */
+    var stepBar = element("div", "pg-step"), stepButtons = element("div", "pg-step-buttons");
+    var stepInfo = element("p", "pg-step-info"), stepNames = element("div", "pg-step-names");
+    var stepping = false, stepAt = 0, stepTotal = 0, stepLine = 0, stepBefore = {}, playing = null;
+    function stepButton(label, title, action) {
+      var node = element("button", "cp-insert pg-step-button", label);
+      node.type = "button"; node.title = title;
+      node.addEventListener("click", action);
+      stepButtons.appendChild(node);
+      return node;
+    }
+    var stepToggle = stepButton("🐞 Step by step", "Run the program one line at a time", function () { if (stepping) { stepOff(); update(); } else { stepOn(); } });
+    var stepFirst = stepButton("⏮", "Back to the start", function () { pause(); go(0); });
+    var stepBack = stepButton("◀ Back", "One step back (left arrow key)", function () { pause(); go(stepAt - 1); });
+    var stepNext = stepButton("Next ▶", "Run the marked line (right arrow key)", function () { pause(); go(stepAt + 1); });
+    var stepPlay = stepButton("▶▶ Play", "Run the steps one after another", function () {
+      if (playing) { pause(); return; }
+      if (stepAt >= stepTotal) { go(0); }
+      stepPlay.textContent = "⏸ Pause";
+      playing = window.setInterval(function () { if (stepAt >= stepTotal) { pause(); } else { go(stepAt + 1); } }, 450);
+    });
+    var stepLast = stepButton("⏭", "Run to the end", function () { pause(); go(stepTotal); });
+    stepBar.appendChild(stepButtons); stepBar.appendChild(stepInfo); stepBar.appendChild(stepNames);
+    left.insertBefore(stepBar, examples);
+    stepInfo.setAttribute("role", "status");
+    stepButtons.addEventListener("keydown", function (event) {
+      if (!stepping) { return; }
+      if (event.key === "ArrowRight") { event.preventDefault(); pause(); go(stepAt + 1); }
+      if (event.key === "ArrowLeft") { event.preventDefault(); pause(); go(stepAt - 1); }
+    });
+    function pause() { if (playing) { window.clearInterval(playing); playing = null; } stepPlay.textContent = "▶▶ Play"; }
+    function written(value) { return typeof value === "string" ? JSON.stringify(value) : show(value); }
+    function stepOn() {
+      window.clearTimeout(timer);
+      var whole = { at: Infinity };
+      run(area.value, null, whole);
+      stepping = true; stepTotal = whole.count; stepBefore = {};
+      root.classList.add("pg--stepping");
+      stepToggle.textContent = "✖ Stop stepping";
+      go(0);
+    }
+    function stepOff() {
+      pause();
+      stepping = false; stepLine = 0;
+      root.classList.remove("pg--stepping");
+      stepToggle.textContent = "🐞 Step by step";
+    }
+    function go(step) {
+      stepAt = Math.max(0, Math.min(stepTotal, step));
+      var stop = { at: stepAt };
+      result = run(area.value, null, stop);
+      var ended = !stop.line, names = stop.names || {};
+      stepLine = ended ? 0 : stop.line;
+      stepFirst.disabled = stepBack.disabled = stepAt === 0;
+      stepNext.disabled = stepLast.disabled = stepAt >= stepTotal;
+      stepInfo.textContent = "Step " + stepAt + " of " + stepTotal + ". " + (result.problem
+        ? "The program stops here: " + (result.problem.line ? "line " + result.problem.line + ": " : "") + result.problem.text
+        : ended ? "The program is finished." : "Line " + stepLine + " runs next.");
+      stepInfo.className = "pg-step-info" + (result.problem ? " pg-step-info--bad" : "");
+      // The variables, the ones that just changed marked.
+      stepNames.textContent = "";
+      var keys = Object.keys(names);
+      if (!keys.length) { stepNames.appendChild(element("span", "pg-step-none", "No variables yet.")); }
+      keys.forEach(function (name) {
+        var text = written(names[name]);
+        var row = element("span", "pg-step-name" + (stepBefore[name] !== text ? " pg-step-name--new" : ""));
+        row.appendChild(element("b", "", name));
+        row.appendChild(document.createTextNode(" = " + text));
+        stepNames.appendChild(row);
+      });
+      stepBefore = {};
+      keys.forEach(function (name) { stepBefore[name] = written(names[name]); });
+      message.textContent = ""; message.className = "bp-message pg-message";
+      said.textContent = result.said.join("\n");
+      said.hidden = !result.said.length;
+      drawGutter();
+      draw();
+      // Keep the marked line in view.
+      var high = parseFloat(window.getComputedStyle(area).lineHeight) || 18, y = (stepLine - 1) * high;
+      if (stepLine && (y < area.scrollTop || y > area.scrollTop + area.clientHeight - 2 * high)) { area.scrollTop = Math.max(0, y - area.clientHeight / 2); }
+    }
 
     /* The 3D picture: every block as a cube. Drag turns it around its middle. */
     /* One 3D picture. `view` says where to draw, which blocks, and whether it is the goal. */
@@ -1116,6 +1231,7 @@
       alarmTimer = window.setTimeout(function () {
         alarmed = true;
         if (typeof window.MinecraftRemoteIndentFail === "function") { window.MinecraftRemoteIndentFail(); }
+        if (result.problem && result.problem.indent) { window.MinecraftRemoteEditor.flag(area, result.problem.line, "indent"); }
       }, 700);
     }
     /* The party for a solved challenge (party.js). Only when the last
@@ -1125,6 +1241,7 @@
       if (typeof window.MinecraftRemoteParty === "function") { window.MinecraftRemoteParty(CHALLENGES[mode].title); }
     }
     function update() {
+      if (stepping) { stepOff(); }                        // the program changed: the steps no longer fit
       result = run(area.value);
       alarm(Boolean(result.problem && result.problem.indent));
       var count = Object.keys(result.blocks).length;
@@ -1182,6 +1299,7 @@
         if (/^(if|elif|else|while|for|def)\b/.test(bare) && !/:$/.test(bare) && !rest.trim() && warned !== bare) {
           warned = bare;
           if (typeof window.MinecraftRemoteColonAlarm === "function") { window.MinecraftRemoteColonAlarm(); }
+          window.MinecraftRemoteEditor.flag(area, text.slice(0, from).split("\n").length, "colon");
         } else if (/:$/.test(bare)) { warned = null; }      // fixed: the same slip rings again next time
       } else if (event.key === "Backspace" && from === to && /(^|\n) *    $/.test(text.slice(0, from))) {
         event.preventDefault();

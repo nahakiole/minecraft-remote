@@ -505,6 +505,7 @@
     var START = "from minecraft_remote.easy import mc\n\n";
     var saved = load(store).code;
     area.value = typeof saved === "string" ? saved : START;
+    window.MinecraftRemoteEditor.colour(area);
     var player, timer = null, activeLine = 0, trail = {};
     /* An explorer map is made new again and again, so `made` holds the map of this run. */
     var explorer = level.explore ? window.WALK_EXPLORER : null, made = level, round = 0;
@@ -569,6 +570,7 @@
       save(store, { code: area.value });
       var result = explorer.simulate(window.MinecraftRemotePython.run, level, made, area.value);
       if (result.problem && result.problem.indent && typeof window.MinecraftRemoteIndentFail === "function") { window.MinecraftRemoteIndentFail(); }
+      if (result.problem && result.problem.indent) { window.MinecraftRemoteEditor.flag(area, result.problem.line, "indent"); }
       say(message, "Running ...", "");
       var at = 0, pace = result.actions.length > 40 ? 90 : 200;
       (function tick() {
@@ -628,6 +630,7 @@
         if (!(problem instanceof Problem)) { throw problem; }
         activeLine = problem.line;
         if (problem.indent && typeof window.MinecraftRemoteIndentFail === "function") { window.MinecraftRemoteIndentFail(); }
+        if (problem.indent) { window.MinecraftRemoteEditor.flag(area, problem.line, "indent"); }
         say(message, "Line " + problem.line + ": " + problem.text, "try");
         drawMap(); drawGutter();
         return;

@@ -537,6 +537,7 @@ if (game.missed[question.id]) {
       box.placeholder = "Type your Python code here";
       var wrap = element("div", "pq-editor-wrap");
       wrap.appendChild(box);
+      if (window.MinecraftRemoteEditor && window.MinecraftRemoteEditor.colour) { window.MinecraftRemoteEditor.colour(box); }
       var alarm = element("div", "pq-colon");
       alarm.setAttribute("aria-hidden", "true");
       alarm.appendChild(element("span", "pq-colon-sign", ":"));

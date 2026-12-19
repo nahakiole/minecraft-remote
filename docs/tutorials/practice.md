@@ -299,6 +299,21 @@ lighthouse and a castle:
 Your programs stay in your browser, one for free play and one for each
 challenge.
 
+**Step by step** runs your program one line at a time. It helps when a
+program does something you did not expect:
+
+- The orange line number is the line that runs next.
+- **Next** runs that line. **Back** goes one step back. The left and right
+  arrow keys do the same.
+- Under the buttons you see every variable and its value. A variable that
+  just changed has an orange edge.
+- The picture shows the blocks placed so far.
+- **Play** runs the steps one after another.
+
+**Start again** in a challenge asks first when you changed the program. If
+you press it by mistake, Ctrl + Z (Cmd + Z on a Mac) brings your program
+back.
+
 These commands work in the playground. They are the same as in Minecraft:
 
 | Command | What it does |

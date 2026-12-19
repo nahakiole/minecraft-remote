@@ -432,5 +432,89 @@ button.bp-line {
   24%, 80% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
   100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .mr-piece { display: none; } .mr-banner { animation-name: mr-still; } }
+/* The picture above the word: block art in a glowing ring, with sparkles around it. */
+.mr-picture { position: relative; width: 5.5rem; height: 5.5rem; margin: 0.2rem auto 0.6rem; }
+.mr-glow {
+  position: absolute; inset: -22%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 22%, rgba(255, 236, 130, 0.35) 40%, transparent 68%);
+  animation: mr-glow 1.4s ease-in-out infinite;
+}
+.mr-art { position: absolute; inset: 0; display: block; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.45)) drop-shadow(0 0 0.5rem rgba(255, 255, 255, 0.35)); animation: 0.9s ease-in-out 0.35s infinite both; }
+.mr-art svg { display: block; width: 100%; height: 100%; }
+.mr-spark { position: absolute; font-size: 1rem; line-height: 1; color: #fff8c4; text-shadow: 0 0 0.4rem #ffe082; opacity: 0; animation: mr-spark 1.15s ease-in-out infinite; }
+.mr-spark:nth-of-type(odd) { font-size: 0.7rem; }
+@keyframes mr-glow { 0%, 100% { transform: scale(0.85); opacity: 0.6; } 50% { transform: scale(1.12); opacity: 1; } }
+@keyframes mr-spark { 0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; } 50% { transform: scale(1.3) rotate(90deg); opacity: 1; } }
+.mr-picture--hop .mr-art { animation-name: mr-hop; }
+.mr-picture--beat .mr-art { animation-name: mr-beat; animation-duration: 0.7s; }
+.mr-picture--turn .mr-art { animation-name: mr-turn; animation-duration: 1.8s; }
+.mr-picture--rattle .mr-art { animation-name: mr-rattle; animation-duration: 0.3s; }
+.mr-picture--shine .mr-art { animation-name: mr-shine; animation-duration: 1.3s; }
+.mr-picture--lift .mr-art { animation-name: mr-lift; animation-duration: 1.3s; }
+.mr-picture--stamp .mr-art { animation: mr-stamp 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.3s both, mr-hop 0.9s ease-in-out 1s infinite; }
+@keyframes mr-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 35% { transform: translateY(-0.8rem) scale(0.96, 1.06); } 55% { transform: translateY(0) scale(1.08, 0.92); } 75% { transform: translateY(-0.2rem) scale(1, 1); } }
+@keyframes mr-beat { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.28); } 40% { transform: scale(0.96); } 60% { transform: scale(1.15); } }
+@keyframes mr-turn { 0% { transform: rotate(-14deg) scale(1); } 25% { transform: rotate(0deg) scale(1.18); } 50% { transform: rotate(14deg) scale(1); } 75% { transform: rotate(0deg) scale(1.18); } 100% { transform: rotate(-14deg) scale(1); } }
+@keyframes mr-rattle { 0%, 100% { transform: translate(0, 0) scale(1); } 25% { transform: translate(-3px, 1px) rotate(-3deg) scale(1.05); } 50% { transform: translate(0, -2px) scale(1.1); } 75% { transform: translate(3px, 1px) rotate(3deg) scale(1.05); } }
+@keyframes mr-shine { 0%, 100% { transform: rotate(-7deg) scale(1); } 50% { transform: rotate(7deg) scale(1.12) translateY(-0.3rem); } }
+@keyframes mr-lift { 0%, 100% { transform: translateY(0) rotate(0deg); } 30% { transform: translateY(-0.7rem) rotate(-7deg); } 60% { transform: translateY(-0.7rem) rotate(7deg); } }
+@keyframes mr-stamp { 0% { transform: scale(3.2) rotate(-25deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+.mr-picture--rattle .mr-glow { background: radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 18%, rgba(255, 138, 60, 0.55) 40%, transparent 68%); animation-duration: 0.5s; }
+.mr-picture--shine .mr-glow { background: radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 20%, rgba(128, 222, 234, 0.5) 42%, transparent 68%); }
+.mr-picture--beat .mr-glow { background: radial-gradient(circle, rgba(255, 255, 255, 0.6) 0 20%, rgba(255, 138, 128, 0.5) 42%, transparent 68%); animation-duration: 0.7s; }
+@media (prefers-reduced-motion: reduce) { .mr-piece { display: none; } .mr-banner { animation-name: mr-still; } .mr-art, .mr-glow { animation: none; } .mr-spark { animation: none; opacity: 1; } }
 @keyframes mr-still { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+/* Where a mistake is: a flashing bar over the line of the editor, and a badge on it. */
+.mr-flag-host { position: relative; }
+.mr-flag { position: absolute; pointer-events: none; z-index: 3; background: rgba(229, 57, 53, 0.35); box-shadow: inset 0 0 0 2px #ff5252; animation: mr-flag-bar 0.5s ease-in-out 5; }
+.mr-flag-at { position: absolute; top: 0; height: 100%; display: flex; align-items: center; }
+.mr-flag-sign, .mr-flag-word { display: inline-block; white-space: nowrap; font-weight: 900; }
+.mr-flag-sign { color: #ffeb3b; text-shadow: 2px 2px 0 #1b1b1b, 0 0 0.5rem #ff5252; }
+.mr-flag-word { padding: 0 0.4rem; border-radius: 3px; background: #ffeb3b; color: #1b1b1b; font-size: 0.85em; line-height: 1.45; box-shadow: 0 2px 0 #111; animation: mr-flag-word 0.4s ease-out both; }
+.mr-flag--colon .mr-flag-sign { font-size: 1.7em; line-height: 1; transform-origin: 50% 60%; animation: mr-flag-colon 0.55s cubic-bezier(0.3, 1.7, 0.5, 1) both, mr-flag-pulse 0.5s ease-in-out 0.55s 4; }
+.mr-flag--indent .mr-flag-sign { font-size: 1.25em; animation: mr-flag-push 0.45s ease-in-out 5; }
+@keyframes mr-flag-bar { 0%, 100% { background: rgba(229, 57, 53, 0.2); } 50% { background: rgba(229, 57, 53, 0.55); } }
+@keyframes mr-flag-colon { 0% { transform: translateY(-3rem) scale(4) rotate(25deg); opacity: 0; } 100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; } }
+@keyframes mr-flag-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+@keyframes mr-flag-push { 0%, 100% { transform: translateX(-0.5ch); } 50% { transform: translateX(1.2ch); } }
+@keyframes mr-flag-word { 0% { transform: scale(0.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mr-flag, .mr-flag-sign, .mr-flag-word { animation: none !important; } }
+/* Colours for the code in the editors (editor-keys.js). The text box's own letters are
+   invisible; a layer on top of it shows the same letters in colour. No bold and no
+   italics here: every letter must stay exactly as wide as in the text box. */
+.mr-ink-host { position: relative; }
+.md-typeset textarea.mr-inked { color: transparent; caret-color: #ffe066; }
+.md-typeset textarea.mr-inked::selection { color: transparent; background: rgba(41, 182, 246, 0.4); }
+.mr-ink { position: absolute; overflow: hidden; pointer-events: none; z-index: 1; }
+.mr-ink-text { box-sizing: border-box; margin: 0; color: #f1f1f1; will-change: transform; }
+.mr-ink-comment { color: #8b8b9a; }
+.mr-ink-string { color: #a5d6a7; }
+.mr-ink-number, .mr-ink-constant { color: #ffb74d; }
+.mr-ink-keyword { color: #ff80ab; }
+.mr-ink-function { color: #82b1ff; }
+.mr-ink-name { color: #ffe082; }
+.mr-ink-property { color: #b39ddb; }
+.mr-ink-mc { color: #4dd0e1; }
+/* The Practice page uses the whole width of the screen, so the code has room. */
+body:has(.pp-panel) .md-main__inner.md-grid { max-width: none; }
+/* Where you write code: two thirds for the code, one third for the map or the picture. */
+@media screen and (min-width: 60em) {
+  .pg, #walk .bp-main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .pg--challenge .pg-views { grid-template-columns: minmax(0, 1fr); }
+  .pg--challenge .pg-scene svg { max-height: clamp(9rem, 30vh, 16rem); }
+}
+/* Playground: step by step. */
+.pg-step { margin-top: 0.45rem; }
+.pg-step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.pg-step-button:disabled { opacity: 0.4; cursor: default; }
+.pg:not(.pg--stepping) .pg-step-button:not(:first-child), .pg:not(.pg--stepping) :is(.pg-step-info, .pg-step-names) { display: none; }
+.pg--stepping .pg-step { padding: 0.5rem 0.6rem; border: 2px solid #ffa000; border-radius: 4px; background: #1d1a12; }
+.md-typeset .pg-step-info { margin: 0.45rem 0 0; font-size: 0.72rem; font-weight: 700; color: #ffcc80; }
+.md-typeset .pg-step-info--bad { color: #ff8a80; }
+.pg-step-names { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; font-family: var(--md-code-font-family, monospace); font-size: 0.72rem; }
+.pg-step-name { padding: 0.15rem 0.5rem; border-radius: 4px; background: #15151a; border: 1px solid #3a3a46; color: #f1f1f1; max-width: 100%; overflow-wrap: anywhere; }
+.pg-step-name b { color: #ffe082; }
+.pg-step-name--new { border-color: #ffa000; background: #3a2a05; animation: pg-step-new 0.4s ease-out; }
+.pg-step-none { color: #9a9aa8; }
+@keyframes pg-step-new { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .pg-step-name--new { animation: none; } }

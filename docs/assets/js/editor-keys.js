@@ -42,5 +42,122 @@
     }
   }
 
-  window.MinecraftRemoteEditor = { put: put, tab: tab };
+  /* Show where a mistake is: a flashing bar over the line and a badge on it.
+     kind "colon": a big colon jumps in behind the end of the line.
+     kind "indent": arrows push in at the start of the line. */
+  function flag(area, line, kind) {
+    var editor = area.parentNode, lines = area.value.split("\n");
+    if (!editor || line < 1 || line > lines.length) { return; }
+    var old = editor.querySelector(".mr-flag");
+    if (old) { old.remove(); }
+    editor.classList.add("mr-flag-host");                // first: the places below are measured from the editor
+    var style = window.getComputedStyle(area), high = parseFloat(style.lineHeight) || 18;
+    var mark = document.createElement("div");
+    mark.className = "mr-flag mr-flag--" + kind;
+    mark.setAttribute("aria-hidden", "true");
+    mark.style.top = (area.offsetTop + parseFloat(style.paddingTop) + (line - 1) * high - area.scrollTop) + "px";
+    mark.style.left = area.offsetLeft + "px";
+    mark.style.width = area.clientWidth + "px";
+    mark.style.height = high + "px";
+    mark.style.fontFamily = style.fontFamily; mark.style.fontSize = style.fontSize; mark.style.lineHeight = high + "px";
+    var text = lines[line - 1].replace(/\s+$/, ""), spaces = text.length - text.replace(/^ +/, "").length;
+    // 1ch is one letter wide in the editor's font, so a part lands on the right letter.
+    function part(className, column, words) {
+      // The holder keeps the editor's letter size, whatever size the part inside it has.
+      var holder = document.createElement("span"), node = document.createElement("span");
+      holder.className = "mr-flag-at";
+      holder.style.left = "calc(" + (parseFloat(style.paddingLeft) - area.scrollLeft) + "px + " + column + "ch)";
+      node.className = className;
+      node.textContent = words;
+      holder.appendChild(node);
+      mark.appendChild(holder);
+    }
+    if (kind === "colon") {
+      part("mr-flag-sign", text.length, ":");
+      part("mr-flag-word", text.length + 2, "COLON!");
+    } else {
+      part("mr-flag-sign", Math.max(0, spaces - 1.5), "⇥");
+      part("mr-flag-word", text.length + 2, "INDENTATION FAIL!");
+    }
+    editor.appendChild(mark);
+    window.setTimeout(function () { mark.remove(); }, 2600);
+  }
+
+  /* ---- Colours for the code. A text box can only show one colour, so the coloured
+     code is drawn in a layer on top of it and the box's own letters are made invisible.
+     The layer copies the box's font, place and scroll position, so every letter sits
+     exactly on the letter it stands for. ---- */
+  var KEYWORDS = /^(and|as|break|class|continue|def|del|elif|else|except|finally|for|from|if|import|in|is|not|or|pass|return|try|while|with)$/;
+  var CONSTANTS = /^(True|False|None)$/;
+  var TOKEN = /(#[^\n]*)|((?:[fFrRbB]{1,2})?(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?))|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([\s\S])/g;
+
+  function escapeHtml(text) {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  /* Python code as HTML: every part in a span that says what kind of part it is. */
+  function paint(code) {
+    var html = "", last = "", lastChar = "", match;
+    TOKEN.lastIndex = 0;
+    function span(kind, text) { return '<span class="mr-ink-' + kind + '">' + escapeHtml(text) + "</span>"; }
+    while ((match = TOKEN.exec(code)) !== null) {
+      var text = match[0];
+      if (match[1]) { html += span("comment", text); }
+      else if (match[2]) { html += span("string", text); }
+      else if (match[3]) { html += span("number", text); }
+      else if (match[4]) {
+        var called = /^[ \t]*\(/.test(code.slice(TOKEN.lastIndex, TOKEN.lastIndex + 8));
+        var kind = KEYWORDS.test(text) ? "keyword"
+          : CONSTANTS.test(text) ? "constant"
+            : last === "def" || called ? "function"
+              : lastChar === "." ? "property"
+                : text === "mc" ? "mc" : "name";
+        html += span(kind, text);
+      } else { html += escapeHtml(text); }
+      if (/\S/.test(text)) { lastChar = text[text.length - 1]; last = match[4] ? text : ""; }
+    }
+    return html;
+  }
+
+  function colour(area) {
+    if (area.mrInk) { return; }
+    var layer = document.createElement("div"), ink = document.createElement("div");
+    layer.className = "mr-ink"; ink.className = "mr-ink-text";
+    layer.setAttribute("aria-hidden", "true");
+    layer.appendChild(ink);
+    area.mrInk = layer;
+    area.classList.add("mr-inked");
+
+    function place() {
+      var host = area.parentNode;
+      if (!host) { return; }
+      if (layer.parentNode !== host) { host.classList.add("mr-ink-host"); host.insertBefore(layer, area.nextSibling); }
+      var style = window.getComputedStyle(area);
+      layer.style.left = (area.offsetLeft + area.clientLeft) + "px";
+      layer.style.top = (area.offsetTop + area.clientTop) + "px";
+      layer.style.width = area.clientWidth + "px";
+      layer.style.height = area.clientHeight + "px";
+      ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "tabSize", "whiteSpace", "overflowWrap", "wordBreak",
+        "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "textAlign"].forEach(function (name) { ink.style[name] = style[name]; });
+      ink.style.width = /^pre$|nowrap/.test(style.whiteSpace) ? "max-content" : area.clientWidth + "px";
+      ink.style.transform = "translate(" + (-area.scrollLeft) + "px, " + (-area.scrollTop) + "px)";
+    }
+    function draw() { ink.innerHTML = paint(area.value) + "\n"; place(); }
+
+    // Code that sets area.value directly fires no event: catch that too.
+    var own = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value");
+    Object.defineProperty(area, "value", {
+      configurable: true,
+      get: function () { return own.get.call(area); },
+      set: function (text) { own.set.call(area, text); draw(); }
+    });
+    area.addEventListener("input", draw);
+    area.addEventListener("scroll", place);
+    window.addEventListener("resize", place);
+    if (typeof window.ResizeObserver === "function") { new window.ResizeObserver(place).observe(area); }
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(place); }
+    draw();
+  }
+
+  window.MinecraftRemoteEditor = { put: put, tab: tab, flag: flag, colour: colour, paint: paint };
 })();
