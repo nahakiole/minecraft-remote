@@ -272,7 +272,21 @@ button.bp-line {
 .pp-panel .cp-cell--missing { outline-color: #9fe89a; }
 .md-typeset .pp-panel .bp-message { font-family: var(--md-code-font-family, monospace); }
 .pp-panel .bp-message--good { color: #9fe89a; font-size: 0.85rem; }
-.pp-panel .bp-message--try { color: #ffab91; }
+/* Something is wrong: a red box that shakes when it appears, so nobody misses it. */
+.md-typeset .pp-panel .bp-message--try {
+  color: #fff; background: #b71c1c; border: 2px solid #1b1b1b; border-left: 6px solid #ff8a80; border-radius: 4px;
+  padding: 0.45rem 0.6rem; box-shadow: 0 3px 0 #111; animation: bp-shake 0.45s ease-out;
+}
+@keyframes bp-shake {
+  0% { transform: translateX(0) scale(0.97); }
+  15% { transform: translateX(-9px); }
+  30% { transform: translateX(8px); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+  100% { transform: translateX(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .md-typeset .pp-panel .bp-message--try { animation: none; } }
 .md-typeset .pp-panel .bp-hint { color: #f1f1f1; background: #1d1d24; border: 2px solid #ffa000; border-radius: 4px; }
 .md-typeset .pp-panel .cp-error { color: #ffd0d0; background: #3a2326; border: 2px solid #ef5350; border-radius: 4px; }
 .md-typeset .pp-panel .cp-counter--over { color: #ffab91; }

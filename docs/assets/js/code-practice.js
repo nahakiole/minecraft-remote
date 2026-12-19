@@ -65,6 +65,8 @@
 
   function say(node, text, kind) {
     node.textContent = text;
+    node.className = "bp-message";
+    if (kind === "try") { void node.offsetWidth; }       // so the red box shakes again for every new mistake
     node.className = "bp-message" + (kind ? " bp-message--" + kind : "");
   }
 
